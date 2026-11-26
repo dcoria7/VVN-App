@@ -1,0 +1,72 @@
+package com.clicklocal.vvn.repository
+
+import com.clicklocal.vvn.data.VvnWriteDataSource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+/** Eventos de la instalación. La cola es independiente de las pantallas y de la navegación. */
+class VvnAnalytics internal constructor(
+    writer: VvnWriteDataSource?,
+    scope: CoroutineScope,
+) {
+    private val opened = MutableStateFlow(false)
+    private val queue = writer?.let {
+        Channel<suspend (VvnWriteDataSource) -> Unit>(64, BufferOverflow.DROP_OLDEST)
+    }
+
+    init {
+        if (writer != null && queue != null) {
+            scope.launch {
+                for (event in queue) {
+                    try {
+                        event(writer)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Una escritura puede haber llegado al servidor. Evita duplicarla al reintentarla.
+                    }
+                }
+            }
+        }
+    }
+
+    fun appOpened() {
+        if (opened.compareAndSet(false, true)) enqueue { it.track("app_open", emptyMap()) }
+    }
+
+    fun tabSelected(tab: String) {
+        enqueue { it.track("tab_select", mapOf("tab" to tab)) }
+    }
+
+    internal fun search(query: String, fraccionamientoId: String, hasResults: Boolean) {
+        val meta = mapOf("q" to query)
+        enqueue { it.track("search", meta, fraccionamientoId) }
+        if (!hasResults) enqueue { it.track("search_no_results", meta, fraccionamientoId) }
+    }
+
+    internal fun venueView(id: String) {
+        enqueue { it.recordVenueStat(id, "view") }
+    }
+
+    internal fun venueContact(id: String, kind: String) {
+        enqueue { it.recordVenueStat(id, kind) }
+    }
+
+    internal fun promotionViews(ids: List<String>) {
+        ids.distinct().chunked(100).forEach { batch ->
+            enqueue { it.recordPromotionStats(batch, "view") }
+        }
+    }
+
+    fun promotionCopied(id: String) {
+        enqueue { it.recordPromotionStats(listOf(id), "tap") }
+    }
+
+    private fun enqueue(event: suspend (VvnWriteDataSource) -> Unit) {
+        queue?.trySend(event)
+    }
+}

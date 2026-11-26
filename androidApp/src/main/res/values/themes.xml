@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Tema de arranque. Existe solo para que la ventana nazca con el beige de la
+      marca en vez del blanco o negro del sistema: sin esto se ve un destello del
+      color equivocado antes de que Compose pinte. El tema real es Compose.
+    -->
+    <style name="Theme.Vvn.Starting" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/vvn_beige</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

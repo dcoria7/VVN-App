@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Primer plano del ícono: la "V" de Vive Valle Norte.
+  El wordmark de tres renglones es ilegible a 48 dp, así que el ícono usa la
+  inicial sobre el verde de marca, que es lo que se reconoce en la cuadrícula.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,36 L43,36 L54,62 L65,36 L74,36 L58,72 L50,72 Z" />
+</vector>

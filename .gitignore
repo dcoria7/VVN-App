@@ -1,0 +1,35 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+captures/
+*.apk
+*.aab
+.cxx/
+
+# Kotlin / Native
+.kotlin/
+*.klib
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+*.xcworkspace/xcuserdata/
+iosApp/Pods/
+build-ios/
+
+# macOS / editores
+.DS_Store
+.idea/
+*.iml
+
+# Configuración local de los ambientes
+iosApp/Config/*.local.xcconfig
+iosApp/Generated/
+iosApp/VVN.xcodeproj/
+
+# Fixtures generados localmente a partir del catálogo o de la web
+/fixtures/*.json
+/androidApp/src/main/assets/fixtures/*.json
+/iosApp/VVN/Fixtures/*.json

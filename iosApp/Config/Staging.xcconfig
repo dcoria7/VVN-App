@@ -1,0 +1,3 @@
+VVN_ENVIRONMENT = staging
+VVN_API_BASE_URL = http:/$()/127.0.0.1:3123/api/v1
+#include? "Staging.local.xcconfig"

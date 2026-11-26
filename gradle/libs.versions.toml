@@ -1,0 +1,86 @@
+# Versiones fijadas explícitamente, verificadas el 2026-10-19 contra las matrices
+# oficiales de compatibilidad. NO subir ninguna a ciegas: el techo lo marca KMP.
+#
+#   KMP 2.4.20 soporta  Gradle 7.6.3–9.7.0  ·  AGP 8.5.2–9.3.1  ·  Xcode ≤26.4
+#   AGP 9.3 exige       Gradle ≥9.5.0       ·  JDK 17           ·  build-tools ≥36.0.0
+#   SKIE 0.10.15 soporta Kotlin 2.4.20 (es lo que ancla la versión de Kotlin)
+#
+# Si se sube Kotlin, primero hay que confirmar que existe un SKIE que lo soporte.
+
+[versions]
+kotlin = "2.4.20"
+agp = "9.3.1"
+skie = "0.10.15"
+
+coroutines = "1.11.0"
+serialization = "1.12.0"
+datetime = "0.8.0"
+ktor = "3.6.0"
+turbine = "1.2.1"
+
+composeBom = "2026.09.00"
+activityCompose = "1.13.0"
+coreKtx = "1.19.1"
+lifecycle = "2.11.0"
+navigationCompose = "2.10.2"
+browser = "1.10.0"
+coil = "3.6.3"
+maplibre = "13.7.1"
+
+# SDK de Android.
+#
+# compileSdk va en 37 por necesidad: las versiones vigentes de navigation-compose,
+# coil3 y otras 21 librerías de AndroidX declaran en su metadata de AAR que exigen
+# compilar contra 37 o posterior. Subir compileSdk solo habilita APIs nuevas.
+#
+# targetSdk se queda en 36 a propósito: eso sí cambia el comportamiento en
+# tiempo de ejecución, y subirlo es una decisión aparte que hay que verificar
+# en dispositivo. AGP documenta explícitamente que son independientes.
+minSdk = "26"
+targetSdk = "36"
+compileSdk = "37"
+
+[libraries]
+# ── Núcleo compartido (KMP) ──────────────────────────────────────────────────
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
+turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
+
+# ── Android ──────────────────────────────────────────────────────────────────
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
+
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
+
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+
+maplibre-android = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
+
+[plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+skie = { id = "co.touchlab.skie", version.ref = "skie" }

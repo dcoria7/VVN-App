@@ -1,0 +1,155 @@
+# Proyecto de Xcode generado con XcodeGen.
+#
+# El .xcodeproj NO se versiona: se genera con `xcodegen generate` desde este
+# archivo. Un pbxproj a mano es ilegible en un diff y produce conflictos de
+# merge en cada archivo nuevo; este YAML sí se revisa.
+#
+#   brew install xcodegen
+#   cd iosApp && xcodegen generate && open VVN.xcodeproj
+
+name: VVN
+options:
+  bundleIdPrefix: com.clicklocal
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+
+configs:
+  StagingDebug: debug
+  StagingRelease: release
+  ProductionDebug: debug
+  ProductionRelease: release
+configFiles:
+  StagingDebug: Config/Staging.xcconfig
+  StagingRelease: Config/Staging.xcconfig
+  ProductionDebug: Config/Production.xcconfig
+  ProductionRelease: Config/Production.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    ARCHS: arm64
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    SWIFT_STRICT_CONCURRENCY: complete
+
+targets:
+  VVN:
+    type: application
+    platform: iOS
+    sources:
+      - path: VVN
+        excludes:
+          - "Fixtures/**"
+      # Los fixtures entran como referencia de carpeta (azul) para que el
+      # bundle conserve la estructura y se puedan leer por nombre.
+      - path: VVN/Fixtures
+        type: folder
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        VVNEnvironment: $(VVN_ENVIRONMENT)
+        VVNAPIBaseURL: $(VVN_API_BASE_URL)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      configs:
+        StagingDebug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.clicklocal.vvn.staging
+          INFOPLIST_KEY_CFBundleDisplayName: VVN Staging
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG"
+        StagingRelease:
+          PRODUCT_BUNDLE_IDENTIFIER: com.clicklocal.vvn.staging
+          INFOPLIST_KEY_CFBundleDisplayName: VVN Staging
+        ProductionDebug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG"
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clicklocal.vvn
+        # Gradle puede regenerar el encabezado de VvnKit durante el build.
+        # Evita que Swift reutilice un módulo explícito del encabezado anterior.
+        SWIFT_ENABLE_EXPLICIT_MODULES: NO
+        # Sin esto Xcode busca un Info.plist en disco; se prefiere el generado
+        # para que las claves vivan aquí y no en un XML aparte.
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Vive Valle Norte
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSHumanReadableCopyright: ClickLocal
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # Enlaza la variante estática que acaba de generar Gradle. Una referencia
+        # al XCFramework hace que Xcode copie la variante antes de esa fase.
+        "FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]":
+          - $(inherited)
+          - $(SRCROOT)/../shared/build/XCFrameworks/release/VvnKit.xcframework/ios-arm64-simulator
+        "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]":
+          - $(inherited)
+          - $(SRCROOT)/../shared/build/XCFrameworks/release/VvnKit.xcframework/ios-arm64
+        OTHER_LDFLAGS:
+          - $(inherited)
+          - -framework
+          - VvnKit
+    preBuildScripts:
+      - name: Validar ambiente de VVN
+        basedOnDependencyAnalysis: false
+        script: sh "$SRCROOT/../scripts/validate-ios-environment.sh"
+      - name: Regenerar VvnKit.xcframework
+        basedOnDependencyAnalysis: false
+        script: |
+          # Sin esto, un cambio en Kotlin no llega a la app de iOS y se depura
+          # contra un framework viejo durante horas. Es lento la primera vez y
+          # casi gratis después (Gradle lo deja up-to-date).
+          cd "$SRCROOT/.."
+          if [ -z "$JAVA_HOME" ]; then
+            export JAVA_HOME=$(/usr/libexec/java_home -v 17 2>/dev/null)
+          fi
+          if [ -z "$JAVA_HOME" ]; then
+            echo "error: hace falta un JDK 17. Instálalo o exporta JAVA_HOME." >&2
+            exit 1
+          fi
+          ./gradlew :shared:assembleVvnKitReleaseXCFramework
+
+  VVNUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - VVNUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clicklocal.vvn.uitests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: VVN
+
+schemes:
+  VVN-Staging:
+    build:
+      targets:
+        VVN: all
+        VVNUITests: [test]
+    run:
+      config: StagingDebug
+    test:
+      config: StagingDebug
+      targets: [VVNUITests]
+    analyze:
+      config: StagingDebug
+    profile:
+      config: StagingRelease
+    archive:
+      config: StagingRelease
+  VVN-Production:
+    build:
+      targets:
+        VVN: all
+    run:
+      config: ProductionDebug
+    archive:
+      config: ProductionRelease
