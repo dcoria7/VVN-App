@@ -35,7 +35,7 @@ struct CouponsView: View {
     @State private var model = CouponsModel()
 
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
                     ForEach(model.state.venues, id: \.id) { venue in
@@ -81,9 +81,8 @@ struct CouponsView: View {
             }
             .background(Brand.background)
             .navigationTitle("Cupones de la zona")
-            .navigationDestination(for: VenueRoute.self) { route in
-                VenueDetailView(venueId: route.id)
-            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
             .refreshable { await model.refresh() }
             .task { await model.observe() }
         }

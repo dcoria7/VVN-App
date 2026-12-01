@@ -5,6 +5,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngineConfig
 import io.ktor.client.engine.HttpClientEngineFactory
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
@@ -40,15 +41,19 @@ class HttpVvnDataSource(
     override suspend fun config(): MobileConfig = required(MobileConfig.serializer(), "config")
     suspend fun plaza(id: String): PlazaPayload? = read(PlazaPayload.serializer(), "plazas", id)
     suspend fun parque(id: String): ParquePayload? = read(ParquePayload.serializer(), "parques", id)
-    suspend fun resolveVenue(path: String): ResolvedVenue? =
+    override suspend fun resolveVenue(path: String): ResolvedVenue? =
         exchange(ResolvedVenue.serializer(), listOf("venues", "resolve"), query = mapOf("path" to path), allowNotFound = true)
     override suspend fun feed(cursor: String?, limit: Int): FeedPayload =
         page(FeedPayload.serializer(), "feed", cursor, limit)
+    override suspend fun discover(featuredCursor: String?, sponsoredCursor: String?, entrepreneursCursor: String?): DiscoverPayload =
+        exchange(DiscoverPayload.serializer(), listOf("descubre"), query = mapOf(
+            "featured_cursor" to featuredCursor, "sponsored_cursor" to sponsoredCursor, "entrepreneurs_cursor" to entrepreneursCursor, "limit" to "6",
+        ))!!
     override suspend fun coupons(fraccionamiento: String?, cursor: String?, limit: Int): CouponsPayload =
         page(CouponsPayload.serializer(), "cupones", cursor, limit, mapOf("fraccionamiento" to fraccionamiento))
-    suspend fun blog(category: String? = null, cursor: String? = null, limit: Int = 20): BlogPayload =
+    override suspend fun blog(category: String?, cursor: String?, limit: Int): BlogPayload =
         page(BlogPayload.serializer(), "blog", cursor, limit, mapOf("cat" to category))
-    suspend fun blogPost(slug: String): BlogDetailPayload? = read(BlogDetailPayload.serializer(), "blog", slug)
+    override suspend fun blogPost(slug: String): BlogDetailPayload? = read(BlogDetailPayload.serializer(), "blog", slug)
 
     override suspend fun rating(venueId: String): RatingSummary? =
         exchange(
@@ -86,9 +91,93 @@ class HttpVvnDataSource(
             put("meta", buildJsonObject { meta.forEach { (key, value) -> put(key, value) } })
         })
     }
+    override suspend fun trackDelivery(venueId: String, platform: String) {
+        require(platform in listOf("rappi", "didi", "uber_eats"))
+        write(JsonObject.serializer(), listOf("track"), buildJsonObject {
+            put("event", "delivery_tap"); put("entityType", "venue"); put("entityId", venueId)
+            put("meta", buildJsonObject { put("delivery_platform", platform) })
+        })
+    }
+    override suspend fun trackDiscover(event: String, placementOrCampaignId: String, venueId: String?) {
+        require(event in listOf("featured_impression", "featured_open", "sponsored_impression", "sponsored_detail_open", "sponsored_click"))
+        val featured = event.startsWith("featured_")
+        if (featured) require(!venueId.isNullOrBlank())
+        write(JsonObject.serializer(), listOf("track"), buildJsonObject {
+            put("event", event)
+            if (featured) { put("entityType", "venue"); put("entityId", venueId) }
+            put("meta", buildJsonObject { put(if (featured) "placement_id" else "campaign_id", placementOrCampaignId) })
+        })
+    }
     override suspend fun registerDevice(token: String, topics: List<String>) {
         // El servidor mantiene esta ruta bloqueada hasta migrar device_tokens.
         throw VvnApiException("unavailable")
+    }
+
+    /** Owner writes never use visitor identity or public caches. */
+    @Throws(Exception::class)
+    suspend fun ownerPreview(payload: String): com.clicklocal.vvn.owner.OwnerPreview {
+        val data = ownerExchange("preview", payload = payload)
+        return com.clicklocal.vvn.owner.OwnerPreview(data["venue_id"]!!.jsonPrimitive.content, data["name"]!!.jsonPrimitive.content, data["cover_url"]?.jsonPrimitive?.contentOrNull)
+    }
+    @Throws(Exception::class)
+    suspend fun ownerClaim(payload: String, session: String, device: String) {
+        ownerExchange("claim", session, device, payload = payload)
+    }
+    @Throws(Exception::class)
+    suspend fun ownerRead(session: String, device: String): com.clicklocal.vvn.owner.OwnerDocument =
+        com.clicklocal.vvn.owner.OwnerDocument.fromJson(ownerExchange(null, session, device))
+    @Throws(Exception::class)
+    suspend fun ownerSave(session: String, device: String, section: String, revision: Long, valuesJson: String, itemId: String?, delete: Boolean) {
+        ownerExchange("save", session, device, values = buildJsonObject {
+            put("section",section); put("revision",revision); put("values", VvnJson.instance.parseToJsonElement(valuesJson))
+            itemId?.takeIf { it.isNotBlank() }?.let { put("item_id",it) }; put("delete",delete)
+        })
+    }
+    @Throws(Exception::class)
+    suspend fun ownerUploadEncoded(session: String, device: String, base64: String, mimeType: String): String =
+        ownerUpload(session,device,kotlin.io.encoding.Base64.Default.decode(base64),mimeType)
+    @Throws(Exception::class)
+    suspend fun ownerUpload(session: String, device: String, bytes: ByteArray, mimeType: String): String {
+        if (environment != null && !environmentVerified) config()
+        if(mimeType == "application/pdf") {
+            require(bytes.size <= 80*1024*1024 && bytes.size >= 5) { "El PDF supera 80 MB o está vacío." }
+            suspend fun mediaJson(body: JsonObject): JsonObject {
+                val response=client.post(baseUrl.trimEnd('/') + "/owner/media") {
+                    header("Authorization","Bearer $session");header("X-Vvn-Device",device)
+                    contentType(ContentType.Application.Json);setBody(body.toString())
+                }
+                if(environment != null && response.headers["X-Vvn-Environment"] != environment) throw VvnApiException("environment_mismatch")
+                val result=VvnJson.instance.decodeFromString(ApiEnvelope.serializer(JsonObject.serializer()),response.bodyAsText())
+                if(!response.status.isSuccess() || !result.ok)throw VvnApiException(result.error ?: "server",result.message,response.status.value)
+                return result.data!!
+            }
+            val prepared=mediaJson(buildJsonObject{put("operation","prepare_pdf")})
+            val url=prepared["upload_url"]!!.jsonPrimitive.content
+            require(Url(url).protocol == URLProtocol.HTTPS) { "La carga requiere HTTPS." }
+            val uploaded=client.put(url) {
+                timeout { requestTimeoutMillis=180_000 }
+                contentType(ContentType.Application.Pdf);setBody(bytes)
+            }
+            if(!uploaded.status.isSuccess())throw VvnApiException("upload_failed","No se pudo subir el PDF. Intenta de nuevo.")
+            return mediaJson(buildJsonObject{put("operation","confirm_pdf");put("url",prepared["url"]!!)})["url"]!!.jsonPrimitive.content
+        }
+        val response = client.post(baseUrl.trimEnd('/') + "/owner/media") {
+            timeout { requestTimeoutMillis = 120_000 }
+            header("Authorization", "Bearer $session"); header("X-Vvn-Device", device)
+            contentType(ContentType.parse(mimeType)); setBody(bytes)
+        }
+        if(environment != null && response.headers["X-Vvn-Environment"] != environment) throw VvnApiException("environment_mismatch")
+        val result=VvnJson.instance.decodeFromString(ApiEnvelope.serializer(JsonObject.serializer()),response.bodyAsText())
+        if(!response.status.isSuccess() || !result.ok) throw VvnApiException(result.error ?: "server",result.message,response.status.value)
+        return result.data!!["url"]!!.jsonPrimitive.content
+    }
+    private suspend fun ownerExchange(operation: String?, session: String? = null, device: String? = null, payload: String? = null, values: JsonObject = buildJsonObject {}): JsonObject {
+        if(environment != null && !environmentVerified) config()
+        val body=operation?.let { buildJsonObject {
+            put("operation",it); payload?.let { value -> put("payload",value) }; values.forEach { (k,v) -> put(k,v) }
+        } }
+        return exchange(JsonObject.serializer(),listOf("owner"),body=body,visitor=null,
+            authorization=session,device=device)!!
     }
 
     private suspend fun <T> required(serializer: KSerializer<T>, vararg segments: String): T =
@@ -115,11 +204,15 @@ class HttpVvnDataSource(
         query: Map<String, String?> = emptyMap(), body: JsonObject? = null,
         allowNotFound: Boolean = false,
         visitor: String? = visitorId(),
+        authorization: String? = null, device: String? = null,
     ): T? {
         val response = client.request(baseUrl.trimEnd('/')) {
             method = if (body == null) HttpMethod.Get else HttpMethod.Post
             url { appendPathSegments(segments, encodeSlash = true); query.forEach { (key, value) -> if (value != null) parameters.append(key, value) } }
             visitor?.let { header("X-Visitor-Id", it) }
+            authorization?.let { header("Authorization", "Bearer $it") }
+            device?.let { header("X-Vvn-Device", it) }
+            if(authorization != null) header("Cache-Control", "no-store")
             platform?.let { header("X-Platform", it) }
             if (body != null) { contentType(ContentType.Application.Json); setBody(body.toString()) }
         }

@@ -38,10 +38,23 @@ class VvnRepository(
      * ViewModel se cuelga esperando trabajo real.
      */
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    analyticsEnabled: Boolean = true,
 ) {
     private val writer = dataSource as? VvnWriteDataSource
-    val analytics = VvnAnalytics(writer, CoroutineScope(SupervisorJob() + dispatcher))
+    val analytics = VvnAnalytics(writer.takeIf { analyticsEnabled }, CoroutineScope(SupervisorJob() + dispatcher))
     internal val supportsRatings: Boolean get() = writer != null
+
+    suspend fun resolveVenueLink(url: String, preferences: VvnPreferences): Outcome<String> = guard(
+        notFoundLabel = "Este enlace",
+    ) {
+        val link = com.clicklocal.vvn.rules.IncomingVenueLink.parse(url) ?: throw NotFound
+        val venue = dataSource.resolveVenue(link.path.removePrefix("/venue/")) ?: throw NotFound
+        // Commit only after resolution succeeds. Unknown sources stay null.
+        val context = link.encode()
+        if (preferences.firstIncomingLink == null) preferences.firstIncomingLink = context
+        preferences.latestIncomingLink = context
+        venue.id
+    }
 
     suspend fun fraccionamientos(): Outcome<List<Fraccionamiento>> = guard {
         dataSource.fraccionamientos()
@@ -66,6 +79,17 @@ class VvnRepository(
     }
 
     suspend fun feed(cursor: String?): Outcome<FeedPayload> = guard { dataSource.feed(cursor) }
+
+    suspend fun discover(featuredCursor: String? = null, sponsoredCursor: String? = null, entrepreneursCursor: String? = null): Outcome<com.clicklocal.vvn.data.DiscoverPayload> =
+        guard { dataSource.discover(featuredCursor, sponsoredCursor, entrepreneursCursor) }
+
+    suspend fun blog(category: String? = null): Outcome<com.clicklocal.vvn.data.BlogPayload> = guard {
+        dataSource.blog(category = category)
+    }
+
+    suspend fun blogPost(slug: String): Outcome<com.clicklocal.vvn.data.BlogDetailPayload> = guard(notFoundLabel = "Esta publicación") {
+        dataSource.blogPost(slug) ?: throw NotFound
+    }
 
     suspend fun config(): Outcome<MobileConfig?> = guard { dataSource.config() }
 

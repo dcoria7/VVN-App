@@ -17,11 +17,16 @@ import VvnKit
 ///  - `.sheet` + `.presentationDetents` para el mapa grande.
 ///  - `SFSafariViewController` para enlaces y PDF.
 struct VenueDetailView: View {
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let venueId: String
 
     @State private var model: VenueDetailModel
     @State private var showMapSheet = false
     @State private var safariLink: SafariLink?
+    @State private var showDeliveryPicker = false
+    @State private var deliveryLinkFailed = false
+    @State private var selectedPhoto: VenuePhotoSelection?
 
     init(venueId: String) {
         self.venueId = venueId
@@ -57,6 +62,16 @@ struct VenueDetailView: View {
             SafariView(url: link.url).ignoresSafeArea()
         }
         .sheet(isPresented: $showMapSheet) { mapSheet }
+        .fullScreenCover(item: $selectedPhoto) { selection in
+            VenuePhotoPreview(urls: state.photos.map(\.url), venueName: state.name, initialIndex: selection.index)
+        }
+        .confirmationDialog("Pedir a domicilio", isPresented: $showDeliveryPicker, titleVisibility: .visible) {
+            ForEach(state.deliveryLinks, id: \.platform) { link in
+                Button("Pedir en \(link.label)") { openDelivery(link.platform) }
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: { Text("Elige una plataforma para \(state.name)") }
+        .alert("No pudimos abrir el enlace", isPresented: $deliveryLinkFailed) { Button("Aceptar", role: .cancel) {} }
         .task { await model.observe() }
     }
 
@@ -64,13 +79,21 @@ struct VenueDetailView: View {
 
     private var content: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
+            // Secciones acotadas: mantener su altura estable evita el ciclo de
+            // relayout del stack lazy al entrar la galería y las promociones.
+            VStack(alignment: .leading, spacing: 0) {
                 cover
+                    .overlay(alignment: .bottom) {
+                        UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
+                            .fill(Brand.surface).frame(height: 24).accessibilityHidden(true)
+                    }
                 identity
 
                 if state.description_ != nil || !state.tags.isEmpty || state.instagramUrl != nil {
                     about
                 }
+
+                if state.showRating { rating }
 
                 if let plaza = state.plaza {
                     PlazaBanner(name: plaza.name, coverUrl: plaza.coverUrl)
@@ -96,6 +119,7 @@ struct VenueDetailView: View {
                 if let report = state.reportWhatsAppUrl { reportLink(report) }
             }
             .padding(.bottom, 24)
+            .background(Brand.surface)
         }
         .safeAreaInset(edge: .bottom) { primaryActionBar }
     }
@@ -127,60 +151,79 @@ struct VenueDetailView: View {
                         .background(Brand.surface, in: .rect(cornerRadius: 14))
                 }
                 .padding(12)
+                .padding(.bottom, 24)
             }
         }
         .frame(height: 260)
     }
 
     private var identity: some View {
-        SectionCard {
+        SectionCard(topPadding: 0, bottomPadding: 10) {
             if let category = state.categoryLabel {
                 CategoryPill(label: category)
             }
             Text(state.name).font(.title2).fontWeight(.bold)
-            HStack(spacing: 8) {
-                StatusPill(status: state.status)
-                if state.showRating {
-                    RatingBadge(
-                        avgLabel: state.ratingAvgLabel,
-                        count: Int(state.ratingCount),
-                        onSurface: true,
-                    )
-                    if state.ratingAvgLabel == nil {
-                        Text(
-                            state.ratingCount == 0
-                                ? "Sin calificaciones"
-                                : "\(state.ratingCount) de 3 votos para mostrar promedio",
-                        )
-                        .font(.caption)
-                        .foregroundStyle(Brand.secondaryText)
-                    }
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { detailStatus; updatedTime }
+                VStack(alignment: .leading, spacing: 8) { detailStatus; updatedTime }
             }
-            VenueRatingControls(
-                state: state.voting,
-                onOpen: model.openRating,
-                onSubmit: model.submitRating
-            )
+
+        }
+    }
+
+    private var detailStatus: some View {
+        HStack(spacing: 8) {
+            Capsule().fill(state.status == .open ? Brand.green : Color(hex: 0xD1D5DB))
+                .frame(width: 38, height: 22)
+                .overlay(alignment: state.status == .open ? .trailing : .leading) {
+                    Circle().fill(.white).frame(width: 16, height: 16).padding(3)
+                }
+            Text(state.status == .open ? "Abierto" : "Cerrado")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(state.status == .open ? Brand.green : Brand.secondaryText)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(state.status == .open ? "Abierto" : "Cerrado")
+    }
+
+    @ViewBuilder private var updatedTime: some View {
+        if let label = state.updatedLabel {
+            Text(label).font(.caption).foregroundStyle(Brand.secondaryText)
+                .accessibilityIdentifier("venue-updated-label")
+        }
+    }
+
+    private var rating: some View {
+        SectionCard(topPadding: 12) {
+            Text("Calificación").font(.headline).accessibilityAddTraits(.isHeader)
+            if let average = state.ratingAvgLabel {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(average).font(.title.bold())
+                    Text("de 5 · \(state.ratingCount) calificaciones").font(.subheadline).foregroundStyle(Brand.secondaryText)
+                }
+            } else {
+                Text(state.ratingCount == 0 ? "Aún no tiene calificaciones. Sé el primero." : "\(state.ratingCount) personas ya calificaron este negocio. El promedio se muestra a partir de 3.")
+                    .font(.subheadline).foregroundStyle(Brand.secondaryText)
+            }
+            VenueRatingControls(state: state.voting, onOpen: model.openRating, onSubmit: model.submitRating)
         }
     }
 
     private var about: some View {
-        SectionCard {
+        SectionCard(topPadding: 10, bottomPadding: 10) {
             if let text = state.description_ {
                 Text(text).font(.callout).foregroundStyle(Brand.secondaryText)
             }
             if !state.tags.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(state.tags, id: \.self) { tag in
-                            Text(tag)
-                                .font(.caption)
-                                .foregroundStyle(Brand.secondaryText)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Brand.surfaceMuted, in: .capsule)
-                        }
+                VenueKeywordLayout(spacing: 8) {
+                    ForEach(state.tags, id: \.self) { tag in
+                        Text(tag)
+                            .font(.subheadline)
+                            .foregroundStyle(Brand.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(Brand.surfaceMuted, in: .capsule)
                     }
                 }
             }
@@ -197,8 +240,6 @@ struct VenueDetailView: View {
         SectionCard {
             Text("Ubicación").font(.headline)
             HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "mappin.circle")
-                    .foregroundStyle(Brand.secondaryText)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(state.locationLine ?? "Ubicación no publicada")
                         .font(.callout)
@@ -260,13 +301,17 @@ struct VenueDetailView: View {
     private var photos: some View {
         SectionCard {
             Text("Fotos").font(.headline)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(state.photos, id: \.id) { photo in
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                ForEach(Array(state.photos.enumerated()), id: \.element.id) { index, photo in
+                    Button { selectedPhoto = VenuePhotoSelection(index: index) } label: {
                         RemoteImage(url: photo.url) { Brand.surfaceMuted }
-                            .frame(width: 110, height: 110)
-                            .clipShape(.rect(cornerRadius: 12))
+                        .aspectRatio(1, contentMode: .fit)
+                        .clipShape(.rect(cornerRadius: 12))
                     }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Foto \(index + 1) de \(state.photos.count) de \(state.name)")
+                        .accessibilityHint("Abrir vista previa")
+                        .accessibilityIdentifier("venue-photo-\(index)")
                 }
             }
             .accessibilityLabel("Galería de fotos de \(state.name)")
@@ -289,7 +334,7 @@ struct VenueDetailView: View {
 
     private func dailyUpdate(_ update: DailyUpdate) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Actualización del día", systemImage: "megaphone")
+            Text("Actualización del día")
                 .font(.caption)
                 .fontWeight(.semibold)
                 .foregroundStyle(Brand.green)
@@ -307,6 +352,7 @@ struct VenueDetailView: View {
         .padding(16)
         .background(Brand.greenWash, in: .rect(cornerRadius: 20))
         .padding(.horizontal, 12)
+        .padding(.vertical, 20)
     }
 
     private func catalogSection(_ url: String) -> some View {
@@ -428,39 +474,62 @@ struct VenueDetailView: View {
 
     @ViewBuilder
     private var primaryActionBar: some View {
-        if let action = primaryActionUI {
-            VStack(spacing: 0) {
-                switch action {
-                case .whatsApp(let chat, let deep):
-                    Button {
-                        model.recordPrimaryAction()
-                        DirectionsLauncher.openWhatsApp(deepLink: deep, chatUrl: chat)
-                    } label: {
-                        Label("Contactar por WhatsApp", systemImage: "message.fill")
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 50)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Brand.whatsApp)
-
-                case .website(let url):
-                    Button {
-                        model.recordPrimaryAction()
-                        safariLink = SafariLink(url)
-                    } label: {
-                        Label("Visitar página web", systemImage: "globe")
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 50)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Brand.green)
+        if primaryActionUI != nil || !state.deliveryLinks.isEmpty {
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(spacing: 8) { contactActions }
+                } else {
+                    HStack(spacing: 8) { contactActions }
                 }
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("accion-principal")
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(.bar)
         }
+    }
+
+    @ViewBuilder private var contactActions: some View {
+        if let action = primaryActionUI {
+            switch action {
+            case .whatsApp(let chat, let deep):
+                Button {
+                    model.recordPrimaryAction()
+                    DirectionsLauncher.openWhatsApp(deepLink: deep, chatUrl: chat)
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "message").font(.system(size: 20)).accessibilityHidden(true)
+                        Text(state.deliveryLinks.isEmpty ? "Contactar por WhatsApp" : "WhatsApp").font(.callout.weight(.semibold))
+                    }
+                }
+                .buttonStyle(VenueContactButtonStyle())
+            case .website(let url):
+                Button {
+                    model.recordPrimaryAction()
+                    safariLink = SafariLink(url)
+                } label: {
+                    Text(state.deliveryLinks.isEmpty ? "Visitar página web" : "Página web").font(.callout.weight(.semibold))
+                }
+                .buttonStyle(VenueContactButtonStyle(color: Brand.green))
+            }
+        }
+        if !state.deliveryLinks.isEmpty {
+            Button {
+                if let only = state.deliveryLinks.first, state.deliveryLinks.count == 1 { openDelivery(only.platform) }
+                else { showDeliveryPicker = true }
+            } label: {
+                Text(state.deliveryLinks.count == 1 ? "Pedir en \(state.deliveryLinks[0].label)" : "Pedir a domicilio")
+                    .font(.callout.weight(.semibold))
+            }
+            .buttonStyle(VenueContactButtonStyle(color: Color(hex: 0x2D3130)))
+            .accessibilityIdentifier("venue-delivery-cta")
+        }
+    }
+
+    private func openDelivery(_ platform: String) {
+        guard let destination = model.deliveryOpened(platform), let url = URL(string: destination) else { return }
+        openURL(url) { accepted in if !accepted { deliveryLinkFailed = true } }
     }
 
     private var mapSheet: some View {
@@ -488,5 +557,19 @@ struct VenueDetailView: View {
             }
         }
         .presentationDetents([.large])
+    }
+}
+
+/// Match the web's 48-point base height without adding native button padding twice.
+private struct VenueContactButtonStyle: ButtonStyle {
+    var color: Color = Brand.whatsApp
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(color, in: .rect(cornerRadius: 16))
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

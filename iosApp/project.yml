@@ -54,6 +54,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         VVNEnvironment: $(VVN_ENVIRONMENT)
         VVNAPIBaseURL: $(VVN_API_BASE_URL)
+        NSCameraUsageDescription: Escanea el QR privado para vincular tu negocio con este teléfono.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     settings:
@@ -69,6 +70,7 @@ targets:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG"
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.clicklocal.vvn
+        CODE_SIGN_ENTITLEMENTS: VVN/VVN.entitlements
         # Gradle puede regenerar el encabezado de VvnKit durante el build.
         # Evita que Swift reutilice un módulo explícito del encabezado anterior.
         SWIFT_ENABLE_EXPLICIT_MODULES: NO

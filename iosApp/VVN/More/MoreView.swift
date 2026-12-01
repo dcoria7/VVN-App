@@ -26,36 +26,16 @@ private final class MoreModel {
 struct MoreView: View {
     @State private var model = MoreModel()
     @State private var link: SafariLink?
+    @State private var ownerPresented = false
 
     var body: some View {
         NavigationStack {
             List {
-                Section("Fraccionamiento") {
-                    if model.state.isLoading {
-                        ProgressView("Cargando fraccionamientos")
-                    } else if let error = model.state.error {
-                        ErrorStateView(error: error) { model.core.reload() }
-                    } else if model.state.fraccionamientos.isEmpty {
-                        Text("No hay fraccionamientos disponibles.")
-                            .foregroundStyle(Brand.secondaryText)
-                    } else {
-                        ForEach(model.state.fraccionamientos, id: \.id) { zone in
-                            let selected = model.state.selectedSlug == zone.slug
-                            Button { model.core.selectFraccionamiento(slug: zone.slug) } label: {
-                                HStack {
-                                    Text(zone.name)
-                                    Spacer()
-                                    if selected {
-                                        Image(systemName: "checkmark").foregroundStyle(Brand.green)
-                                    }
-                                }
-                                .frame(minHeight: minTouchTarget)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(selected ? .isSelected : [])
-                        }
-                    }
+
+                Section {
+                    Button { ownerPresented = true } label: {
+                        HStack { Label("Mi negocio", systemImage: "storefront"); Spacer(); Image(systemName: "chevron.right").foregroundStyle(.secondary) }
+                    }.foregroundStyle(Brand.charcoal).accessibilityIdentifier("owner-entry")
                 }
 
                 Section("Ayuda") {
@@ -67,7 +47,10 @@ struct MoreView: View {
                     webRow("Aviso de privacidad", symbol: "lock", url: model.state.privacyUrl)
                 }
             }
-            .navigationTitle("Más")
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { VvnLogoToolbar() }
+            .navigationDestination(isPresented: $ownerPresented) { OwnerView() }
             .sheet(item: $link) { SafariView(url: $0.url) }
             .task { await model.observe() }
         }

@@ -18,7 +18,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,9 +29,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.clicklocal.vvn.android.common.PlazaChip
 import com.clicklocal.vvn.android.common.PromoBadge
@@ -42,7 +39,7 @@ import com.clicklocal.vvn.android.common.VenueCardSkeleton
 import com.clicklocal.vvn.presentation.VenueCard
 
 /**
- * Tarjeta de negocio: foto 3:4 con degradado y el texto encima, igual que en la
+ * Tarjeta de negocio: foto 4:3 con degradado y el texto encima, igual que en la
  * web. Un negocio cerrado va atenuado y en escala de grises.
  *
  * Toda la tarjeta es un solo objetivo táctil, muy por encima de los 48 dp, y
@@ -67,7 +64,7 @@ fun VenueCardView(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(3f / 4f)
+            .aspectRatio(4f / 3f)
             .clearAndSetSemantics { contentDescription = description },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -114,17 +111,14 @@ fun VenueCardView(
                 compact = true,
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
             )
-            if (card.hasPromo) {
-                PromoBadge(modifier = Modifier.align(Alignment.TopStart).padding(8.dp))
-            }
-
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (card.hasPromo) { PromoBadge() }
                 if (card.plazaName != null || card.ratingAvgLabel != null) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -135,21 +129,6 @@ fun VenueCardView(
                         }
                         RatingBadge(card.ratingAvgLabel, card.ratingCount)
                     }
-                }
-                Text(
-                    text = card.name,
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                )
-                card.sub?.let {
-                    Text(
-                        text = it,
-                        color = Color.White.copy(alpha = 0.72f),
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                    )
                 }
             }
         }

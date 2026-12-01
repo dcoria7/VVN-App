@@ -119,11 +119,11 @@ fun NoResultsState(
  * ve la forma de lo que viene y respeta `prefers-reduced-motion` sin esfuerzo.
  */
 @Composable
-fun VenueCardSkeleton(modifier: Modifier = Modifier) {
+fun VenueCardSkeleton(modifier: Modifier = Modifier, aspectRatio: Float = 4f / 3f) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(3f / 4f)
+            .aspectRatio(aspectRatio)
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
     )

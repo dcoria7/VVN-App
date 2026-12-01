@@ -4,6 +4,7 @@ import com.clicklocal.vvn.model.Fraccionamiento
 
 /** Lecturas usadas por el repositorio; intercambiables con fixtures. */
 interface VvnDataSource {
+    suspend fun resolveVenue(path: String): ResolvedVenue? = null
 
     /** Lista para el onboarding y el selector de fraccionamiento. */
     suspend fun fraccionamientos(): List<Fraccionamiento>
@@ -17,6 +18,14 @@ interface VvnDataSource {
     suspend fun coupons(fraccionamiento: String? = null, cursor: String? = null, limit: Int = 20): CouponsPayload
 
     suspend fun feed(cursor: String? = null, limit: Int = 20): FeedPayload
+
+    suspend fun discover(featuredCursor: String? = null, sponsoredCursor: String? = null, entrepreneursCursor: String? = null): DiscoverPayload = DiscoverPayload()
+
+    suspend fun blogPost(slug: String): BlogDetailPayload? = null
+
+    /** Publicaciones editoriales de VVN-API. */
+    suspend fun blog(category: String? = null, cursor: String? = null, limit: Int = 20): BlogPayload =
+        BlogPayload(emptyList(), total = 0)
 
     /** Configuración remota. Los fixtures locales no tienen configuración de servidor. */
     suspend fun config(): MobileConfig? = null
@@ -38,6 +47,10 @@ interface VvnWriteDataSource {
 
     /** `POST /api/v1/track` — eventos de producto de la lista blanca. */
     suspend fun track(event: String, meta: Map<String, String>, fraccionamientoId: String? = null)
+
+    suspend fun trackDelivery(venueId: String, platform: String) {}
+
+    suspend fun trackDiscover(event: String, placementOrCampaignId: String, venueId: String? = null) {}
 
     /** `POST /api/v1/devices` — registro del token de push. */
     suspend fun registerDevice(token: String, topics: List<String>)

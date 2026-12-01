@@ -14,9 +14,15 @@ package com.clicklocal.vvn.repository
 interface VvnPreferences {
     /** Slug del fraccionamiento elegido. `null` = nunca eligió. */
     var fraccionamientoSlug: String?
+
+    /** Sanitized incoming link context; no raw URLs or visitor identifiers. */
+    var firstIncomingLink: String?
+    var latestIncomingLink: String?
 }
 
 /** Para tests y previews. */
 class InMemoryPreferences(
     override var fraccionamientoSlug: String? = null,
+    override var firstIncomingLink: String? = null,
+    override var latestIncomingLink: String? = null,
 ) : VvnPreferences

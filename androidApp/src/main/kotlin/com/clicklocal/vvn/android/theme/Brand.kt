@@ -15,6 +15,8 @@ object Brand {
     // ── Claro: idéntico a la web ──────────────────────────────────────────────
     val Beige = Color(0xFFF5F2EE)          // fondo de la app
     val Green = Color(0xFF1A7A1A)          // verde de marca
+    // bg-amber-500 web: oklch(76.9% .188 70.08), equivalente sRGB; fijo en ambos temas.
+    val OfferPill = Color(0xFFFE9A00)
     val GreenDark = Color(0xFF145C14)      // hover / presionado
     val GreenLight = Color(0xFFD1F0D1)     // relleno suave
     val GreenWash = Color(0xFFECF8EC)      // fondo de botones secundarios

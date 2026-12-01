@@ -20,7 +20,7 @@ struct StatusPill: View {
             .foregroundStyle(.white)
             .padding(.horizontal, compact ? 9 : 11)
             .padding(.vertical, compact ? 4 : 5)
-            .background(isOpen ? Brand.green : Brand.closedChip, in: .capsule)
+            .background(isOpen ? Brand.greenLight : Brand.closedChip, in: .capsule)
             .accessibilityLabel(label)
     }
 }
@@ -28,13 +28,13 @@ struct StatusPill: View {
 /// Badge "Oferta", ámbar como en la web.
 struct PromoBadge: View {
     var body: some View {
-        Label("Oferta", systemImage: "tag.fill")
+        Label("Oferta", systemImage: "tag")
             .font(.caption2)
             .fontWeight(.semibold)
-            .foregroundStyle(Brand.amberText)
+            .foregroundStyle(.white)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(Brand.amberWash, in: .capsule)
+            .background(Brand.offerPill, in: .capsule)
             .accessibilityLabel("Tiene oferta vigente")
     }
 }
@@ -102,12 +102,65 @@ struct ValidityPill: View {
     let isEndingSoon: Bool
 
     var body: some View {
-        Label(label, systemImage: "clock")
+        Text(label)
             .font(.caption)
             .fontWeight(.medium)
             .foregroundStyle(isEndingSoon ? Brand.amberText : Brand.secondaryText)
             .padding(.horizontal, isEndingSoon ? 8 : 0)
             .padding(.vertical, 3)
             .background(isEndingSoon ? AnyShapeStyle(Brand.amberWash) : AnyShapeStyle(.clear), in: .capsule)
+    }
+}
+
+/// Selector compartido por Explorar y Más, con el mismo tratamiento que web.
+struct FraccionamientoSegment: View {
+    let zones: [Fraccionamiento]
+    let selectedSlug: String?
+    let onSelect: (String) -> Void
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if !zones.isEmpty {
+            HStack(spacing: 0) {
+                ForEach(zones, id: \.id) { zone in
+                    let selected = zone.slug == selectedSlug
+                    Button { onSelect(zone.slug) } label: {
+                        Text(zone.name)
+                            .font(.subheadline.weight(.semibold))
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(selected ? .white : (colorScheme == .dark ? Brand.charcoal : Color(hex: 0x113A29)))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, minHeight: minTouchTarget)
+                            .background(selected ? Brand.greenLight : .clear, in: .rect(cornerRadius: 11))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityIdentifier("fracc-\(zone.slug)")
+                }
+            }
+            .background(Brand.background, in: .rect(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(colorScheme == .dark ? Brand.hairlineStrong : Color(hex: 0xC8BEB1), lineWidth: 1))
+        }
+    }
+}
+
+/// Wordmark oficial de web, en un recurso vectorial para las barras nativas.
+struct VvnNavigationLogo: View {
+    var body: some View {
+        VvnLogo()
+            .accessibilityIdentifier("vvn-navigation-logo")
+    }
+}
+
+struct VvnLogoToolbar: ToolbarContent {
+    var body: some ToolbarContent {
+        if #available(iOS 26, *) {
+            ToolbarItem(placement: .topBarLeading) { VvnNavigationLogo() }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) { VvnNavigationLogo() }
+        }
     }
 }

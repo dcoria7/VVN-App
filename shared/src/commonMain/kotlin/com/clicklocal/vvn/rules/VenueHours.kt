@@ -81,30 +81,15 @@ object VenueHours {
         if (hours.isNullOrEmpty()) return false
         val (day, minutes, _) = nowInGuadalajara(now)
 
-        // Rango de hoy.
-        val today = dayAt(hours, day)
-        if (today != null && !today.closed) {
-            val openAt = toMinutes(today.open)
-            val closeAt = toMinutes(today.close)
-            if (openAt != null && closeAt != null) {
-                when {
-                    // Rango normal dentro del mismo día; el cierre es exclusivo.
-                    closeAt > openAt -> if (minutes >= openAt && minutes < closeAt) return true
-                    // Cruza medianoche: hoy abre desde `openAt` hasta las 24:00.
-                    closeAt < openAt -> if (minutes >= openAt) return true
-                    // closeAt == openAt → rango de longitud cero: cerrado.
-                }
-            }
+        fun ranges(d: DayHours?) = if(d == null || d.closed) emptyList() else
+            d.intervals?.map { it.open to it.close } ?: listOf(d.open to d.close)
+        for((open, close) in ranges(dayAt(hours,day))) {
+            val o=toMinutes(open) ?: continue; val c=toMinutes(close) ?: continue
+            if(c>o && minutes>=o && minutes<c || c<o && minutes>=o) return true
         }
-
-        // Spillover: ayer cruzaba medianoche y el rango sigue vigente de madrugada.
-        val prev = dayAt(hours, (day + 6) % 7)
-        if (prev != null && !prev.closed) {
-            val openAt = toMinutes(prev.open)
-            val closeAt = toMinutes(prev.close)
-            if (openAt != null && closeAt != null && closeAt < openAt && minutes < closeAt) {
-                return true
-            }
+        for((open,close) in ranges(dayAt(hours,(day+6)%7))) {
+            val o=toMinutes(open) ?: continue; val c=toMinutes(close) ?: continue
+            if(c<o && minutes<c) return true
         }
 
         return false
@@ -150,6 +135,7 @@ object VenueHours {
                     closed = day.closed,
                     open = day.open.ifBlank { "09:00" },
                     close = day.close.ifBlank { "18:00" },
+                    intervals = day.intervals,
                 )
             }
         }
@@ -160,7 +146,7 @@ object VenueHours {
         if (hours.isNullOrEmpty()) return "Cerrado hoy"
         val day = dayAt(hours, nowInGuadalajara(now).day)
         if (day == null || day.closed) return "Cerrado hoy"
-        return "Hoy ${day.open}–${day.close}"
+        return "Hoy " + (day.intervals?.joinToString(" / ") { "${it.open}–${it.close}" } ?: "${day.open}–${day.close}")
     }
 
     /**

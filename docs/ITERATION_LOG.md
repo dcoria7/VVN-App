@@ -1,0 +1,238 @@
+# Cierres de iteración de las apps VVN
+
+## 2026-12-01 — Cierre de apps: Descubre, cards y Mi negocio
+
+Cierre solicitado explícitamente por el usuario, con reglas de negocio en el
+contexto y publicación de una nueva rama de las apps. Contexto de entrada:
+[CURRENT_CONTEXT.md](CURRENT_CONTEXT.md); detalle en
+[PRODUCT_RULES.md](PRODUCT_RULES.md). AGENTS.md indica leer ambos y este registro.
+
+### Decisiones vigentes
+
+- Mantener iOS/Android alineados, UI nativa y API independiente como fuente de
+  datos. No Supabase directo, recuperación con datos ficticios ni analíticos
+  móviles: siguen pausados, sin cola diferida y sin reactivación automática.
+- Descubre compacto: sin localización/fecha/título del encabezado ni rótulo de
+  patrocinados; cargas con skeletons. Títulos y carruseles con separación uniforme.
+  Nueve secciones con orden/ocultación remotos; filas legadas completas de ocho
+  conservan su orden y agregan emprendedores. Paginación no mueve el layout.
+- Patrocinados con imagen protagonista, título de una línea y sin “Ver más”.
+  Sheet nativo con imagen completa, `body` y CTA; nuevo evento
+  `sponsored_detail_open` con campaña, separado de impresión/clic, sujeto a pausa.
+- Zona emprendedores exclusiva de Descubre: registros propios, admin y orden
+  independientes. Foto 4:3 del tamaño de venues y nombre/descripcion debajo,
+  según referencia del usuario. Sheet de información/contactos, nunca ficha de
+  venue ni publicación en Explorar. No inventar texto comercial o metadatos.
+- Promociones: fondo original del tema; título 22, precio 20, descripción menor,
+  nombre del negocio ampliado. Sin flecha, divisor ni CTA de texto. Conservar
+  título separado y contenido real, evitar duplicaciones. Card compacta con
+  altura consistente al deslizar, incluso si falta precio o descripción.
+- Oferta en venues sobre la píldora inferior de plaza; plaza usa una línea con
+  puntos suspensivos si no cabe. No recuperar la referencia debajo de la plaza.
+- Mi negocio: cabecera, tarjetas por sección y presentación neutra también en
+  formularios. Sin texto verde; errores/destructivas rojos, acciones primarias
+  neutras con contraste. Conservar permisos Pro, QR privado, vínculo por
+  dispositivo, borradores, validaciones y guardado explícito.
+- Más sin selector de fraccionamiento. Explorar conserva selección y persistencia.
+  Se mantienen Mi negocio, ayuda, contacto y privacidad.
+
+### Evidencia y alcance real
+
+- Builds finales ProductionDebug para iPhone y Android aprobados; ambas apps
+  instaladas y abiertas en iPhone/emulador Android conservando datos y ambiente
+  de producción. Estos resultados se obtuvieron durante el trabajo, no mediante
+  una recompilación documental al cerrar.
+- XCTest `testOfertasCarruselSinRecorte` aprobado con API local aislada: cards
+  cortas/largas, campos ausentes, altura compacta y mismo tamaño tras deslizar.
+  Capturas revisadas en `artifacts/offers-redesign/balanced-type/`.
+- XCTest de emprendedores aprobado tras añadir textos: ancho, altura con pie,
+  apertura/cierre del sheet, contactos presentes y exclusión de Explorar.
+  Capturas en `artifacts/entrepreneurs/reference-design/`.
+- XCTest `testMasSinSelectorYAccesoMiNegocio` aprobado y captura revisada: Más
+  sin selector y acceso no vinculado a Mi negocio con presentación neutra.
+  `artifacts/owner-neutral/`. No se abrió el escáner ni se vincularon dispositivos
+  de prueba. Dashboard/formularios con acceso real requieren revisión del usuario.
+- Último reporte compartido disponible: 187 pruebas, 186 aprobadas y una integración
+  opcional omitida, cero fallas. No se reejecutó esa suite por el cierre.
+- La integración inicial de emprendedores incluyó revisión Android con datos
+  locales de solo lectura y compilación de ambas plataformas. Últimos ajustes
+  de tipografía/propietario Android compilados e instalados; no atribuirles una
+  revisión visual completa, pues UiAutomator tuvo errores de arranque/raíz nula.
+- API/admin son proyectos separados: evidencia anterior de integración de
+  emprendedores de 200 pruebas API y 54 pruebas relacionadas del admin, tipos y
+  lint aprobados. No se repiten ni certifican despliegues de esos repositorios
+  mediante este commit de apps.
+
+### Incidente de API y estado de publicación
+
+El 30 de noviembre se confirmó `/descubre` 500 por ausencia de
+`vvn_discover_layout.hidden_sections`; también faltaba `body` en la inspección
+de entonces. El cierre del 1 de diciembre volvió a consultar la API pública:
+200/`ok:true`, nueve secciones, `hidden_sections` y contenido en destacados,
+patrocinados y emprendedores. El error previo es histórico. Este cierre no
+aplicó SQL, no desplegó la reparación ni verificó todo el historial del esquema.
+
+Antes de cambios de base, conciliar migraciones y esquema real. Conservar la
+validación de nueve IDs y no ejecutar a ciegas la migración antigua de visibilidad
+de ocho. La respuesta 200 por sí sola no acredita la migración de `body` ni los
+eventos nuevos. Revisar los contratos canónicos en API/admin y publicarlos en
+orden compatible. No ejecutar ambas copias de una migración como si fueran dos.
+
+### Git y pendientes
+
+- Rama de cierre: `codex/apps-descubre-cierre-2026-12-01`, repositorio `dcoria7/VVN-App`.
+  Se enlazó el remoto y se recuperó el índice desde main sin descartar los archivos
+  locales; no había historial/índice local de trabajo. Se excluyeron builds de
+  dispositivo, capturas, JSON capturados y configuración local del commit.
+- Pendientes: revisión manual en el iPhone, dashboard/formularios de propietario
+  con vínculo real, cobertura visual completa Android, distribución en tiendas,
+  asociación de dominios/deep links, reporte por campaña y decisión explícita
+  sobre reactivar analíticos. No guardar sesiones ni tokens en documentación.
+- Este cierre autoriza rama/commit/push de las apps, sin merge de main, despliegues
+  de API/admin, migraciones, mensajes a terceros ni cambios de datos de producción.
+
+
+## 2026-11-30 — Cierre coordinado de visibilidad y PR web #120
+
+Orden y ocultación se guardan juntos por marca; el registro actual tiene nueve
+secciones, con compatibilidad de lectura para filas completas de ocho. Ocultar
+conserva contenido/posición; Descartar recupera ambos valores y Restablecer
+prepara orden inicial/todas visibles, sin aplicar hasta guardar. Apps filtran
+antes de renderizar; recarga actualiza, error/paginación conservan configuración.
+Patrocinados usan `body` en hoja nativa; emprendedores son registros exclusivos
+de Descubre, independientes de venues/Explorar. No reactivar analíticos móviles.
+
+Web: commit `bf8fade`, [PR #120](https://github.com/dcoria7/ClickLocal-Webapp/pull/120)
+abierto al cierre, sin fusionar. No contiene los proyectos independientes de
+API/apps. Última revisión web: 54 pruebas relacionadas, tipos, lint y diff
+aprobados. Suite anterior 271 aprobadas/dos fallas conocidas del PDF; build web
+compila código/tipos pero queda bloqueado al recopilar páginas por configuración
+local de servidor Supabase. No atribuir ese bloqueo al contrato móvil.
+
+SQL de layout corregido para comparar el array original completo antes/después
+de visibilidad, sin cantidad fija. La reejecución posterior en staging no se
+completó porque expiró la confirmación. Evidencia propia anterior de visibilidad:
+staging con rollback; API 195 pruebas y build local; núcleo 183 aprobadas/una
+omitida, compilación Android y núcleo iOS simulador. Los informes adicionales
+de patrocinados/emprendedores permanecen en sus entradas de origen y no se
+vuelven a certificar en este cierre.
+
+Pendientes: repetir SQL corregido sobre esquema completo en staging; verificar
+historial de migraciones del destino; migraciones pendientes una sola vez,
+API compatible 8/9 y nuevos campos, luego admin y actualizaciones móviles.
+No guardar nueve contra API estricta de ocho ni asumir invalidación inmediata
+de su caché desde admin (hasta 60 s). Este cierre modifica documentación local:
+sin SQL, datos, nuevos tests funcionales, instalaciones, despliegues ni merges.
+
+
+## 2026-11-29 — Orden configurable de Descubre desde el admin
+
+Cierre coordinado con API y admin. Reglas vigentes en
+[PRODUCT_RULES.md](PRODUCT_RULES.md), contrato en
+`../VVN-API/specs/DISCOVER.md` desde la raíz de apps, y panel en
+`../ClickLocalWebApp/docs/descubre-admin.md`.
+
+- Descubre tiene ocho secciones reordenables por marca, comunes a ambos
+  fraccionamientos e iOS/Android; el encabezado permanece fijo. Orden inicial:
+  historias, destacados, ofertas, patrocinados, comunidad, publicaciones, planes
+  de fin de semana y pasaporte. No altera contenido ni orden de cards.
+- `/admin/descubre` guarda el orden completo; `/descubre` lo entrega mediante
+  `section_order`. KMP normaliza duplicados/IDs desconocidos y añade conocidos
+  faltantes. API anterior sin campo conserva el orden inicial.
+- SwiftUI y Compose renderizan ese mismo orden con IDs estables. Un fallo de
+  recarga conserva el último orden en memoria y paginar cards no cambia la
+  disposición a mitad de la visita. Carga/error/paginación del feed acompañan
+  historias. Destacados/patrocinados vacíos se omiten sin espacio reservado;
+  las demás secciones conservan los estados actuales.
+- Archivos: `DiscoverPayload.kt`, `DiscoverSections.kt`, `DiscoveryState.kt`,
+  `DiscoveryViewModelTest.kt`, `TodayView.swift` y `TodayScreen.kt`.
+- Validación de esta tarea: 177 pruebas JVM aprobadas y una integración opcional
+  omitida; compilación Android staging e iOS simulador aprobadas. La cifra 334
+  incluía reportes anteriores (156 pruebas iOS) y se corrigió: no se ejecutaron
+  esas pruebas iOS ni una revisión visual nativa del orden personalizado aquí.
+- API: 188 pruebas unitarias, build y tipos; smoke 145 comprobaciones HTTP,
+  43 de aislamiento y 60 de fallas/recuperación. Admin: 24 pruebas relacionadas,
+  tipos/lint/build y navegador para guardar, recargar, restablecer y descartar con
+  backend ficticio en memoria. SQL de restricciones/RLS aprobado con rollback en
+  staging; cero configuraciones sintéticas persistidas.
+
+Código implementado localmente. La migración de layout
+`20261129234329_discover_section_order.sql` está aplicada solo en `vvn-pruebas`;
+producción no se modificó. El archivo entregado al usuario no acredita ejecución.
+Faltan revisión visual nativa del orden personalizado, migración antes de API,
+despliegue de API/admin y distribución inicial de ambas apps. No se instaló esta
+versión en el iPhone ni se publicó durante esta tarea. Después de la actualización
+inicial, reordenar no requiere nuevas versiones: se aplica al recargar y renovar
+la caché de hasta 60 s.
+
+La memoria vigente ya registra los swimlanes anteriores integrados y publicados
+el 27 de noviembre; los pendientes del cierre histórico de abajo no describen el
+estado actual. Este cierre no reactiva analíticos, no publica producción y no
+repite pruebas funcionales ni acredita cambios de otras tareas.
+
+## 2026-11-27 — Descubre, API y administración de swimlanes
+
+Cierre solicitado con “travesura terminada” para apps, API y web. Las reglas
+vigentes están en [PRODUCT_RULES.md](PRODUCT_RULES.md); esta entrada conserva
+alcance, evidencia y pendientes del trabajo, sin afirmar despliegues no hechos.
+
+### Apps iOS y Android
+
+- Descubre como primer tab con Home; Explorar y Más completan la navegación.
+  Cupones se abre desde las ofertas, no como tab separado.
+- Logo oficial a la izquierda, selector de fraccionamiento visible debajo del
+  buscador en Explorar, colores de badges alineados con web y cards 4:3 sin nombre
+  visible. El segmento inactivo usa el fondo normal de la pantalla.
+- Descubre sin buscador y con encabezado plano. Historias de fotos vigentes 24 h,
+  reproducción de 8 s y acceso a negocio; sin título ni lista duplicada de novedades.
+- Blog en carrusel compacto: portada, categoría y título de dos líneas; sin
+  extractos. Lectura nativa completa desde VVN-API, incluyendo nombres resueltos
+  de referencias a negocios.
+- Planes de fin de semana separados del blog, actualmente con estado vacío.
+  Pasaporte VVN permanece como placeholder, sin progreso ni recompensas ficticias.
+- Archivos principales: `TodayView.swift`, `TodayStories.swift`, `ExploreView.swift`,
+  `Common/Badges.swift`, sus equivalentes Compose y los ViewModels compartidos de
+  Today/Explore. El nombre interno Today/Hoy no obliga a renombrar APIs ni rutas.
+
+### Flujos acordados entre proyectos
+
+1. El admin selecciona negocios o prepara una campaña, ordena, define vigencia y
+   decide su activación. Featured y patrocinados se administran por separado.
+2. `/api/v1/descubre` publica contenido activo y vigente de la marca y devuelve
+   `visible`, `items`, `next_cursor` y `total` para cada swimlane.
+3. La futura integración nativa omite el swimlane completo si `visible:false`.
+   Destacados irá después de historias; patrocinados después de promociones.
+4. La futura integración registra impresiones al mostrarse la card, aperturas
+   desde destacados y clics desde campañas; descargar JSON no cuenta como vista.
+
+### Evidencia obtenida
+
+- Apps: builds de iOS y Android aprobados, 145 pruebas del núcleo aprobadas y una
+  integración omitida. XCTest verificó secciones compactas, lector y placeholders;
+  Android se revisó con ADB y capturas, incluido el gesto horizontal.
+- API: 161 pruebas unitarias, build y tipos aprobados; contrato HTTP de 144
+  comprobaciones, 43 de aislamiento y 58 de fallas/recuperación. Verificación
+  real en staging de RLS, referencias, métricas, listas ocultas y ETag/304.
+- Admin: 15 pruebas nuevas, tipos, lint de archivos afectados y build aprobados;
+  prueba en navegador con datos solo en memoria y revisión móvil a 390 px.
+- Suite general web: 216 aprobadas y dos fallas previas de paginación del PDF,
+  reproducidas de forma aislada. Los archivos del PDF no se modificaron aquí.
+- Son resultados registrados durante esta iteración. No se repitieron pruebas
+  funcionales por este cierre documental ni se validaron cambios de otros trabajos.
+
+### Pendientes explícitos
+
+- Confirmar/aplicar una sola vez en producción la migración de swimlanes y
+  desplegar API y admin. La última aplicación comprobada fue en `vvn-pruebas`.
+- Conectar destacados y patrocinados en iOS y Android e instrumentar sus métricas.
+- Definir una agenda de planes con fechas estructuradas y el producto Pasaporte.
+- Asociación del dominio y pruebas de universal links/deep links: aplazadas.
+- Resolver las dos fallas previas del PDF en su propia iteración.
+
+### Referencias de las otras raíces
+
+- API: `../VVN-API/specs/DISCOVER.md` y `../VVN-API/specs/ITERATIONS.md` desde la
+  raíz del proyecto apps.
+- Web/admin: `../ClickLocalWebApp/docs/descubre-admin.md` y bitácora de CLAUDE.md.
+- La migración canónica está en el proyecto web. Su copia en API es el mismo SQL:
+  no ejecutar ambas copias como si fueran migraciones independientes.

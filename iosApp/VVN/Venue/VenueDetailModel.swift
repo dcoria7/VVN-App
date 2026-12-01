@@ -26,6 +26,7 @@ final class VenueDetailModel {
             name: "",
             categoryLabel: nil,
             status: .closed,
+            updatedLabel: nil,
             description: nil,
             ratingAvgLabel: nil,
             ratingCount: 0,
@@ -68,6 +69,8 @@ final class VenueDetailModel {
     }
 
     func retry() { core.retry() }
+
+    func deliveryOpened(_ platform: String) -> String? { core.deliveryOpened(platform: platform) }
 
     func recordPrimaryAction() { core.recordPrimaryAction() }
 

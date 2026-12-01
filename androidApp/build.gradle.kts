@@ -120,6 +120,8 @@ kotlin {
 
 dependencies {
     implementation(project(":shared"))
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

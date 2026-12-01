@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,12 +37,12 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.clicklocal.vvn.android.common.ErrorState
 import com.clicklocal.vvn.android.common.FullScreenSkeleton
 import com.clicklocal.vvn.android.common.MinTouchTarget
 import com.clicklocal.vvn.android.common.NoResultsState
+import com.clicklocal.vvn.android.common.FraccionamientoSegment
 import com.clicklocal.vvn.presentation.ExploreState
 import com.clicklocal.vvn.presentation.FilterChip as CoreChip
 import com.clicklocal.vvn.presentation.VenueCard
@@ -66,6 +67,7 @@ fun ExploreScreen(
     state: ExploreState,
     onQueryChange: (String) -> Unit,
     onChipSelect: (String) -> Unit,
+    onSelectFraccionamiento: (String) -> Unit,
     onVenueClick: (String) -> Unit,
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
@@ -75,28 +77,30 @@ fun ExploreScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    val error = state.error
-    if (error != null && state.openTotal == 0 && state.closedTotal == 0) {
-        Box(modifier.fillMaxSize().padding(contentPadding), Alignment.Center) {
-            ErrorState(error = error, onRetry = onRetry)
-        }
-        return
-    }
-
-    if (state.isLoading && state.openTotal == 0 && state.closedTotal == 0) {
-        FullScreenSkeleton(modifier.fillMaxSize().padding(contentPadding))
-        return
-    }
-
     Column(modifier = modifier.fillMaxSize()) {
-        // El SearchBar de Material 3 **no** puede vivir dentro de un item de
-        // LazyVerticalGrid: al expandirse pide altura sin límite y la celda le
-        // da una fija, lo que revienta con "Can't represent a width/height in
-        // Constraints". Va fuera, que además es donde Material 3 lo espera.
-        ExploreSearchBar(
-            query = state.query,
-            onQueryChange = onQueryChange,
-            subtitle = state.subtitle,
+        ExploreSearchBar(query = state.query, onQueryChange = onQueryChange)
+        FraccionamientoSegment(
+            zones = state.availableFraccionamientos,
+            selectedSlug = state.fraccionamiento?.slug,
+            onSelect = onSelectFraccionamiento,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        val error = state.error
+        if (error != null && state.openTotal == 0 && state.closedTotal == 0) {
+            Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+                ErrorState(error = error, onRetry = onRetry)
+            }
+            return@Column
+        }
+        if (state.isLoading && state.openTotal == 0 && state.closedTotal == 0) {
+            FullScreenSkeleton(Modifier.weight(1f).fillMaxWidth())
+            return@Column
+        }
+        Text(
+            text = state.subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
         )
 
         PullToRefreshBox(
@@ -157,7 +161,7 @@ fun ExploreScreen(
 
                 if (state.openVenues.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "h-abiertos") {
-                        GroupHeading("Abiertos ahora", state.openTotal)
+                        GroupHeading("Abiertos ahora")
                     }
                     items(state.openVenues, key = { "abierto-${it.id}" }) { card ->
                         VenueCardView(card = card, onClick = { onVenueClick(card.id) })
@@ -171,7 +175,7 @@ fun ExploreScreen(
 
                 if (state.closedVenues.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "h-cerrados") {
-                        GroupHeading("Cerrados ahora", state.closedTotal)
+                        GroupHeading("Cerrados ahora")
                     }
                     items(state.closedVenues, key = { "cerrado-${it.id}" }) { card ->
                         VenueCardView(card = card, onClick = { onVenueClick(card.id) })
@@ -192,7 +196,6 @@ fun ExploreScreen(
 private fun ExploreSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
-    subtitle: String,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     Column(
@@ -232,14 +235,10 @@ private fun ExploreSearchBar(
             expanded = false,
             onExpandedChange = { },
             modifier = Modifier.fillMaxWidth(),
+            windowInsets = WindowInsets(0, 0, 0, 0),
             content = { },
         )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp),
-        )
+
     }
 }
 
@@ -270,24 +269,13 @@ private fun CategoryChipRow(chips: List<CoreChip>, onSelect: (String) -> Unit) {
 }
 
 @Composable
-private fun GroupHeading(title: String, count: Int) {
-    Row(
+private fun GroupHeading(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = "$count",
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    )
 }
 
 @Composable

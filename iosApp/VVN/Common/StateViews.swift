@@ -66,7 +66,7 @@ struct ExploreSkeleton: View {
                 ForEach(0..<6, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 18)
                         .fill(Brand.surfaceMuted)
-                        .aspectRatio(3.0 / 4.0, contentMode: .fit)
+                        .aspectRatio(4.0 / 3.0, contentMode: .fit)
                 }
             }
         }

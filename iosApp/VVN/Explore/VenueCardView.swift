@@ -1,7 +1,7 @@
 import SwiftUI
 import VvnKit
 
-/// Tarjeta de negocio: foto 3:4 con degradado y el texto encima.
+/// Tarjeta de negocio: foto 4:3 como el home web, con el texto encima.
 /// Un negocio cerrado va atenuado y en escala de grises: el color se reserva
 /// para lo que el vecino puede visitar ahora.
 struct VenueCardView: View {
@@ -39,30 +39,19 @@ struct VenueCardView: View {
                 endPoint: .bottom,
             )
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 6) {
+                if card.hasPromo { PromoBadge() }
                 if card.plazaName != nil || card.ratingAvgLabel != nil {
                     HStack(spacing: 4) {
                         if let plaza = card.plazaName { PlazaChip(name: plaza) }
                         RatingBadge(avgLabel: card.ratingAvgLabel, count: Int(card.ratingCount))
                     }
                 }
-                Text(card.name)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.white)
-                    .lineLimit(2)
-                if let sub = card.sub {
-                    Text(sub)
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.72))
-                        .lineLimit(1)
-                }
             }
             .padding(12)
 
             VStack {
                 HStack(alignment: .top) {
-                    if card.hasPromo { PromoBadge() }
                     Spacer(minLength: 0)
                     StatusPill(status: card.status, compact: true)
                 }
@@ -70,7 +59,7 @@ struct VenueCardView: View {
             }
             .padding(8)
         }
-        .aspectRatio(3.0 / 4.0, contentMode: .fit)
+        .aspectRatio(4.0 / 3.0, contentMode: .fit)
         .clipShape(.rect(cornerRadius: 18))
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)

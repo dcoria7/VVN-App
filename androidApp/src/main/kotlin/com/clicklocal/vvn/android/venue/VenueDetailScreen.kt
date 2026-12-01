@@ -19,18 +19,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Button
@@ -49,11 +47,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -95,13 +95,14 @@ import com.clicklocal.vvn.presentation.VenueDetailState
  *  - El mapa grande va en `ModalBottomSheet`, no en un overlay propio.
  *  - "Cómo llegar" lanza `geo:` y deja el selector al sistema.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun VenueDetailScreen(
     state: VenueDetailState,
     onOpenRating: () -> Unit,
     onSubmitRating: (Int) -> Unit,
     onPrimaryAction: () -> Unit,
+    onDeliveryOpen: (String) -> String?,
     onPromotionCopied: (String) -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit,
@@ -114,6 +115,15 @@ fun VenueDetailScreen(
     // la barra de Custom Tabs salía de un color arbitrario.
     val toolbarColor = MaterialTheme.colorScheme.primary.toArgb()
     var showMapSheet by remember { mutableStateOf(false) }
+    var selectedPhoto by remember(state.name) { mutableStateOf<Int?>(null) }
+    var showDeliveryPicker by remember { mutableStateOf(false) }
+    val deliveryLinks = state.deliveryLinks
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val stackedActions = density.fontScale >= 1.4f
+    var footerHeight by remember { mutableStateOf(0.dp) }
+    fun openDelivery(platform: String) {
+        onDeliveryOpen(platform)?.let { ExternalActions.openLink(context, it, toolbarColor) }
+    }
 
     // La portada llega hasta arriba de todo, debajo de la barra de estado. Con
     // los iconos oscuros del tema claro, la hora queda ilegible sobre una foto
@@ -127,6 +137,10 @@ fun VenueDetailScreen(
         val previous = controller?.isAppearanceLightStatusBars
         controller?.isAppearanceLightStatusBars = false
         onDispose { if (previous != null) controller.isAppearanceLightStatusBars = previous }
+    }
+
+    selectedPhoto?.let { initialIndex ->
+        VenuePhotoPreview(state.photos.map { it.url }, state.name, initialIndex) { selectedPhoto = null }
     }
 
     val error = state.error
@@ -154,13 +168,15 @@ fun VenueDetailScreen(
         return
     }
 
-    Box(modifier.fillMaxSize()) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalFlatVenueSections provides true) {
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                bottom = if (state.primaryAction is PrimaryAction.None) 32.dp else 112.dp,
+                bottom = if (state.primaryAction is PrimaryAction.None && deliveryLinks.isEmpty()) 32.dp
+                    else if (footerHeight > 0.dp) footerHeight + 24.dp else 112.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             // ── Portada ──────────────────────────────────────────────────────
             item(key = "portada") {
@@ -180,7 +196,7 @@ fun VenueDetailScreen(
 
             // ── Identidad ────────────────────────────────────────────────────
             item(key = "identidad") {
-                SectionCard(Modifier.padding(horizontal = 12.dp)) {
+                SectionCard(topPadding = 0.dp, bottomPadding = 10.dp) {
                     state.categoryLabel?.let {
                         CategoryPill(it, Modifier.padding(bottom = 8.dp))
                     }
@@ -189,35 +205,15 @@ fun VenueDetailScreen(
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Row(
-                        Modifier.padding(top = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        StatusPill(state.status)
-                        if (state.showRating) {
-                            RatingBadge(state.ratingAvgLabel, state.ratingCount, onSurface = true)
-                            if (state.ratingAvgLabel == null) {
-                                Text(
-                                    text = if (state.ratingCount == 0) {
-                                        "Sin calificaciones"
-                                    } else {
-                                        "${state.ratingCount} de 3 votos para mostrar promedio"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                    VenueRatingControls(state.voting, onOpenRating, onSubmitRating)
+                    DetailStatus(state)
+
                 }
             }
 
             // ── Descripción, etiquetas e Instagram ───────────────────────────
             if (state.description != null || state.tags.isNotEmpty() || state.instagramUrl != null) {
                 item(key = "acerca") {
-                    SectionCard(Modifier.padding(horizontal = 12.dp)) {
+                    SectionCard(topPadding = 10.dp, bottomPadding = 10.dp) {
                         state.description?.let {
                             Text(
                                 text = it,
@@ -226,19 +222,20 @@ fun VenueDetailScreen(
                             )
                         }
                         if (state.tags.isNotEmpty()) {
-                            Row(
+                            androidx.compose.foundation.layout.FlowRow(
                                 Modifier.padding(top = 10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                state.tags.take(6).forEach { tag ->
+                                state.tags.forEach { tag ->
                                     Text(
                                         text = tag,
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier
                                             .clip(CircleShape)
                                             .background(MaterialTheme.colorScheme.surfaceVariant)
-                                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                                            .padding(horizontal = 12.dp, vertical = 7.dp),
                                     )
                                 }
                             }
@@ -257,13 +254,26 @@ fun VenueDetailScreen(
                 }
             }
 
+            if (state.showRating) item(key = "calificacion") {
+                SectionCard(topPadding = 12.dp) {
+                    SectionHeading("Calificación")
+                    if (state.ratingAvgLabel != null) {
+                        Text("${state.ratingAvgLabel} de 5 · ${state.ratingCount} calificaciones", style = MaterialTheme.typography.titleLarge)
+                    } else {
+                        Text(if (state.ratingCount == 0) "Aún no tiene calificaciones. Sé el primero." else "${state.ratingCount} personas ya calificaron este negocio. El promedio se muestra a partir de 3.",
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    VenueRatingControls(state.voting, onOpenRating, onSubmitRating)
+                }
+            }
+
             // ── Plaza ────────────────────────────────────────────────────────
             state.plaza?.let { plaza ->
                 item(key = "plaza") {
                     PlazaBanner(
                         name = plaza.name,
                         coverUrl = plaza.coverUrl,
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(20.dp),
                     )
                 }
             }
@@ -274,25 +284,18 @@ fun VenueDetailScreen(
                     HoursTable(
                         rows = state.hours,
                         todayLabel = state.todayHoursLabel,
-                        modifier = Modifier.padding(horizontal = 12.dp),
                     )
                 }
             }
 
             // ── Ubicación, mapa y cómo llegar ────────────────────────────────
             item(key = "ubicacion") {
-                SectionCard(Modifier.padding(horizontal = 12.dp)) {
+                SectionCard {
                     SectionHeading("Ubicación")
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
-                        Icon(
-                            Icons.Outlined.Place,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
-                        )
                         Column(Modifier.weight(1f)) {
                             Text(
                                 text = state.locationLine ?: "Ubicación no publicada",
@@ -361,7 +364,6 @@ fun VenueDetailScreen(
                 item(key = "candados") {
                     LockedFeaturesBlock(
                         features = state.lockedFeatures,
-                        modifier = Modifier.padding(horizontal = 12.dp),
                     )
                 }
             }
@@ -369,21 +371,36 @@ fun VenueDetailScreen(
             // ── Fotos ────────────────────────────────────────────────────────
             if (state.photos.isNotEmpty()) {
                 item(key = "fotos") {
-                    SectionCard(Modifier.padding(horizontal = 12.dp)) {
+                    SectionCard {
                         SectionHeading("Fotos")
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(state.photos, key = { it.id }) { photo ->
-                                SubcomposeAsyncImage(
-                                    model = photo.url,
-                                    contentDescription = "Foto de ${state.name}",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .size(110.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                                    loading = {},
-                                    error = {},
-                                )
+                        // Galería acotada a 10 fotos; comparte el scroll de la ficha.
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            state.photos.chunked(3).forEachIndexed { rowIndex, row ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    row.forEachIndexed { columnIndex, photo ->
+                                        key(photo.id) {
+                                            SubcomposeAsyncImage(
+                                                model = photo.url,
+                                                contentDescription = "Foto ${rowIndex * 3 + columnIndex + 1} de ${state.photos.size} de ${state.name}",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .aspectRatio(1f)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                    .clickable(onClickLabel = "Abrir vista previa") {
+                                                        selectedPhoto = rowIndex * 3 + columnIndex
+                                                    },
+                                                loading = {},
+                                                error = {},
+                                            )
+                                        }
+                                    }
+                                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                                }
                             }
                         }
                     }
@@ -417,7 +434,7 @@ fun VenueDetailScreen(
                                 promo.title,
                             )
                         },
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(20.dp),
                     )
                 }
             }
@@ -426,7 +443,11 @@ fun VenueDetailScreen(
             state.dailyUpdate?.let { update ->
                 item(key = "dia") {
                     Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
+                        modifier = Modifier.padding(
+                            start = 12.dp, end = 12.dp,
+                            top = if (state.promotions.isEmpty()) 20.dp else 0.dp,
+                            bottom = 20.dp,
+                        ).fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.vvn.greenWash,
@@ -437,12 +458,6 @@ fun VenueDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Icon(
-                                    Icons.Outlined.Campaign,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp),
-                                )
                                 Text(
                                     text = "Actualización del día",
                                     style = MaterialTheme.typography.labelSmall,
@@ -479,7 +494,7 @@ fun VenueDetailScreen(
             // ── Catálogo PDF ─────────────────────────────────────────────────
             state.catalogUrl?.let { url ->
                 item(key = "catalogo") {
-                    SectionCard(Modifier.padding(horizontal = 12.dp)) {
+                    SectionCard {
                         SectionHeading("Catálogo")
                         state.catalogUpdatedLabel?.let {
                             Text(
@@ -508,7 +523,7 @@ fun VenueDetailScreen(
             // ── Menú / Productos ─────────────────────────────────────────────
             if (state.menuItems.isNotEmpty()) {
                 item(key = "menu") {
-                    SectionCard(Modifier.padding(horizontal = 12.dp)) {
+                    SectionCard {
                         SectionHeading(state.menuTitle)
                         // El agrupado y el precio ya vienen resueltos del núcleo:
                         // antes se agrupaba aquí con `groupBy` y en SwiftUI con un
@@ -533,7 +548,7 @@ fun VenueDetailScreen(
             // ── Servicios ────────────────────────────────────────────────────
             if (state.services.isNotEmpty()) {
                 item(key = "servicios") {
-                    SectionCard(Modifier.padding(horizontal = 12.dp)) {
+                    SectionCard {
                         SectionHeading("Servicios")
                         state.serviceRows.forEach { row -> PriceRow(row) }
                     }
@@ -543,7 +558,7 @@ fun VenueDetailScreen(
             // ── Reclamo ──────────────────────────────────────────────────────
             if (state.showClaimBanner) {
                 item(key = "reclamo") {
-                    SectionCard(Modifier.padding(horizontal = 12.dp)) {
+                    SectionCard {
                         Text(
                             text = "¿Eres el dueño de este negocio? Reclámalo para gestionar " +
                                 "tu ficha, horarios y ofertas.",
@@ -592,39 +607,41 @@ fun VenueDetailScreen(
         }
 
         // ── Botón fijo inferior (zona del pulgar) ────────────────────────────
-        when (val action = state.primaryAction) {
-            is PrimaryAction.WhatsApp -> BottomActionBar(Modifier.align(Alignment.BottomCenter)) {
-                Button(
-                    onClick = {
-                        onPrimaryAction()
-                        ExternalActions.openWhatsApp(context, action.deepLink, action.chatUrl)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Brand.WhatsApp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                ) {
-                    Text("Contactar por WhatsApp", color = Color.White, fontSize = 15.sp)
+        if (state.primaryAction !is PrimaryAction.None || deliveryLinks.isNotEmpty()) {
+            BottomActionBar(Modifier.align(Alignment.BottomCenter).onSizeChanged {
+                footerHeight = with(density) { it.height.toDp() }
+            }) {
+                val onDelivery = {
+                    if (deliveryLinks.size == 1) openDelivery(deliveryLinks.first().platform)
+                    else showDeliveryPicker = true
+                }
+                if (stackedActions) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        VenueFooterActions(state, onPrimaryAction, onDelivery, Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        VenueFooterActions(state, onPrimaryAction, onDelivery, Modifier.weight(1f))
+                    }
                 }
             }
+        }
+    }
+    }
 
-            is PrimaryAction.Website -> BottomActionBar(Modifier.align(Alignment.BottomCenter)) {
-                Button(
-                    onClick = {
-                        onPrimaryAction()
-                        ExternalActions.openLink(context, action.url, toolbarColor)
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                ) {
-                    Icon(
-                        Icons.Outlined.Language,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Visitar página web", fontSize = 15.sp)
+    if (showDeliveryPicker && deliveryLinks.isNotEmpty()) {
+        ModalBottomSheet(onDismissRequest = { showDeliveryPicker = false }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
+                Text("Pedir a domicilio", style = MaterialTheme.typography.titleLarge)
+                Text(state.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 12.dp))
+                deliveryLinks.forEach { link ->
+                    TextButton(onClick = { showDeliveryPicker = false; openDelivery(link.platform) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget)) {
+                        Text("Pedir en ${link.label}")
+                    }
                 }
+                TextButton(onClick = { showDeliveryPicker = false }, modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget)) { Text("Cancelar") }
             }
-
-            PrimaryAction.None -> Unit
         }
     }
 
@@ -780,6 +797,9 @@ private fun CoverHeader(
                 VvnLogo(size = 13.sp)
             }
         }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(24.dp)
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)))
+
     }
 }
 
@@ -912,5 +932,58 @@ private fun PriceRow(row: MenuRow) {
             },
             modifier = Modifier.padding(start = 12.dp),
         )
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun DetailStatus(state: VenueDetailState) {
+    val open = state.status == com.clicklocal.vvn.model.VenueStatus.OPEN
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(38.dp, 22.dp).background(if (open) Brand.Green else Color(0xFFD1D5DB), CircleShape)
+                .padding(3.dp)) {
+                Box(Modifier.align(if (open) Alignment.CenterEnd else Alignment.CenterStart).size(16.dp).background(Color.White, CircleShape))
+            }
+            Text(if (open) "Abierto" else "Cerrado", style = MaterialTheme.typography.labelMedium,
+                color = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        state.updatedLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+private fun VenueFooterActions(state: VenueDetailState, onPrimaryAction: () -> Unit, onDelivery: () -> Unit, buttonModifier: Modifier) {
+    val context = LocalContext.current
+    val toolbarColor = MaterialTheme.colorScheme.primary.toArgb()
+    val compact = state.deliveryLinks.isNotEmpty()
+    when (val action = state.primaryAction) {
+        is PrimaryAction.WhatsApp -> Button(
+            onClick = { onPrimaryAction(); ExternalActions.openWhatsApp(context, action.deepLink, action.chatUrl) },
+            colors = ButtonDefaults.buttonColors(containerColor = Brand.WhatsApp),
+            modifier = buttonModifier.heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+        ) {
+            Icon(Icons.Outlined.ChatBubbleOutline, null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(if (compact) "WhatsApp" else "Contactar por WhatsApp", color = Color.White, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+        }
+        is PrimaryAction.Website -> Button(
+            onClick = { onPrimaryAction(); ExternalActions.openLink(context, action.url, toolbarColor) },
+            modifier = buttonModifier.heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+        ) { Text(if (compact) "Página web" else "Visitar página web", fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold) }
+        PrimaryAction.None -> Unit
+    }
+    if (compact) Button(
+        onClick = onDelivery, modifier = buttonModifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2D3130)),
+    ) {
+        Text(if (state.deliveryLinks.size == 1) "Pedir en ${state.deliveryLinks.first().label}" else "Pedir a domicilio",
+            color = Color.White, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
     }
 }

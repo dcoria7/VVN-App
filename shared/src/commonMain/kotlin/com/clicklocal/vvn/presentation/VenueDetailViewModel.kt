@@ -135,6 +135,7 @@ data class VenueDetailState(
     val name: String = "",
     val categoryLabel: String? = null,
     val status: VenueStatus = VenueStatus.CLOSED,
+    val updatedLabel: String? = null,
     val description: String? = null,
     val ratingAvgLabel: String? = null,
     val ratingCount: Int = 0,
@@ -167,6 +168,11 @@ data class VenueDetailState(
     /** Secciones que tendrá la ficha al activarse (rejilla de candados). */
     val lockedFeatures: List<String> = emptyList(),
 ) {
+    val deliveryLinks: List<com.clicklocal.vvn.rules.DeliveryLink> by lazy {
+        venue?.takeIf { isPro && VenueGate.isVvn(it) }
+            ?.let { com.clicklocal.vvn.rules.DeliveryLinks.from(it.contact) }.orEmpty()
+    }
+
     val showLockedBlock: Boolean get() = !isPro
     val showHours: Boolean get() = hours.isNotEmpty()
     val showMap: Boolean get() = mapPin != null
@@ -348,6 +354,15 @@ class VenueDetailViewModel(
         _state.update { it.copy(voting = next.copy(isAvailable = it.voting.isAvailable && !ratingUnavailable)) }
     }
 
+    /** Resolve only currently available links; opening a picker is not a delivery tap. */
+    fun deliveryOpened(platform: String): String? {
+        val current = state.value
+        val link = current.deliveryLinks.find { it.platform == platform } ?: return null
+        val venue = current.venue ?: return null
+        repository.analytics.deliveryOpened(venue.id, platform)
+        return link.url
+    }
+
     fun recordPrimaryAction() {
         val current = state.value
         val id = current.venue?.id ?: return
@@ -445,6 +460,7 @@ class VenueDetailViewModel(
                 name = venue.name,
                 categoryLabel = VenueCategory.label(venue.category) ?: typeLabel(venue.type),
                 status = VenueHours.effectiveStatus(venue, now),
+                updatedLabel = venueUpdatedLabel(venue, now),
                 description = venue.description.takeIf { d -> d.isNotBlank() },
                 ratingAvgLabel = if (rating.show) VenueRating.formatAvg(rating.avg) else null,
                 ratingCount = rating.count,
@@ -509,7 +525,7 @@ class VenueDetailViewModel(
         return hours.mapIndexed { index, day ->
             HoursRow(
                 dayLabel = VenueHours.DAY_LABELS.getOrElse(index) { "" },
-                valueLabel = if (day.closed) "Cerrado" else "${day.open}–${day.close}",
+                valueLabel = if (day.closed) "Cerrado" else day.intervals?.joinToString(" / ") { "${it.open}–${it.close}" } ?: "${day.open}–${day.close}",
                 isToday = index == today,
             )
         }

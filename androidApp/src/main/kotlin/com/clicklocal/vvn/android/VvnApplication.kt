@@ -16,6 +16,7 @@ import com.clicklocal.vvn.data.androidVisitorId
 import com.clicklocal.vvn.data.makeHttpVvnDataSource
 import com.clicklocal.vvn.repository.VvnPreferences
 import com.clicklocal.vvn.repository.VvnRepository
+import com.clicklocal.vvn.interop.makeRepository
 import kotlinx.coroutines.delay
 
 /**
@@ -39,7 +40,7 @@ class VvnApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         preferences = SharedPrefsPreferences(this)
-        repository = VvnRepository(dataSource())
+        repository = makeRepository(dataSource())
     }
 
     private fun dataSource(): VvnDataSource {

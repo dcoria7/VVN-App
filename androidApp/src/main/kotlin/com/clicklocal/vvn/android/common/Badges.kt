@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.clicklocal.vvn.android.theme.Brand
@@ -44,7 +45,7 @@ fun StatusPill(
     val isOpen = status == VenueStatus.OPEN
     val label = if (isOpen) "Abierto" else "Cerrado"
     val background = if (isOpen) {
-        MaterialTheme.colorScheme.primary
+        Brand.Green
     } else {
         Color(0xFF6B7280)
     }
@@ -71,7 +72,7 @@ fun PromoBadge(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .clip(CircleShape)
-            .background(MaterialTheme.vvn.amberWash)
+            .background(Brand.OfferPill)
             .padding(horizontal = 8.dp, vertical = 3.dp)
             .clearAndSetSemantics { contentDescription = "Tiene oferta vigente" },
         verticalAlignment = Alignment.CenterVertically,
@@ -80,12 +81,12 @@ fun PromoBadge(modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Outlined.LocalOffer,
             contentDescription = null,
-            tint = MaterialTheme.vvn.amberText,
+            tint = Color.White,
             modifier = Modifier.size(11.dp),
         )
         Text(
             text = "Oferta",
-            color = MaterialTheme.vvn.amberText,
+            color = Color.White,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -139,6 +140,7 @@ fun PlazaChip(name: String, modifier: Modifier = Modifier) {
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.92f))

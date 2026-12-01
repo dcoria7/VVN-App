@@ -80,4 +80,9 @@ fun makeFixtureDataSource(
     devOverlay: Boolean,
 ): VvnDataSource = FakeVvnDataSource(reader = reader, devOverlay = devOverlay)
 
-fun makeRepository(dataSource: VvnDataSource): VvnRepository = VvnRepository(dataSource)
+// Analytics temporarily paused in BOTH apps while testing, including production
+// builds. No queue is created, so test events cannot be sent later on resume.
+// Restore analyticsEnabled here when the user requests collection again.
+fun makeRepository(dataSource: VvnDataSource): VvnRepository = VvnRepository(dataSource, analyticsEnabled = false)
+
+fun initialTodayState(): TodayState = TodayState()

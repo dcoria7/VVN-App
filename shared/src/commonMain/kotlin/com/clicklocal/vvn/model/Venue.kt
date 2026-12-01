@@ -33,10 +33,14 @@ enum class VenueStatus {
  * (abre 18:00, cierra 02:00 del día siguiente). Si `close` == `open`, CERRADO.
  */
 @Serializable
+data class HoursInterval(val open: String, val close: String)
+
+@Serializable
 data class DayHours(
     val closed: Boolean = false,
     val open: String = "09:00",
     val close: String = "18:00",
+    val intervals: List<HoursInterval>? = null,
 )
 
 /** Horario semanal: 7 posiciones, índice **0 = LUNES** … 6 = domingo. */
@@ -68,6 +72,9 @@ data class VenueContact(
     val cta: VenueContactCta = VenueContactCta.WHATSAPP,
     /** URL cuando `cta == WEBSITE`. */
     val websiteUrl: String? = null,
+    val rappiUrl: String? = null,
+    val didiUrl: String? = null,
+    val uberEatsUrl: String? = null,
 )
 
 @Serializable

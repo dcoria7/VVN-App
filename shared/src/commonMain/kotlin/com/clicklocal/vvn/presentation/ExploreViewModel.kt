@@ -184,6 +184,7 @@ class ExploreViewModel(
         closedVisible = PAGE
         _state.update {
             ExploreState(
+                fraccionamiento = it.availableFraccionamientos.firstOrNull { zone -> zone.slug == preferences.fraccionamientoSlug },
                 availableFraccionamientos = it.availableFraccionamientos,
                 query = it.query,
                 selectedChip = it.selectedChip,

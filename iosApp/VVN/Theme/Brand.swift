@@ -16,6 +16,9 @@ enum Brand {
     static let whatsApp = Color(hex: 0x25D366)
     /// Verde de marca en claro. Para superficies que siempre son claras.
     static let greenLight = Color(hex: 0x1A7A1A)
+    /// `bg-amber-500` de la web: oklch(76.9% .188 70.08), equivalente sRGB.
+    /// Los badges sobre fotografía conservan el mismo color en ambos temas.
+    static let offerPill = Color(hex: 0xFE9A00)
 
     // ── Dinámicos ────────────────────────────────────────────────────────────
     static let background = dynamic(light: 0xF5F2EE, dark: 0x141615)
