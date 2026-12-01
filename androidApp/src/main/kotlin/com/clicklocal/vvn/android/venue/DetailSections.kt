@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,12 +32,23 @@ import com.clicklocal.vvn.android.common.SectionShape
 import com.clicklocal.vvn.android.theme.vvn
 import com.clicklocal.vvn.presentation.HoursRow
 
+val LocalFlatVenueSections = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** Contenedor blanco de sección, el de la web. */
 @Composable
 fun SectionCard(
     modifier: Modifier = Modifier,
+    topPadding: androidx.compose.ui.unit.Dp = 20.dp,
+    bottomPadding: androidx.compose.ui.unit.Dp = 20.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (LocalFlatVenueSections.current) {
+        Column(modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+            Column(Modifier.padding(top = topPadding, bottom = bottomPadding), content = content)
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        }
+        return
+    }
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = SectionShape,
@@ -242,16 +252,6 @@ fun ValidityPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(
-            Icons.Outlined.AccessTime,
-            contentDescription = null,
-            tint = if (isEndingSoon) {
-                MaterialTheme.vvn.amberText
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            modifier = Modifier.size(13.dp),
-        )
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,

@@ -52,6 +52,10 @@ class VvnAnalytics internal constructor(
         enqueue { it.recordVenueStat(id, "view") }
     }
 
+    internal fun deliveryOpened(venueId: String, platform: String) {
+        enqueue { it.trackDelivery(venueId, platform) }
+    }
+
     internal fun venueContact(id: String, kind: String) {
         enqueue { it.recordVenueStat(id, kind) }
     }
@@ -64,6 +68,22 @@ class VvnAnalytics internal constructor(
 
     fun promotionCopied(id: String) {
         enqueue { it.recordPromotionStats(listOf(id), "tap") }
+    }
+
+    internal fun featuredShown(placementId: String, venueId: String) {
+        enqueue { it.trackDiscover("featured_impression", placementId, venueId) }
+    }
+    internal fun featuredOpened(placementId: String, venueId: String) {
+        enqueue { it.trackDiscover("featured_open", placementId, venueId) }
+    }
+    internal fun sponsoredShown(campaignId: String) {
+        enqueue { it.trackDiscover("sponsored_impression", campaignId) }
+    }
+    internal fun sponsoredDetailOpened(campaignId: String) {
+        enqueue { it.trackDiscover("sponsored_detail_open", campaignId) }
+    }
+    internal fun sponsoredClicked(campaignId: String) {
+        enqueue { it.trackDiscover("sponsored_click", campaignId) }
     }
 
     private fun enqueue(event: suspend (VvnWriteDataSource) -> Unit) {

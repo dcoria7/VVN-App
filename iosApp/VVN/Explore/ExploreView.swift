@@ -23,21 +23,30 @@ struct ExploreView: View {
         @Bindable var bindable = model
 
         NavigationStack(path: $path) {
-            Group {
-                if let error = model.state.error,
-                   model.state.openTotal == 0, model.state.closedTotal == 0 {
-                    ErrorStateView(error: error) { model.retry() }
-                } else if model.state.isLoading,
-                          model.state.openTotal == 0, model.state.closedTotal == 0 {
-                    ScrollView { ExploreSkeleton() }
-                } else {
-                    content
+            VStack(spacing: 0) {
+                FraccionamientoSegment(
+                    zones: model.state.availableFraccionamientos,
+                    selectedSlug: model.state.fraccionamiento?.slug,
+                    onSelect: model.selectFraccionamiento
+                )
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                Group {
+                    if let error = model.state.error,
+                       model.state.openTotal == 0, model.state.closedTotal == 0 {
+                        ErrorStateView(error: error) { model.retry() }
+                    } else if model.state.isLoading,
+                              model.state.openTotal == 0, model.state.closedTotal == 0 {
+                        ScrollView { ExploreSkeleton() }
+                    } else {
+                        content
+                    }
                 }
             }
             .background(Brand.background)
-            .navigationTitle(model.state.fraccionamiento?.name ?? "Explorar")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar { fraccionamientoMenu }
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { VvnLogoToolbar() }
             .searchable(
                 text: $bindable.query,
                 placement: .navigationBarDrawer(displayMode: .always),
@@ -49,30 +58,6 @@ struct ExploreView: View {
             }
         }
         .task { await model.observe() }
-    }
-
-    @ToolbarContentBuilder
-    private var fraccionamientoMenu: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            // El selector de fraccionamiento de la web navega; aquí es una
-            // preferencia que persiste, cambiable desde la barra.
-            Menu {
-                ForEach(model.state.availableFraccionamientos, id: \.id) { fracc in
-                    Button {
-                        model.selectFraccionamiento(fracc.slug)
-                    } label: {
-                        if fracc.slug == model.state.fraccionamiento?.slug {
-                            Label(fracc.name, systemImage: "checkmark")
-                        } else {
-                            Text(fracc.name)
-                        }
-                    }
-                }
-            } label: {
-                Image(systemName: "mappin.and.ellipse")
-                    .accessibilityLabel("Cambiar de fraccionamiento")
-            }
-        }
     }
 
     private var content: some View {
@@ -153,13 +138,7 @@ struct ExploreView: View {
         hasMore: Bool,
         onMore: @escaping () -> Void,
     ) -> some View {
-        HStack(spacing: 6) {
-            Text(title).font(.title3).fontWeight(.bold)
-            Text("\(total)")
-                .font(.footnote)
-                .fontWeight(.semibold)
-                .foregroundStyle(Brand.secondaryText)
-        }
+        Text(title).font(.title3).fontWeight(.bold)
         .padding(.horizontal, 16)
         .padding(.top, 4)
 
@@ -238,6 +217,6 @@ struct ExploreView: View {
 
 /// Ruta tipada de la ficha. Un `struct` `Hashable` en vez de un `String` suelto
 /// para que un destino mal escrito sea error de compilación.
-struct VenueRoute: Hashable {
+struct VenueRoute: Hashable, Identifiable {
     let id: String
 }

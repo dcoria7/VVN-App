@@ -17,4 +17,13 @@ final class UserDefaultsPreferences: NSObject, VvnPreferences {
         get { defaults.string(forKey: key) }
         set { defaults.set(newValue, forKey: key) }
     }
+
+    var firstIncomingLink: String? {
+        get { defaults.string(forKey: "vvn.firstIncomingLink") }
+        set { defaults.set(newValue, forKey: "vvn.firstIncomingLink") }
+    }
+    var latestIncomingLink: String? {
+        get { defaults.string(forKey: "vvn.latestIncomingLink") }
+        set { defaults.set(newValue, forKey: "vvn.latestIncomingLink") }
+    }
 }

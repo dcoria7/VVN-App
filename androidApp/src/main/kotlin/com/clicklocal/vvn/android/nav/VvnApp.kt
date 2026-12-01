@@ -1,9 +1,19 @@
 package com.clicklocal.vvn.android.nav
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import com.clicklocal.vvn.android.common.VvnLogo
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -13,6 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -29,9 +42,10 @@ import com.clicklocal.vvn.android.today.TodayScreen
 import com.clicklocal.vvn.android.venue.VenueDetailScreen
 import com.clicklocal.vvn.repository.VvnPreferences
 import com.clicklocal.vvn.repository.VvnRepository
+import com.clicklocal.vvn.repository.Outcome
 
 /**
- * Las cuatro pestañas y la ficha.
+ * Las tres pestañas, cupones y la ficha.
  *
  * El menú lateral de la web (`VvnMenu`) **no se porta**: es una convención web.
  * El selector de fraccionamiento tampoco es un control que navega como allá: es
@@ -41,27 +55,61 @@ import com.clicklocal.vvn.repository.VvnRepository
  * y el regreso es el back del sistema (con gesto predictivo, declarado en el
  * manifest), no un botón propio como único camino.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VvnApp(
     repository: VvnRepository,
     preferences: VvnPreferences,
     adminWhatsApp: String?,
+    incomingLink: String? = null,
+    onLinkConsumed: () -> Unit = {},
 ) {
     val navController = rememberNavController()
+    var linkError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(incomingLink) {
+        val url = incomingLink ?: return@LaunchedEffect
+        when (val result = repository.resolveVenueLink(url, preferences)) {
+            is Outcome.Success -> navController.navigate(Route.Venue(result.value)) { launchSingleTop = true }
+            is Outcome.Failure -> linkError = result.error.message
+        }
+        onLinkConsumed()
+    }
+    if (linkError != null) {
+        AlertDialog(
+            onDismissRequest = { linkError = null },
+            title = { Text("No pudimos abrir el enlace") },
+            text = { Text(linkError.orEmpty()) },
+            confirmButton = { TextButton(onClick = { linkError = null }) { Text("Aceptar") } },
+        )
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
+    val isOwner = backStackEntry?.destination?.hasRoute(Route.Owner::class) == true
+    val isCoupons = backStackEntry?.destination?.hasRoute(Route.Cupones::class) == true
     val isDetail = backStackEntry?.destination?.hasRoute(Route.Venue::class) == true
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            if (isCoupons) {
+                TopAppBar(title = { Text("Cupones de la zona") }, navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Volver a Descubre")
+                    }
+                })
+            } else if (!isDetail && !isOwner) {
+                TopAppBar(title = {
+                    VvnLogo()
+                })
+            }
+        },
         bottomBar = {
-            if (!isDetail) {
+            if (!isDetail && !isCoupons && !isOwner) {
                 NavigationBar {
                     Tab.entries.forEach { tab ->
                         val selected = backStackEntry?.destination?.let { destination ->
                             when (tab) {
                                 Tab.EXPLORAR -> destination.hasRoute(Route.Explorar::class)
-                                Tab.CUPONES -> destination.hasRoute(Route.Cupones::class)
                                 Tab.HOY -> destination.hasRoute(Route.Hoy::class)
                                 Tab.MAS -> destination.hasRoute(Route.Mas::class)
                             }
@@ -71,7 +119,7 @@ fun VvnApp(
                             onClick = {
                                 if (!selected) repository.analytics.tabSelected(tab.name.lowercase())
                                 navController.navigate(tab.route) {
-                                    popUpTo(Route.Explorar) { saveState = true }
+                                    popUpTo(Route.Hoy) { saveState = true }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
@@ -86,7 +134,7 @@ fun VvnApp(
     ) { insets ->
         NavHost(
             navController = navController,
-            startDestination = Route.Explorar,
+            startDestination = Route.Hoy,
             modifier = Modifier.fillMaxSize(),
         ) {
             composable<Route.Explorar> {
@@ -103,6 +151,7 @@ fun VvnApp(
                     state = state,
                     onQueryChange = viewModel.core::onQueryChange,
                     onChipSelect = viewModel.core::onChipSelect,
+                    onSelectFraccionamiento = viewModel.core::selectFraccionamiento,
                     onVenueClick = { navController.navigate(Route.Venue(it)) },
                     onRefresh = viewModel.core::refresh,
                     onRetry = viewModel.core::retry,
@@ -148,6 +197,23 @@ fun VvnApp(
                 TodayScreen(
                     state = state,
                     onVenueClick = { navController.navigate(Route.Venue(it)) },
+                    onCoupons = { navController.navigate(Route.Cupones) { launchSingleTop = true } },
+                    onOfferShown = core::offerShown,
+                    onRetryOffers = core::retryOffers,
+                    onRetryPosts = core::retryPosts,
+                    onOpenPost = core::openPost,
+                    onRetryArticle = core::retryArticle,
+                    onCloseArticle = core::closeArticle,
+                    onRetryDiscovery = core::retryDiscovery,
+                    onMoreFeatured = core::loadMoreFeatured,
+                    onMoreSponsored = core::loadMoreSponsored,
+                    onFeaturedShown = core::featuredShown,
+                    onFeaturedOpen = core::featuredOpened,
+                    onSponsoredShown = core::sponsoredShown,
+                    onSponsoredOpen = core::sponsoredOpened,
+                    onSponsoredDetailOpen = core::sponsoredDetailOpened,
+                    onEntrepreneurOpen = core::entrepreneurOpened,
+                    onMoreEntrepreneurs = core::loadMoreEntrepreneurs,
                     onRefresh = core::reload,
                     onRetry = core::retry,
                     onLoadMore = core::loadMore,
@@ -164,9 +230,15 @@ fun VvnApp(
                 LaunchedEffect(core) { core.onAppear() }
                 MoreScreen(
                     state = state,
-                    onSelectFraccionamiento = core::selectFraccionamiento,
-                    onRetry = core::reload,
                     contentPadding = insets,
+                    onOwner = { navController.navigate(Route.Owner) },
+                )
+            }
+
+            composable<Route.Owner> {
+                com.clicklocal.vvn.android.owner.OwnerScreen(
+                    onBack = { navController.popBackStack() },
+                    onViewVenue = { navController.navigate(Route.Venue(it)) },
                 )
             }
 
@@ -185,6 +257,7 @@ fun VvnApp(
                     onOpenRating = viewModel.core::openRating,
                     onSubmitRating = viewModel.core::submitRating,
                     onPrimaryAction = viewModel.core::recordPrimaryAction,
+                    onDeliveryOpen = viewModel.core::deliveryOpened,
                     onPromotionCopied = repository.analytics::promotionCopied,
                     onBack = { navController.popBackStack() },
                     onRetry = viewModel.core::retry,

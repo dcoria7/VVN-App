@@ -1,0 +1,785 @@
+# VVN: reglas de producto y memoria de aplicaciones
+
+Última actualización: 1 de diciembre de 2026, hora de Ciudad de México.
+
+Estado vigente resumido: [CURRENT_CONTEXT.md](CURRENT_CONTEXT.md). Los apartados
+de validación con fechas anteriores son evidencia histórica; el estado actual
+de publicación se registra en el último cierre y no se infiere de esos informes.
+
+## Protocolo de mantenimiento
+
+Leer junto con AGENTS.md al retomar el proyecto. Al escuchar “travesura
+terminada”, incorporar decisiones nuevas, flujos, contratos, comprobaciones y
+pendientes de la iteración. Conservar el estado real de cada función y reemplazar
+reglas superadas. No confundir implementación local, validación en staging y
+publicación en producción.
+
+## Plataformas y fuentes
+
+- iOS usa SwiftUI; Android usa Jetpack Compose; reglas y acceso a datos se
+  comparten en Kotlin Multiplatform. Consultar siempre las skills de plataforma
+  indicadas en AGENTS.md antes de cambiar las apps.
+- Todo contenido dinámico de las apps debe consumir VVN-API. Base final de
+  producción: `https://api.vivevallenorte.com/api/v1`. No consultar Supabase
+  directamente desde las apps ni sustituir contenido real por fixtures.
+- `vvn-pruebas` es staging; no confundir sus registros con producción.
+- La asociación del dominio y las pruebas de universal links/deep links quedaron
+  aplazadas por decisión del usuario. La web pública se retomará después; el
+  admin sí se amplió para gestionar los swimlanes de las apps.
+
+## Navegación y diseño vigentes
+
+- Tabs, en este orden: Descubre (inicio, icono Home), Explorar, Más.
+- Más no incluye selector de fraccionamiento (confirmado el 1 de diciembre).
+  La selección del directorio permanece en Explorar; Más conserva Mi negocio y
+  ayuda/contacto/privacidad. Implementado en iOS y Android.
+- Cupones no es un tab: se abre desde “Ver todas” en las ofertas de Descubre.
+- Logo oficial: composición “Vive / Valle Norte / by ClickLocal”, a la izquierda
+  de la barra superior, sin cápsula ni fondo decorativo. Colores del componente
+  web `src/components/vvn/VvnLogo.tsx`: gris `#2D3130` y verde `#1A7A1A`.
+  El recurso del encabezado conserva sus colores: iOS renderizado original,
+  Android Image sin tinte. Encabezados de Descubre, Explorar y Más y logo
+  de la ficha de negocio reutilizan un solo componente `VvnLogo` por plataforma;
+  no reconstruir el logo con fuentes del sistema ni colores dinámicos del tema.
+  La variante horizontal Android sin uso fue retirada. En oscuro se aclaran
+  “Vive” y “by ClickLocal” a
+  blanco para legibilidad y se conserva el verde original de “Valle Norte”.
+  Corrección local del 27 de noviembre: PNG de Android exportado del mismo PDF
+  vectorial de iOS; colores de ambos recursos comprobados. Android producción
+  debug compiló. Compilación iOS y revisión visual pendientes: validación
+  interrumpida con unos 309 MB libres y arranque de emulador rechazado por
+  falta de espacio. La unificación posterior del componente en encabezados y
+  fichas volvió a compilar en Android y pasó el análisis de sintaxis Swift;
+  validación completa de Xcode y revisión visual todavía pendientes. Dos
+  intentos de Xcode (destino concreto y genérico) quedaron sin iniciar tareas;
+  se detuvieron los procesos propios tras comprobar sintaxis y build Android.
+  Esta corrección aún no se instaló en el iPhone.
+- En Explorar: logo, buscador, selector Capital Norte / Valle Imperial.
+- Encabezados de Explorar: “Abiertos ahora” y “Cerrados ahora” sin números
+  junto al título, en iOS y Android. Los totales internos siguen sirviendo a
+  la paginación. Compilaciones aprobadas y actualización instalada en el iPhone.
+- Selector de fraccionamiento: dos segmentos iguales, activo verde y texto
+  blanco; inactivo con el fondo normal de la pantalla. Persistir la elección y
+  recargar el directorio sin mezclar respuestas anteriores.
+- Descubre no tiene buscador. Encabezado plano, sin globos dentro de globos.
+- Descubre usa títulos de sección con la misma jerarquía de Explorar
+  (`title3.bold` en iOS; `titleMedium` en Android). Títulos y textos del contenido
+  neutros: principales oscuros y secundarios grises, con adaptación al tema.
+  Acentos verdes puntuales: anillos de historias, bordes discretos y “Ver todas”.
+  Sin iconos decorativos genéricos en ubicación, ofertas, avisos o estados vacíos;
+  tampoco usar pictogramas como sustitutos de portadas. Referencia visual:
+  web pública revisada el 27 de noviembre, con protagonismo de contenido e
+  imágenes reales. Conservar controles nativos de navegación y accesibilidad.
+  Conservar el logo. Esta regla reemplaza la prohibición anterior de verde en
+  todas las acciones de Descubre. Compilación iOS para dispositivo y Android
+  staging aprobadas; actualización instalada en el iPhone el 27 de noviembre.
+  La revisión anterior con iconos verdes quedó superada por la solicitud de
+  retirarlos. Captura histórica de ese diseño:
+  `artifacts/descubre-style/green-production.png` (ignorada por Git).
+  Retirada de pictogramas compilada en iOS y Android, instalada en el iPhone y
+  revisada en simulador con producción. Captura vigente:
+  `artifacts/descubre-style/no-decorative-icons.png`. En esta revisión posterior
+  ya aparecía nuevamente la historia de Laboratorio Del Valle en el feed real.
+- Verde de badges: `#1A7A1A`; oferta: `#FE9A00`, con icono/texto blanco, como web.
+- Cards de negocios: proporción 4:3; sin nombre visible, conservando nombre
+  accesible. Etiqueta “Oferta” en la esquina inferior izquierda, encima de la
+  píldora de la plaza con separación de 6 pt/dp, para liberar la parte superior
+  izquierda de la imagen. Sin plaza, mantener la etiqueta anclada abajo. Aplica
+  a Explorar y a destacados porque comparten card; estado abierto/cerrado sigue
+  arriba a la derecha. Compilaciones Android/iOS aprobadas y ajuste instalado
+  en el iPhone; revisión visual del usuario pendiente. No mostrar la referencia de ubicación debajo de la píldora de la
+  plaza (por ejemplo, “Planta alta” o “Planta baja”). La información de ubicación
+  continúa en la ficha del negocio. Reutilizar esta card para destacados cuando
+  se conecte la sección.
+- Nombre de plaza en la card: conservar una línea y mostrar la mayor cantidad
+  posible en el ancho restante junto a la calificación; si no cabe, usar puntos
+  suspensivos, nunca corte silencioso. Confirmado el 30 de noviembre de 2026;
+  corrección implementada en Android (`TextOverflow.Ellipsis`).
+- Fotos en la ficha de negocio: cuadrícula de tres columnas en iOS y Android,
+  con miniaturas cuadradas y separación de 8 pt/dp. Seis fotos ocupan dos filas;
+  las adicionales continúan debajo en el mismo scroll de la ficha, en orden de
+  API. Con menos fotos se conservan las tres columnas. Implementado localmente;
+  compilaciones iOS (simulador) y Android (staging/producción) aprobadas.
+  Cuadrícula iOS revisada con contenido real; revisión visual Android pendiente.
+- Tocar una foto de esa cuadrícula abre una vista previa a pantalla completa,
+  como la web: fondo negro, imagen completa sin recorte, contador, anterior y
+  siguiente sin bucle, swipe horizontal, pinch y doble toque para zoom hasta 3x.
+  Conservar la posición de la ficha al cerrar y ofrecer cierre accesible y
+  controles alternativos a los gestos. Carga y error con reintento en el visor.
+  No modifica la imagen del header ni activa analíticos. Implementado en
+  SwiftUI/UIKit y Compose; APK staging e iOS dispositivo compilados. XCTest
+  aprobado con Laboratorio Del Valle: apertura, contador, zoom con botón,
+  swipe, anterior/siguiente y cierre; sin enviar votos ni contactos. Capturas
+  `artifacts/venue-detail/ios-photo-preview.png` e `ios-photo-zoom.png`.
+  Instalado en el iPhone el 29 de noviembre conservando la vinculación.
+  Revisión visual Android y prueba manual de pinch/doble toque pendientes.
+
+## Ficha de negocio: información continua
+
+- Referencia confirmada por el usuario: detalle móvil de la web. Conservar la
+  foto y proporción del header; unirla al cuerpo mediante esquinas superiores
+  curvas. El cuerpo usa una sola superficie clara (adaptada al tema), sin
+  cápsulas o tarjetas independientes alrededor de cada sección. Separar
+  descripción, calificación, horario y ubicación con líneas discretas.
+- Palabras clave: mostrar todas en filas que se ajustan al ancho, sin scroll
+  horizontal ni límite de seis. Texto ampliado a subheadline (15 pt) en iOS
+  y bodyMedium (14 sp) en Android, padding 12 horizontal y 7 vertical.
+  Conservar orden, chips y adaptación al tamaño
+  del texto; las etiquetas largas pueden ocupar varias líneas dentro del chip.
+  Ajuste del 28 de noviembre compilado en ambas plataformas e instalado en
+  el iPhone. XCTest y captura de producción confirmaron las ocho palabras de
+  Laboratorio Del Valle en tres filas, sin desplazamiento horizontal:
+  `artifacts/venue-detail/ios-keywords-wrap.png`.
+- Espaciado superior compacto: categoría a 24 pt/dp desde el inicio de la
+  curva (sin otros 20 de relleno); identidad con 10 al final, palabras clave
+  con 10 arriba/abajo y Calificación con 12 arriba. Texto, estrellas, chips y
+  separadores mantienen su tamaño. Compilaciones iOS/Android staging y
+  prueba de interfaz iOS con producción aprobadas; instalado en el iPhone.
+  Captura: `artifacts/venue-detail/ios-compact-spacing.png`.
+- CTA de WhatsApp: ancho disponible con margen lateral de 16; base de 48
+  pt/dp, esquinas de 16, icono de 20 y texto de 16 semibold, como web. Evitar
+  sumar el padding nativo a una etiqueta con altura mínima propia. Permitir
+  crecimiento con texto accesible; conservar enlaces y atribución existentes.
+  Compilado en iOS y Android staging; XCTest con producción aprobado. Altura
+  visible medida en captura iOS a texto estándar: 50 pt (48 mínimos más la
+  métrica de línea nativa; web 48 px). Captura en
+  `artifacts/venue-detail/ios-whatsapp-web-size.png`.
+- Actualización del día: separar visualmente de la sección previa con 20
+  pt/dp y dejar 20 después. No apilarla pegada al ticket de promociones.
+  La ficha no usa iconos decorativos en secciones o metadatos: sin megáfono,
+  pin junto a la dirección ni reloj junto a la vigencia. Conservar controles
+  funcionales de navegación, compartir, copiar, mapas y CTA.
+- Validación del 29 de noviembre: ficha real de Laboratorio Del Valle recorrida
+  hasta el final y regreso a Explorar, XCTest aprobado sin enviar votos ni
+  contactos. Se sustituyó el LazyVStack principal por VStack para mantener
+  estables las alturas de las secciones y evitar un bloqueo al entrar a la
+  galería/promociones; la galería conserva su cuadrícula lazy. Compilación
+  instalada en el iPhone conservando `com.dc.vvn` y su vinculación. Capturas
+  en `artifacts/venue-detail/ios-keywords-larger.png` e `ios-full-scroll.png`.
+  La actualización del día ya no estaba vigente en esa respuesta real;
+  su separación se mantiene implementada y falta revisarla con una vigente.
+- Orden superior: categoría, nombre, estado y frescura; descripción; calificación;
+  plaza y horario. El indicador de estado es de solo lectura, estilo switch:
+  abierto verde `#1A7A1A`, cerrado gris; no ofrecer un cambio de estado al visitante.
+- “Actualizado hace X min/h/d” usa la fecha válida más reciente entre
+  `updated_at`, `status_updated_at` y `daily_update.updated_at`, como la web.
+  Sin fecha válida se omite; nunca mostrar edades negativas. Recalcular con el
+  ticker de la ficha; no interpretarlo como tiempo que lleva abierto/cerrado.
+- Cinco estrellas visibles en la sección Calificación. Consultar el voto propio
+  al mostrar los controles, sin requerir “Calificar negocio”. Solo tocar una
+  estrella envía el voto; conservar umbral de tres votos para mostrar promedio,
+  mensajes de carga/error y selección propia. Lectura por API, sin Supabase
+  directo. La pausa de analíticos no impide votos explícitos del usuario.
+- Implementado en iOS y Android. Compilaciones iOS dispositivo/simulador y
+  Android staging/producción aprobadas; 167 pruebas JVM aprobadas y una
+  integración opt-in omitida. XCTest con producción y simulador firmado verificó
+  apertura, fecha y cinco estrellas habilitadas tras leer el voto propio; no
+  envió calificaciones. La primera revisión sin firma mostró error de Keychain;
+  se repitió con firma local y pasó sin modificar el almacenamiento de identidad.
+- Instalado en el iPhone conservando identificador y vinculación. Captura real
+  en `artifacts/venue-detail/ios-production-information.png` (ignorada por Git).
+  Revisión visual Android pendiente: el emulador agotó espacio temporal al
+  arrancar con 4 GB y se cerró; no se registró como validación aprobada.
+  Los analíticos siguen pausados.
+
+## Descubre implementado
+
+- Ajuste visual del 29 de noviembre implementado localmente: conservar solo el
+  logo en el encabezado; sin fecha, “Capital Norte y Valle Imperial” ni “Hoy,
+  cerca de casa.”. Patrocinados conserva las etiquetas de cada campaña, sin
+  título de sección. Ofertas y comunidad agrupan título y carrusel con separación
+  interna de 12 pt/dp, como las otras secciones. Cargas de contenido, imágenes,
+  paginación y lector usan skeletons estáticos; conservar datos anteriores al
+  actualizar y estados de error/vacío. Android staging y iOS simulador compilan.
+  Encabezado y comunidad revisados en simulador iOS con fixtures de desarrollo;
+  revisión visual de Android, skeletons durante red lenta y campañas/ofertas
+  con contenido pendiente. Compilación iOS para dispositivo aprobada y
+  actualización instalada en el iPhone conservando `com.dc.vvn` y los datos
+  existentes. Revisión del usuario pendiente; sin publicación por este ajuste.
+- Historias: fotos de la actualización del día, una por negocio, vigentes 24 h.
+  No son categorías. Fila horizontal sin título “Historias de negocios”.
+  Reproducción de 8 s después de cargar imagen; pausa, cierre y “Ver negocio”.
+- No repetir las historias como “Novedades de negocios” dentro del scroll.
+- Si no hay fotos vigentes, mostrar un estado vacío compacto. Distinguirlo de
+  la carga y los errores; no inventar historias ni usar categorías como si fueran
+  publicaciones. Verificado en producción el 27 de noviembre: la novedad de
+  Laboratorio Del Valle fue retirada (foto y texto vacíos, fecha nula) y la de
+  Imperial cumplió 24 horas, por lo que `/feed` devolvía una lista vacía válida.
+- Al volver a Descubre, consultar de nuevo la primera página del feed para
+  incorporar novedades recién publicadas desde Mi negocio. No basta con retirar
+  las que vencen del estado local. Conservar las historias anteriores y mostrar
+  el error si falla la recarga; no consultar de nuevo ofertas ni blog por este
+  cambio de visibilidad. Implementado en el ViewModel compartido de iOS/Android.
+- Ofertas vigentes: carrusel con contenido de `/cupones` y acceso a la lista.
+- Cards de ofertas (jerarquía confirmada el 1 de diciembre): conservar el fondo
+  y colores originales del tema (`surface`, texto principal/secundario y borde
+  verde tenue). Sin flecha, divisor ni texto “Ver promoción”. Orden del contenido:
+  título original primero, con tamaño moderado de 22 pt/sp (title2
+  iOS/titleLarge Android); precio o descuento debajo un poco menor, de 20 pt/sp
+  (title3 iOS), mayor que la descripción. Descripción real
+  en subheadline/bodyLarge semibold; nombre del negocio más grande que la revisión
+  anterior (subheadline/bodyLarge semibold); vigencia en caption/labelSmall.
+  No sustituir el título por la descripción ni duplicarlo cuando falta esta.
+  El usuario rechazó los títulos de 34/32 y precios de 28 por excesivos;
+  conservar la nueva escala moderada 22/20 y el nombre de negocio más grande.
+  Compilaciones iOS/Android aprobadas, prueba de altura compacta y desplazamiento
+  aprobada; capturas revisadas en `artifacts/offers-redesign/balanced-type/`.
+  Versión instalada y abierta en el iPhone y emulador Android.
+  Las etiquetas genéricas “Promo/Oferta/Cupón” no se presentan como precio;
+  conservar el espacio de precio para alinear las cards. No inventar contenido.
+  Ancho base 284 pt/dp, padding 14, separación 8. Título, precio, negocio y vigencia
+  de una línea; descripción hasta tres líneas con truncamiento visible. Tocar
+  conserva la navegación a la ficha. Respetar escala tipográfica.
+- Altura de ofertas iOS: evitar la regresión del carrusel perezoso que medía la
+  primera card corta y cortaba la siguiente. Usar altura intrínseca vertical y
+  reservar el mismo número de líneas por bloque para mantener alturas iguales.
+  El usuario descartó el fondo crema y una revisión anterior por excesiva altura;
+  conservar composición compacta. `testOfertasCarruselSinRecorte` comprueba altura
+  normal entre 180 y 230 pt, igualdad de alturas y límites después de deslizar.
+  Esta revisión está implementada y compilada en SwiftUI/Compose. Prueba nativa
+  iOS aprobada con API local para ofertas cortas/largas y campos opcionales vacíos;
+  alturas iguales después de deslizar. Capturas revisadas en
+  `artifacts/offers-redesign/title-hierarchy/`. Instalada en el iPhone conservando
+  datos y API de producción. Los bloques vacíos reservan altura visual y quedan
+  fuera de accesibilidad. Confirmación del usuario: aplicar todos los cambios de
+  Descubre y sus cards también en Android; mantener ambas plataformas alineadas.
+- Avisos de la comunidad: provienen del feed, independientes del blog.
+- “En la comunidad” presenta avisos en un swimlane de desplazamiento horizontal,
+  con tarjetas compactas y vista parcial de la siguiente. Tocar una tarjeta
+  abre el aviso completo en una hoja nativa; no perder el contenido por el
+  resumen de la tarjeta. Mantener orden y contenido de API y el estado vacío
+  cuando no haya avisos. Implementado en iOS y Android; compilación de ambas
+  plataformas aprobada. Prueba XCTest de ancho de tarjeta, apertura, cierre y
+  gesto horizontal aprobada con API local; interfaz y lectura del aviso revisadas
+  también en emulador Android (tema oscuro). Versión instalada en el iPhone del
+  usuario el 27 de noviembre de 2026. Capturas en `artifacts/descubre-style/`
+  (ignoradas por Git). La API de staging usada para validar tenía un solo aviso;
+  no se crearon avisos nuevos como parte de esta revisión visual.
+- “Qué pasa en la zona”: carrusel compacto de publicaciones de `/blog`; portada,
+  categoría y título de dos líneas, sin extracto. Lectura nativa completa desde
+  `/blog/{slug}`; referencias `@venue` se muestran con nombres resueltos por API.
+- Portadas del carrusel editorial en su proporción original 1.6:1; el usuario
+  descartó la reducción de altura del 20 %. Imagen real completa y centrada,
+  sin margen interior ni reducción adicional, sobre una copia de la misma imagen que llena el fondo desenfocada,
+  con velo oscuro suave, como la web. El lector conserva su proporción 1.6:1.
+  Sin pictogramas de sustitución. Implementado en iOS y Android, compilaciones
+  aprobadas e instalado en el iPhone. Prueba de interfaz iOS de carrusel y lector
+  aprobada con producción; revisión visual de la portada vertical completa sobre
+  su fondo desenfocado. Capturas en `artifacts/editorial-blur/` (ignoradas por Git).
+  La restauración posterior a 1.6:1 compiló en ambas plataformas y se instaló
+  en el iPhone; las capturas anteriores conservan la variante de menor altura.
+  Se retiró también el margen interior de 8 pt/dp que seguía encogiendo la
+  imagen. Ambas plataformas compilaron y se actualizó el iPhone. XCTest y
+  revisión visual confirmaron imagen completa ocupando toda la altura de la
+  portada; capturas vigentes en `artifacts/editorial-original-size/`.
+- Ajuste posterior solicitado: reducir solo el ancho de la card editorial un
+  20 %, de 248 a 198.4 pt/dp (escalado de accesibilidad conservado en iOS).
+  Imagen en proporción 1.6:1 y sin margen interior; texto y padding conservan
+  su tamaño. El lector no cambia de tamaño. Compilaciones iOS/Android aprobadas
+  y ajuste instalado en el iPhone.
+- “Planes para el fin de semana”: sección independiente del blog. Actualmente
+  muestra estado vacío: la API no tiene una agenda con fechas estructuradas.
+  No reutilizar guías ni presentar eventos pasados como planes próximos.
+- “Tu pasaporte VVN”: placeholder informativo “Próximamente”. No inventar visitas,
+  progreso, recompensas ni reglas que todavía no están definidas.
+- Las secciones sin contenido conservan estado vacío o placeholder, EXCEPTO los
+  swimlanes de destacados, patrocinados y emprendedores, que deben desaparecer completamente.
+
+## Zona emprendedores: exclusiva de Descubre
+
+- Confirmado por el usuario: negocios exclusivos de este tab y sección; no
+  aparecen en Explorar. Registros propios en `vvn_entrepreneurs`, sin insertar
+  venues ni reutilizar IDs como fichas normales. El alta es desde el admin.
+- Carrusel “Zona emprendedores”, con tarjetas del mismo ancho que una columna
+  del directorio/destacados: `(ancho disponible - 44) / 2`, proporción 4:3,
+  esquinas de 18 y separación de 12 pt/dp. Diseño confirmado por referencia del
+  usuario: imagen arriba, nombre semibold y descripción secundaria debajo, ambos
+  de una línea con truncamiento. Usar nombre y descripción configurados en admin,
+  sin textos comerciales inventados ni contenedor adicional alrededor del texto.
+  La proporción 4:3 corresponde a la imagen; la altura total incluye los textos.
+  No inventar plaza, estado abierto/cerrado, ofertas o calificaciones.
+  Revisión de este diseño: compilaciones iOS dispositivo y Android aprobadas;
+  prueba nativa iOS de ancho/altura con textos, sheet y exclusión de Explorar
+  aprobada con API local. Capturas en `artifacts/entrepreneurs/reference-design/`.
+  Instalada en el iPhone 16; apertura automática impedida por teléfono bloqueado.
+  El error de esquema observado el 30 de noviembre queda documentado al final;
+  la consulta pública del cierre del 1 de diciembre ya respondió correctamente.
+- Tocar abre una hoja nativa con imagen completa, nombre, descripción en texto
+  plano con párrafos y contactos opcionales (WhatsApp y enlace HTTPS). Cerrar
+  conserva el scroll. Si vence mientras está abierta, deshabilitar contactos.
+  No abre `/venues/{id}` ni registra métricas de venue o eventos nuevos.
+- Admin: `/admin/emprendedores`, enlazado desde el panel y las otras secciones
+  de Descubre. Alta, edición, activar/desactivar, eliminar, orden y vigencia.
+  Nombre hasta 140 caracteres; descripción hasta 10,000; imagen JPG/PNG/WebP
+  hasta 5 MB o URL HTTPS; WhatsApp con código de país (11–15 dígitos); enlace
+  de contacto HTTPS sin credenciales. Alta desactivada por defecto. Horas del
+  formulario en Ciudad de México. Conservar campos e imagen elegida ante errores.
+- Imágenes subidas por el servidor al bucket `blog-media`, bajo
+  `entrepreneurs/{id}/{uuid}.webp`, optimizadas hasta 1600 px. Si falla guardar,
+  retirar solo la imagen recién subida; no borrar fotos anteriores al editar.
+- API: `GET /descubre` incluye `entrepreneurs` con `visible`, `items`, `total`
+  y `next_cursor`. Cursor independiente `entrepreneurs_cursor`. Solo marca del
+  despliegue y contenido activo/vigente; hasta 200 filas, páginas de 6 por defecto
+  y máximo 20. Omitir toda la sección sin contenido; respetar ocultación del admin.
+  Lectura por VVN-API, nunca Supabase directo desde las apps. Sin datos de prueba
+  como recuperación ante fallos ni como contenido de producción.
+- Orden: novena sección, ID `entrepreneurs`; orden inicial después de destacados.
+  Una configuración antigua completa de ocho secciones conserva su orden y
+  agrega la nueva al final. El admin nuevo guarda las nueve. API antigua sin
+  este contenido sigue siendo compatible con las nuevas apps (sección omitida).
+  Las apps anteriores ignoran el campo/ID nuevo. Requiere distribuir esta versión
+  una vez; las siguientes altas/ediciones/órdenes se aplican al recargar y hasta
+  60 s de caché, sin recompilar. Paginación no mueve el orden ni la visibilidad.
+- Migración canónica en web/admin, copia idéntica en API:
+  `20261130055601_entrepreneurs_discover.sql`. Aplicada solo a `vvn-pruebas` por
+  esta tarea. RLS de operador por marca, marca inmutable y acceso anon denegado.
+  Pruebas SQL de aislamiento, escritura propia/ajena, validaciones y transición
+  8/9 con rollback; cero registros sintéticos persistidos.
+- Implementación local en SwiftUI/Compose y KMP. API: 200 pruebas, tipos y build
+  aprobados; admin: 54 pruebas relacionadas, tipos y lint aprobados. Navegador
+  con componentes reales y acciones en memoria: alta, activación, edición,
+  mover/ocultar/guardar el orden, error de validación conservando el formulario
+  y reintento aprobados. El build global del admin conserva el pendiente de
+  configuración de servidor Supabase en webhooks existentes.
+- iOS compiló para dispositivo y simulador. XCTest con API aislada en memoria
+  aprobó dimensiones 4:3/ancho, apertura/cierre de hoja, párrafos, presencia de
+  contactos y separación de Explorar; sin tocar contactos ni enviar POST.
+  Se fijó `.contentShape(.rect)` para que la card sea tocable aun sin imagen
+  cargada. Capturas en `artifacts/entrepreneurs/ios-approved/` (ignoradas por Git).
+  Android: dimensiones 4:3/ancho verificadas en emulador, hoja con imagen/texto/
+  contactos, cierre y exclusión de Explorar aprobados; sin tocar contactos.
+  Núcleo: 186 pruebas aprobadas y una integración opcional omitida.
+  El primer intento de instalación falló por conexión CoreDevice; quedó superado
+  por las instalaciones posteriores en el iPhone de las revisiones de este chat.
+- Pendiente para habilitarlo en producción: aplicar migraciones pendientes,
+  desplegar primero la API y después el admin nuevo, y distribuir las apps.
+  No guardar un orden de nueve desde el admin nuevo mientras la API publicada
+  siga validando estrictamente ocho. Esta tarea no publicó ni modificó datos
+  de producción. Analíticos siguen pausados, sin cola de eventos.
+
+## Destacados y patrocinados: integración nativa
+
+- Destacados: selección dinámica desde el admin; misma card del directorio;
+  tocar abre ficha nativa. Su posición inicial es después de historias, antes de
+  ofertas; el orden de secciones puede cambiar desde el admin.
+  Ancho igual a una columna de Explorar: `(ancho disponible - 32 - 12) / 2`,
+  proporción 4:3. Se eliminó el ancho fijo de 232 pt/dp; conservar el carrusel
+  horizontal y adaptar el tamaño a cambios del ancho disponible. Ajuste del
+  28 de noviembre compilado en iOS y Android staging, instalado en el iPhone.
+  XCTest comparó ancho y alto contra una card real de Explorar con tolerancia
+  de 1 pt y pasó; capturas en `artifacts/discovery/matched-*.png`.
+- Patrocinados: swimlane independiente, inicialmente después de las promociones;
+  su posición puede cambiar desde el admin. Puede incluir
+  venues, renta/venta de inmuebles, encuestas u otros contenidos con destino
+  propio. Identificar cada card como “Patrocinado”. No mezclarlos con destacados.
+  Ancho ajustado de 268 a 241.2 pt/dp (10 % menos) en iOS y Android.
+  Portada vigente: 5:3 (144.72 pt/dp con ese ancho), un 20 % más alta que la
+  variante 2:1 para dar protagonismo a la imagen después de compactar el texto.
+  Mantener ancho de 241.2 pt/dp, título de una línea y sin CTA en la card.
+  Ampliación de portada compilada en Android/iOS e instalada en el iPhone;
+  revisión visual del usuario pendiente. Padding
+  interior 10 y separación entre textos 6. Tipografía conservada; la imagen
+  sigue completa sobre su fondo desenfocado. Reemplaza el primer recorte de
+  altura del 10 %, que el usuario percibió insuficiente. Skeleton de paginación
+  con el mismo ancho y altura ajustada. Android staging e iOS dispositivo
+  compilan; segundo ajuste instalado en el iPhone conservando identificador y
+  datos. Usuario confirmó la reducción de altura. Ajuste posterior: título en
+  una sola línea con elipsis y sin texto de CTA dentro de la card; mantener
+  etiqueta “Patrocinado” y toda la tarjeta tocable. El toque abre una hoja
+  nativa similar al lector del blog, con imagen arriba, título completo y texto
+  del admin sin truncar ni interpretar HTML. El destino original y `cta_label`
+  quedan como botón dentro de la hoja. Cerrar conserva el scroll de Descubre;
+  la acción se deshabilita si la campaña deja de estar vigente.
+- Descripción de patrocinados: `body`, texto plano con párrafos, hasta 10,000
+  caracteres; nuevo campo “Texto del detalle” en el admin, validado en servidor
+  y base. Se entrega en `/descubre`, sin endpoint adicional ni Supabase directo
+  desde las apps. API anterior sin el campo muestra solo imagen/título, sin
+  inventar descripciones. Migración canónica de web/admin y copia idéntica en API:
+  `20261130050725_sponsored_campaign_body.sql`. Aplicada y validada únicamente en
+  `vvn-pruebas` con rollback de datos sintéticos; producción y despliegue de
+  API/admin pendientes. Android compila; núcleo: 180 pruebas aprobadas y una
+  integración opcional omitida; API: 190 pruebas, tipos y build aprobados; admin:
+  16 pruebas, tipos y lint aprobados. Build completo del admin pendiente por
+  falta de configuración local de servidor de Supabase; la configuración pública
+  de staging no cubre los webhooks existentes. Compilación y prueba de interfaz
+  iOS: compilación de dispositivo aprobada y actualización instalada en el
+  iPhone conservando identificador y datos; XCTest aprobado con una campaña
+  real: apertura/cierre de hoja y regreso al carrusel, sin tocar destino ni
+  enviar analíticos. Captura en `artifacts/sponsored-detail/` (ignorada por Git).
+  Descripción con párrafos revisada en contrato/SQL; aún pendiente visualmente
+  con API que entregue `body`. Revisión visual Android pendiente.
+  Evitar compilar dispositivo y simulador simultáneamente cuando
+  ambos regeneran VvnKit: se cruzaron sus archivos generados de SKIE. Framework
+  limpiado y reconstruido de forma secuencial con éxito.
+- Nueva métrica: `sponsored_detail_open`, con `meta.campaign_id` y plataforma
+  nativa en `/track`. Se registra por cada interacción que abre el detalle,
+  incluidas reaperturas; no por cerrar o recomponer. Independiente de impresión
+  y clic al destino. Rechazar campañas ajenas, ausentes, inactivas o vencidas.
+  Servirá para un reporte futuro por campaña; ese reporte aún no se construye.
+  Mantener la pausa global de analíticos: no transmitir ni acumular este evento
+  hasta que el usuario pida reactivar el envío. Publicar antes la API con el
+  evento nuevo; no inferir ni rellenar aperturas históricas desde los clics.
+- Admin define selección/contenido, orden, activación y vigencia. No hardcodear
+  selecciones, campañas ni destinos en las apps.
+- Si no hay contenido activo y vigente, omitir TODO el swimlane: sin título,
+  placeholder, card vacía ni espacio reservado. Contrato de API: `visible:false`.
+- Medir impresiones al hacerse visible una card, aperturas de ficha desde
+  destacados y clics a destinos de campañas. Descargar un listado no cuenta como
+  impresión. La apertura atribuida no duplica el contador normal de venue_view.
+- Implementado en VVN-API: `GET /api/v1/descubre` devuelve `featured_venues`,
+  `sponsored` y `plazas`; cada lista incluye `visible`, `items`, `next_cursor` y
+  `total`. Sus tablas también se comprobaron en producción y el endpoint
+  publicado respondió 200 con el contrato esperado el 27 de noviembre de 2026.
+  Consultar `../VVN-API/specs/DISCOVER.md` para el contrato y los eventos
+  `featured_impression`, `featured_open`, `sponsored_impression`, `sponsored_click`.
+  El panel ya está integrado y desplegado en la web: `/admin/destacados` y
+  `/admin/patrocinados`, con selección/contenido, orden, activación y vigencia.
+  Las apps ya consultan la ruta; compilación de ambas plataformas aprobada
+  e integración instalada en el iPhone. Destacados comprobados con producción
+  y patrocinados con respuesta local aislada, sin crear campañas. API PR #1 y web PR #117 fusionados;
+  Vercel reportó despliegues correctos, verificados el 27 de noviembre de 2026.
+  Reglas del panel: `../ClickLocalWebApp/docs/descubre-admin.md`.
+
+## Orden configurable de Descubre
+
+- Implementación local del 29 de noviembre de 2026. El admin `/admin/descubre`
+  guarda un orden común para toda la marca y ambos fraccionamientos; las apps
+  reciben `section_order` de `/descubre`, sin consultar Supabase directamente.
+- IDs estables y orden inicial: `stories`, `featured_venues`, `entrepreneurs`, `offers`,
+  `sponsored`, `community`, `posts`, `weekend_plans`, `passport`. El encabezado
+  se mantiene fijo. La posición de destacados/patrocinados descrita arriba es
+  el orden inicial, no una posición fija obligatoria.
+- KMP normaliza la lista: ignora IDs futuros desconocidos, elimina duplicados y
+  añade secciones conocidas faltantes al final. API anterior sin campo usa el
+  orden inicial. iOS y Android renderizan ese mismo estado con IDs estables.
+- Orden y visibilidad son independientes: destacados/patrocinados sin contenido
+  vigente se omiten completamente, también del espaciado. Las demás secciones
+  conservan sus estados vacíos/placeholder. No altera el orden de las cards.
+- Los errores, carga y paginación de historias acompañan esa sección al moverla.
+  Una recarga de `/descubre` actualiza el orden; un fallo conserva el último en
+  memoria. Paginar cards no reordena las secciones a mitad de una visita.
+- Confirmación del 29 de noviembre: el orden de Descubre depende de la API.
+  Al volver al tab se consulta `/descubre` y se aplica su `section_order`.
+  Tras la publicación informada por el usuario, la consulta pública de producción
+  confirmó `section_order` con los ocho IDs en el orden inicial. El contrato de
+  orden remoto ya está disponible en producción; esta comprobación no acredita
+  instalación de las apps ni validación visual del panel.
+- Migración de layout aplicada y verificada solo en `vvn-pruebas`; API/admin y
+  vistas nativas implementados localmente. Compilaciones Android staging e iOS
+  simulador aprobadas. Pruebas compartidas cubren compatibilidad, normalización,
+  visibilidad, recarga y conservación del orden en error/paginación. En esta
+  tarea: 177 pruebas JVM aprobadas y una integración opcional omitida; los
+  reportes iOS anteriores no cuentan como pruebas ejecutadas en esta iteración.
+- Esta ampliación requiere desplegar API/admin y distribuir una actualización
+  inicial de ambas apps. Después se reordena desde admin, al recargar y renovar
+  la caché de hasta 60 s. No se publicó ni instaló esta versión por esta tarea.
+  Actualización posterior: usuario informó publicación y se verificó el campo
+  de orden en API de producción. Se compiló ProductionDebug y se instaló en el
+  iPhone del usuario conservando `com.dc.vvn`, sobre la app existente y con base
+  de API de producción comprobada. Prueba manual del usuario, distribución
+  Android y comprobación del panel publicado pendientes de verificar.
+  Prueba visual nativa del orden personalizado pendiente; el panel sí se comprobó
+  en navegador contra una base ficticia local.
+
+Cierre coordinado del orden configurable: 29 de noviembre de 2026.
+Consultar [ITERATION_LOG.md](ITERATION_LOG.md) para alcance, evidencia y pendientes.
+
+## Criterios de validación
+
+- Compilar ambas plataformas y revisar la interfaz real; no afirmar que un mockup
+  representa una vista implementada.
+- Usar contenido real de API para comprobar integración. Las pruebas unitarias
+  usan datos sintéticos. Los cambios de base se verifican primero en staging.
+- Conservar cargas, errores y reintentos independientes por fuente de contenido.
+- No considerar errores de red como listas vacías exitosas ni publicar datos
+  privados en los DTO.
+
+## Pausa temporal de analíticos de las apps
+
+- Por instrucción del usuario el 27 de noviembre de 2026, iOS y Android pausan
+  el envío de eventos mientras se hacen pruebas, tanto en staging como en
+  producción. Incluye aperturas, tabs, búsquedas, vistas/contactos de negocios y
+  vistas/clics de promociones. No acumular eventos para enviarlos después.
+- El interruptor común está en `makeRepository` de `SwiftInterop.kt`, con
+  `analyticsEnabled = false`; ambas apps crean el repositorio mediante esa
+  fábrica. Reactivar solo cuando el usuario lo solicite. No desactivar la API
+  de analíticos ni la medición de la web y no borrar datos históricos.
+- Recordatorio solicitado por el usuario: al retomar el proyecto y al cerrar
+  las pruebas, señalar que los analíticos siguen pausados y que falta decidir
+  su reactivación. Nunca reactivarlos automáticamente por un cierre documental
+  ni por publicar una compilación. Recordatorio único programado para el
+  28 de noviembre de 2026 a las 10:00, America/Mexico_City, en este chat.
+- La pausa no bloquea lecturas ni publicaciones del propietario. Las
+  valoraciones enviadas explícitamente son escrituras de producto y mantienen
+  su comportamiento; no se sustituyen por votos simulados.
+- Validación: JVM 154 aprobadas y una integración omitida; simulador iOS 146
+  aprobadas. iOS para dispositivo y Android staging/producción compilados;
+  staging actualizado en el emulador. El emulador se cerró antes de instalar
+  producción: esa instalación sigue pendiente. La pausa se instaló en el iPhone
+  al reconectarlo, junto con los acentos verdes de Descubre, el 27 de noviembre.
+  Las versiones anteriores en otros dispositivos siguen pudiendo emitir eventos hasta
+  actualizarlas; este cambio no es un interruptor remoto del servidor.
+
+## Estado al cierre del 27 de noviembre de 2026
+
+El cierre documentado en [ITERATION_LOG.md](ITERATION_LOG.md) incluye cambios en
+apps, API y admin web. Posteriormente se confirmó el endpoint de Descubre
+y sus tablas en producción, y se conectaron ambos swimlanes nativos.
+Las validaciones registradas corresponden al trabajo de esta iteración; no son
+una certificación de otros cambios locales concurrentes.
+
+Los dos swimlanes nativos consultan `/descubre` al entrar y al refrescar Descubre.
+Destacados reutiliza la card de Explorar y patrocinados distingue destinos de
+negocio (ficha nativa) y URL HTTPS (navegador/Custom Tabs). Se respeta `visible:false`
+sin encabezado ni hueco; paginación independiente y eliminación local al vencer,
+sin esperar al siguiente minuto. Fallos conservan el contenido anterior y ofrecen
+reintento independiente del feed, ofertas y blog. Plazas se resuelven desde el
+payload, sin exigir abrir Explorar primero. Se atribuyen impresiones solo cuando
+las cards intersectan el viewport, deduplicadas por visita; abrir un destacado
+no duplica la vista normal de la ficha. Las cuatro métricas siguen sujetas a la
+pausa global de analíticos y no se envían durante estas pruebas. Los planes
+del fin de semana y Pasaporte VVN aún requieren definición funcional propia.
+
+### Validación de swimlanes (27 de noviembre de 2026)
+
+- Núcleo: 164 pruebas aprobadas en JVM y una integración opt-in omitida;
+  156 aprobadas en simulador iOS. Casos nuevos cubren visibilidad, orden,
+  plazas, destinos, vigencia exacta, errores, paginación y pausa de métricas.
+- Compilaciones iOS para simulador/dispositivo y Android staging aprobadas.
+  Actualización instalada en el iPhone conservando `com.dc.vvn` y su vinculación.
+- XCTest: destacado real de producción abre la ficha nativa; respuesta local
+  aislada valida destacado y patrocinados con desplazamiento horizontal.
+  Tres ejecuciones finales aprobadas, sin omisiones. Una comprobación anterior
+  dependía del título de navegación; se reemplazó por la acción de compartir de
+  la ficha para comprobar el destino realmente abierto.
+- Producción devolvió dos destacados y patrocinados ocultos (`visible:false`).
+  Las campañas de prueba solo existieron en memoria del servidor local; no se
+  modificaron campañas ni datos de producción. El servidor no recibió POST
+  durante la revisión; los analíticos siguen pausados.
+- Capturas en `artifacts/discovery/` (ignoradas por Git). Android mostró ambos
+  carruseles y abrió la ficha del destacado. La revisión visual final de
+  patrocinados en Android queda pendiente: el emulador tuvo ANR con presión
+  de memoria/CPU general y no completó el gesto tras reiniciar con 4 GB.
+  No se registró esa revisión como aprobada. Se restauró su APK con la URL
+  habitual de staging y se cerró el servidor local de pruebas.
+
+## Pedidos a domicilio
+
+- Paridad con web: VVN Pro muestra Rappi, DiDi Food y Uber Eats desde
+  `contact.rappi_url`, `contact.didi_url`, `contact.uber_eats_url`. Respetar el
+  gate Pro del núcleo y validar el host de cada plataforma; normalizar a HTTPS.
+  No hardcodear negocios ni destinos en las apps.
+- Un enlace válido: CTA “Pedir en [plataforma]” abre el destino. Varios enlaces:
+  CTA “Pedir a domicilio” abre selector nativo; solo elegir plataforma abre URL.
+  Puede coexistir con WhatsApp/website o mostrarse solo si no hay contacto.
+  Con texto accesible, las acciones pueden apilarse verticalmente.
+- Evento `delivery_tap` con entidad venue y `meta.delivery_platform`; reservar
+  `meta.platform` para iOS/Android. La cola respeta la pausa global de analíticos,
+  sin acumulación ni envío de eventos durante pruebas.
+- Diagnóstico: la web pública de Dany Pizza incluye Rappi y DiDi; la API pública
+  los omitía tanto en rowToVenue como en toApiVenue. Corrección API en rama
+  local `codex/delivery-cta`, commit `2f4cd37`, sin migraciones ni cambios de datos.
+  183 pruebas API, tipos, build sintético y smoke aislado (144 contrato, 43
+  aislamiento y 58 fallas/recuperación) aprobados. El usuario confirmó después
+  el merge a producción. Verificación pública del 29 de noviembre: HTTP 200,
+  entorno production, Dany Pizza Pro con `rappi_url` y `didi_url` informados y
+  `uber_eats_url` nulo. Una respuesta inicial de caché aún omitía los campos;
+  consulta nueva con cache MISS confirmó el contrato publicado. Esta revisión
+  no desplegó código ni modificó datos.
+- Apps: 174 pruebas JVM aprobadas y una integración opt-in omitida; compilaciones
+  Android staging e iOS dispositivo aprobadas. Dos pruebas de interfaz iOS
+  aprobadas con respuestas locales aisladas: CTA único sin otro contacto y
+  selector nativo con varias plataformas. Capturas en `artifacts/delivery/`.
+  Desplazamiento completo de la ficha real y regreso a Explorar aprobados en
+  XCTest; versión final instalada en el iPhone el 29 de noviembre.
+  API de producción confirmado. Diagnóstico del 29 de noviembre tras el reporte
+  del usuario: la URL canónica de Dany Pizza respondía HIT con enlaces nulos,
+  mientras una URL nueva daba enlaces válidos. Al vencer los 300 s respondió
+  STALE y después HIT con Rappi/DiDi informados. No añadir parámetros aleatorios
+  a la app para eludir la caché ni interpretar la consulta nueva como prueba
+  de lo que recibe la app. Volver a abrir la ficha vuelve a consultar su URL.
+  XCTest posterior con producción aprobado: buscar Dany Pizza en Explorar,
+  abrir su ficha, ver “Pedir a domicilio” y mostrar Rappi/DiDi en el selector.
+  Sin pedidos ni escrituras. La compilación instalada ya incluye el soporte;
+  salir de la ficha y abrirla de nuevo para recibir la respuesta renovada.
+  Confirmación final del usuario en su iPhone pendiente.
+
+## Mi negocio: propietarios Pro
+
+### Reglas confirmadas
+
+- Entrada desde Más → Mi negocio en iOS y Android, sin agregar un tab público.
+- Diseño de Mi negocio actualizado el 1 de diciembre: cabecera de ficha pública,
+  tarjetas de navegación con título y descripción, superficies neutras y espacios
+  consistentes. No usar texto verde: títulos, enlaces, acciones, edición y mensajes
+  de éxito en tonos principales/secundarios neutros. Botones primarios neutros con
+  texto de contraste; conservar rojo para errores y acciones destructivas. El tema
+  neutro se limita al área del propietario y sus formularios. No altera permisos,
+  secciones disponibles, validaciones, guardado, descartes ni credenciales.
+- Compilaciones iOS dispositivo y Android aprobadas. XCTest verificó Más sin
+  selector y entrada de Mi negocio sin vinculación; captura revisada en
+  `artifacts/owner-neutral/`. Instalado y abierto en el iPhone y emulador Android.
+  La revisión visual de dashboard/formularios con vinculación real queda para el
+  usuario; no se fabricaron sesiones ni se modificaron datos privados para probar.
+- Exclusivo de Pro (`is_premium` y vigencia no vencida), independiente de las
+  reglas de visibilidad pública de una ficha. Vigencia nula: sin vencimiento
+  programado. La fecha del admin se conserva como fecha UTC y se compara con el
+  día vigente en America/Mexico_City; es válida hasta terminar ese día local.
+- Un negocio por instalación y una instalación autorizada por negocio. Sin
+  cuenta, contraseña ni SMS. No identificar al dueño con número celular,
+  identificador de visitante o token push.
+- El admin genera el QR desde la ficha del venue: queda asociado a ese venue_id.
+  QR secreto de un uso, válido 24 h. Crear otro cancela el pendiente. La app
+  muestra nombre/portada antes de confirmar. Consultarlo no consume la invitación.
+- Revocar primero desde el admin antes de cambiar de dispositivo. Reinstalar,
+  perder credenciales o cambiar de teléfono requiere revocación y un nuevo QR.
+- Vencer Pro o retirar el plan revoca la vinculación; renovar no la restaura.
+- El dueño publica al guardar. Puede cambiar nombre, categoría, descripción,
+  contactos, ubicación y pin, horarios, logo/portada/galería, menú/productos,
+  servicios, catálogo PDF, promociones/cupones y novedad del día.
+- Admin conserva plan, pagos, asignación de plaza/fraccionamiento, destacados,
+  patrocinados, visibilidad general, prioridad y datos internos del bot.
+- Horarios admiten hasta tres intervalos por día y copiar a otros días; los
+  rangos que cruzan medianoche mantienen la regla de spillover. Estado manual
+  con horario: override hasta la próxima medianoche local. Novedad: hasta
+  1,000 caracteres y vigencia de 24 h; galería: máximo 10 fotos; PDF: 80 MB.
+- Guardado explícito por apartado. Enviar solo campos modificados, comprobar
+  revisión y rechazar sobrescrituras si el contenido cambió en admin/bot.
+  Reintentar una escritura confirmada no duplica contenido. Sin conexión se
+  conserva la edición abierta, sin cola de publicación automática.
+
+### Implementación y validación
+
+- Implementado localmente: pantallas SwiftUI/Compose, QR, almacenamiento seguro,
+  formularios por apartado, selección/recorte de imágenes, mapa y fechas nativas.
+  KMP comparte formularios, contratos y reglas. Credenciales en Keychain
+  ThisDeviceOnly / archivo cifrado con Android Keystore fuera de respaldos.
+- API privada: `/api/v1/owner` y `/api/v1/owner/media`, siempre private,no-store.
+  DTOs separados del directorio público. Las apps no llevan credenciales de
+  operador ni de Supabase. PDF subido mediante URL temporal autorizada por API;
+  lecturas de negocio y escrituras de contenido siguen pasando por VVN-API.
+- Admin: generación/cancelación de QR, revocación, estado e historial reciente.
+  Requiere `VVN_OWNER_ENVIRONMENT` explícito en el servidor que sirve el admin.
+- Migraciones de propietarios aplicadas en vvn-pruebas y, por el usuario, en
+  producción (ClickLocal). La verificación de solo lectura del 27 de noviembre
+  confirmó las tres tablas privadas con RLS, owner_revision, los cinco triggers,
+  las políticas de Storage y la RPC idéntica a staging; anon no puede ejecutarla.
+  Cambios conciliados con el trabajo paralelo de VVN-API. Archivos en `{brand}/owners/{venue}/{uuid}`;
+  imágenes en venue-media y PDF en venue-catalogs.
+- Validaciones realizadas: compilación iOS/Android y pruebas del núcleo en JVM y
+  simulador iOS; prueba de interfaz iOS de entrada y regreso y comprobación
+  visual de la entrada Android; API con pruebas
+  unitarias, smoke local y comprobaciones reales de canje, permisos,
+  concurrencia, revocación, Pro y Storage usando registros sintéticos eliminados.
+- Pendiente antes de publicar: escanear el QR con cámara en teléfonos físicos,
+  revisar formularios completos con VoiceOver/TalkBack y comprobar propagación
+  por las cachés/CDN de los despliegues reales. El emulador Android tuvo un fallo
+  del sistema durante la comprobación visual; se recuperó mediante arranque en frío
+  y se verificó después la apertura de Mi negocio y su acción de escaneo.
+- API y admin fusionados y desplegados; esquema de propietarios confirmado en
+  producción. Esta verificación no generó QR ni modificó datos de producción.
+  Falta confirmar el valor de VVN_OWNER_ENVIRONMENT en Vercel y realizar el
+  recorrido real admin → QR → teléfono. Contrato y operación: `../VVN-API/specs/OWNER-ACCESS.md`.
+- Diagnóstico posterior en iPhone (27 de noviembre): vinculación real en
+  producción confirmada por auditoría; el usuario reportó que guardar la
+  descripción dejaba el editor abierto sin mensaje y sin persistir contenido.
+  Se actualizaron los errores de iOS para mostrarlos junto a Guardar, informar
+  interrupciones y conservar el editor si falla la recarga. Compilación de
+  simulador y dispositivo aprobadas; actualización instalada en el iPhone
+  conservando el identificador existente. Causa de la escritura y validación
+  del guardado en el teléfono pendientes; no registrar este ajuste de mensajes
+  como solución confirmada de la persistencia.
+- Historias, comprobación posterior del mismo día: foto de la novedad guardada
+  en producción y entregada por `/feed`, imagen accesible (HTTP 200, WebP).
+  Descubre no consultaba de nuevo el feed al regresar una vez cargado. Se corrigió
+  la recarga al reaparecer en el núcleo compartido; prueba de regresión con
+  publicación durante la ausencia y fallo de red conservando la historia.
+  JVM: 153 aprobadas y una integración omitida; simulador iOS: 145 aprobadas;
+  APK staging y app iOS para simulador/dispositivo compilados. Actualización
+  instalada en el iPhone conservando su identificador y vinculación. Comprobación
+  visual en simulador con producción: la historia publicada aparece primero en
+  Descubre tras recargar; captura en
+  `artifacts/owner-access/production-story-refresh.png` (ignorada por Git).
+  Confirmación del usuario en el teléfono pendiente. El feed público conserva
+  su política de CDN; esta corrección no modifica ni elimina esa caché.
+
+### Evidencia de esta implementación (27 de noviembre de 2026)
+
+- API: 178 tests unitarios, build staging y 580 comprobaciones HTTP reales de
+  endpoints nuevos; script de acceso: 35 comprobaciones reales adicionales.
+- Núcleo: JVM 151 pruebas aprobadas y una integración opt-in omitida; simulador
+  iOS 144 aprobadas. APK staging y app iOS compilados. Prueba de navegación iOS
+  aprobada; navegación Android comprobada en emulador tras arranque en frío.
+- Capturas locales en artifacts/owner-access (ignoradas por Git).
+
+## Ocultar secciones desde el admin
+
+Ampliación local: `/admin/descubre` conserva las nueve posiciones y guarda por
+separado `hidden_sections`. Ambas plataformas usan el filtro de `visibleSections`
+de KMP, sin espacios para secciones ocultas. Ocultar conserva contenido y posición;
+mostrar recupera la misma posición y sigue respetando visibilidad por contenido.
+API anterior sin campo equivale a ninguna sección oculta; IDs futuros se ignoran.
+La recarga actualiza la visibilidad, el error conserva la anterior y la paginación
+no cambia el layout. Migración de visibilidad aplicada solo en staging (`vvn-pruebas`), con SQL/RLS
+verificados con rollback. Pendientes migración de producción, despliegues y
+distribución móvil. Pruebas compartidas: 183 aprobadas y una integración omitida;
+compilación de núcleo iOS simulador y Kotlin Android staging aprobada.
+
+## Registro histórico del 30 de noviembre: orden y ocultación
+
+El registro actual tiene nueve secciones. `section_order` conserva todas y
+`hidden_sections` expresa la ocultación independiente. API/admin aceptan filas
+anteriores completas de ocho y agregan `entrepreneurs` al final al leerlas; la
+configuración nueva se guarda completa de nueve. KMP filtra antes de renderizar
+para iOS/Android, sin espacios; conserva el último layout ante error y paginación,
+y aplica cambios en recarga. Mostrar respeta también vigencia/contenido disponible.
+Restablecer prepara orden inicial/todas visibles y necesita guardar en admin.
+
+Patrocinados usan `body` en su hoja, con destino/CTA dentro; emprendedores son
+registros propios de Descubre y no venues de Explorar. Mantener analíticos
+pausados. Las validaciones e instalaciones nativas informadas en otros trabajos
+conservan su fecha y alcance; este cierre no las repite ni acredita instalaciones.
+
+PR web #120 abierto al comprobarlo durante el cierre; no acredita publicación de
+API/apps. Verificar migraciones del destino y publicar API compatible antes del
+admin que guarda nueve; después distribuir apps. La última corrección SQL de
+layout compara el array completo y sigue pendiente de repetición en staging por
+confirmación expirada. Caché independiente hasta 60 s. Evidencia y limitaciones
+de esta revisión en docs/ITERATION_LOG.md y en la guía del admin. Cierre solo
+local/documental: sin datos, migraciones, despliegues, instalaciones ni merge.
+
+## Incidente histórico de Descubre en producción (30 de noviembre de 2026)
+
+- Consulta pública: `/api/v1/descubre` responde 500; `/api/v1/cupones` responde
+  200. Logs Postgres confirman `column vvn_discover_layout.hidden_sections does
+  not exist`, incluyendo la petición de diagnóstico de las 19:34 UTC. La API
+  desplegada consulta esa columna y falla toda la respuesta conjunta de destacados,
+  patrocinados y emprendedores. No es consecuencia del tamaño de las cards.
+- Inspección de metadatos en producción: existe `vvn_entrepreneurs`, pero faltan
+  `vvn_discover_layout.hidden_sections` y `vvn_sponsored_campaigns.body`. Hay una
+  diferencia entre las migraciones que requiere el código y el esquema publicado.
+  Diagnóstico de solo lectura: no se aplicaron migraciones ni cambios de datos.
+- Para reparar, reconciliar primero el esquema actual: la migración de
+  emprendedores redefine `private.valid_discover_hidden_sections` para nueve IDs,
+  por lo que no ejecutar a ciegas la migración anterior de visibilidad que crea
+  esa función y limita a ocho. Conservar su definición de nueve al añadir la
+  columna y restricción faltantes. Verificar `/descubre` después de la corrección.
+
+## Estado público comprobado al cierre del 1 de diciembre de 2026
+
+- `GET https://api.vivevallenorte.com/api/v1/descubre` respondió 200 con `ok:true`,
+  nueve IDs de `section_order`, `hidden_sections` y las tres listas independientes
+  de destacados, patrocinados y emprendedores. En esa consulta había contenido en
+  las tres; no hardcodear ese orden ni cantidades. El error 500 del 30 de noviembre
+  no sigue vigente en la última comprobación. Esta tarea de cierre solo lo leyó,
+  no reparó ni modificó el esquema de producción.
+- No deducir de este 200 que todas las migraciones pendientes de admin, `body` o
+  analíticos estén conciliadas en el historial de producción. Verificar el esquema
+  y el historial antes de aplicar cualquier migración. La definición de visibilidad
+  de nueve IDs debe conservarse; no ejecutar a ciegas una versión antigua de ocho.
+- Última revisión instalada en iPhone y emulador Android: promociones 22/20 para
+  título/precio, negocio ampliado; emprendedores con foto/nombre/descripción;
+  Mi negocio con textos neutros; Más sin selector. La revisión manual de las
+  pantallas de propietario con vinculación real queda para el usuario.
+- Analíticos móviles siguen pausados y sin cola diferida. No hay distribución
+  App Store/Play Store, migraciones ni despliegues autorizados por este cierre.

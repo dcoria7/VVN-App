@@ -1,11 +1,20 @@
 # Vive Valle Norte — apps nativas
 
+Para retomar: [contexto vigente de las apps](docs/CURRENT_CONTEXT.md),
+[reglas de producto](docs/PRODUCT_RULES.md) y [último cierre](docs/ITERATION_LOG.md).
+
+
 Apps nativas de iOS y Android para **Vive Valle Norte**, el directorio de negocios
 por plaza comercial de Capital Norte y Valle Imperial, en el norte de Zapopan.
 
-La fuente de verdad del producto es el repo web
-(`../ClickLocalWebApp`, Next.js + Supabase). Este proyecto **no lo modifica**,
-salvo un script de exportación de fixtures que se explica más abajo.
+Las apps consumen **VVN-API**, con base de producción
+`https://api.vivevallenorte.com/api/v1`. La web y su admin viven en
+`../ClickLocalWebApp`; la API vive en `../VVN-API`. Los cambios de admin y contratos
+se coordinan entre esas raíces, conservando las vistas nativas en este proyecto.
+
+Al retomar, leer [AGENTS.md](AGENTS.md), las
+[reglas vigentes](docs/PRODUCT_RULES.md) y el
+[último cierre de iteración](docs/ITERATION_LOG.md).
 
 ```
 VVN app/
@@ -19,7 +28,7 @@ VVN app/
 ## Arquitectura
 
 **Núcleo compartido en Kotlin Multiplatform, vistas 100 % nativas.** No hay ni una
-pantalla compartida: Android es Compose puro y iOS será SwiftUI puro. Lo que se
+pantalla compartida: Android es Compose puro y iOS usa SwiftUI puro. Lo que se
 unifica es la lógica; la navegación, los gestos, los iconos y los diálogos
 divergen por sistema a propósito.
 
@@ -35,11 +44,11 @@ capa de vista.
 | | Estado |
 |---|---|
 | Núcleo compartido con todas las reglas portadas | ✅ |
-| Tests del núcleo | 123 pruebas unitarias en JVM y una integración real opt-in; 124 pasaron en staging. Framework iOS y app Swift compilados. |
+| Tests del núcleo | Última ejecución registrada: 145 aprobadas y una integración omitida; ver el cierre de iteración para su alcance. |
 | Golden tests de paridad contra el TypeScript de la web | ✅ 244 casos |
-| Android: Explorar + Ficha + 4 pestañas, corriendo en emulador | ✅ |
-| iOS: la misma rebanada vertical, corriendo en simulador | ✅ |
-| Tests de UI de iOS con fixtures | 5 casos. Pendiente correr la suite tras conectar VVN-API. |
+| Android: Descubre, Explorar, Más y fichas, corriendo en emulador | ✅ |
+| iOS: Descubre, Explorar, Más y fichas, corriendo en simulador | ✅ |
+| Tests de UI de iOS | Recorridos de Descubre, lector y selector ejecutados con VVN-API; ver el cierre. No equivale a ejecutar toda la suite. |
 
 ### Reglas portadas (`shared/.../rules/`)
 
@@ -68,7 +77,10 @@ capa de vista.
   congela hasta el próximo render. Con la API cacheando 300 s esto deja de ser un
   lujo y pasa a ser necesario.
 - **El selector de fraccionamiento es preferencia persistente**, no un control
-  que navega. El menú lateral de la web (`VvnMenu`) no se porta.
+  que navega. En Explorar y Más se muestran los dos segmentos como en web:
+  Capital Norte / Valle Imperial, activo verde y borde beige. Al cambiar se
+  conserva la búsqueda y el filtro; los datos anteriores se limpian mientras carga.
+  El menú lateral de la web (`VvnMenu`) no se porta.
 - **Mapa:** MapLibre + tiles de OpenStreetMap en Android (lo mismo que la web),
   MapKit en iOS. Sin API key, sin cuota.
 
@@ -130,14 +142,18 @@ un cambio en Kotlin no llegaría a iOS y se depuraría contra un framework viejo
 #### Tests de UI
 
 ```bash
-cd iosApp && xcodebuild test -project VVN.xcodeproj -scheme VVN \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+cd iosApp
+xcodebuild test -project VVN.xcodeproj -scheme VVN-Staging \
+  -configuration ProductionDebug \
+  -destination 'platform=iOS Simulator,name=iPhone Air' \
+  -only-testing:VVNUITests/VerticalSliceTests/testDescubrePublicacionesPlanesYPasaporte \
   -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO
 ```
 
 Verifican lo que los tests del núcleo no pueden ver: que la lista agrupa, que se
-abre una ficha, que el gate Pro pinta lo que debe y que las cuatro pestañas
-llegan a algún lado. Las capturas quedan adjuntas al `.xcresult`:
+abre una ficha, que el gate Pro pinta lo que debe y que los tres tabs
+llegan a su destino. El ejemplo ejecuta solo el recorrido de Descubre contra el
+entorno de ProductionDebug; elegir explícitamente el entorno antes de probar. Las capturas quedan adjuntas al `.xcresult`:
 
 ```bash
 xcrun xcresulttool export attachments --path build-ios/slice.xcresult --output-path /tmp/shots
@@ -228,10 +244,37 @@ guardado. Los errores conservan código, estado y Retry-After; no se reintentan
 escrituras. Push devuelve `unavailable` localmente y no transmite tokens mientras
 el servidor mantenga bloqueada la ruta.
 
-Explorar, ficha, Cupones y Hoy ya consumen HTTP por defecto. Cupones agrupa ofertas
+Explorar, ficha, Cupones y Descubre ya consumen HTTP por defecto. Cupones agrupa ofertas
 vigentes por negocio según el fraccionamiento de Explorar y permite abrir la ficha,
-copiar el código y compartir. Hoy muestra los avisos de toda la zona y las
-novedades de los negocios publicadas en las últimas 24 horas. Más permite cambiar
+copiar el código y compartir. Descubre muestra los avisos de toda la zona y las
+novedades de los negocios publicadas en las últimas 24 horas. Descubre es la primera pestaña y pantalla inicial, con icono de Home. Su
+encabezado plano muestra la marca, sin fecha, texto de comunidades ni título
+de bienvenida. No tiene buscador. La barra inferior contiene Descubre, Explorar
+y Más; Cupones se abre desde «Ver todas» dentro de Descubre. Incluye una selección de hasta tres
+ofertas vigentes de negocios distintos, usando la primera página de `/cupones`
+de toda la zona. Cada oferta abre la ficha de su negocio. Las vistas se registran
+al presentar las tarjetas y se deduplican por instancia de Descubre. Ofertas y feed
+cargan y se reintentan por separado; el refresco conserva el contenido previo
+si una consulta falla. Los bloques vacíos muestran un mensaje explícito; las historias no llevan título.
+Los swimlanes de destacados y patrocinados consultan `/descubre` al entrar y al
+refrescar. Destacados aparece después de historias y abre la ficha nativa;
+patrocinados aparece después de ofertas, identifica cada campaña y abre una hoja
+nativa con imagen, título y texto del admin. Su botón abre la ficha o destino HTTPS. Ambos se omiten completos si están vacíos. Los errores de red ofrecen reintento. El núcleo retira
+las promociones vencidas y las novedades de más de 24 horas al cambiar el minuto.
+Las fotos se muestran completas en el visor de historias, sin recortar carteles.
+El scroll de Descubre no repite las actualizaciones en una sección de novedades.
+Las historias reutilizan las actualizaciones del día con foto de `/feed`: una
+foto vigente por negocio, identificada por negocio y fecha de actualización.
+El círculo abre un visor de foto completa con avance de 8 segundos tras cargar
+la imagen, pausa/reanudación, anterior/siguiente, cierre y acceso a la ficha.
+El avance se pausa mientras carga o la aplicación no está activa. La historia
+caduca a las 24 horas de la publicación, incluso si el visor sigue abierto.
+Actualizar la foto del día reemplaza la historia anterior; las actualizaciones
+de solo texto se conservan en la ficha del negocio y no generan un círculo de historia. No requiere un endpoint nuevo ni registra
+la visualización como una apertura de ficha. Se conserva el placeholder cuando
+no hay fotos vigentes. Un editor independiente de historias y varias fotos por
+negocio quedan para una evolución posterior. Eventos, vacantes, propiedades y pasaporte siguen
+como futuras fases. Más permite cambiar
 el fraccionamiento y consultar las páginas de ayuda, contacto y privacidad.
 `api` en el contenedor es el
 punto para conectar esas operaciones. El cliente comparte una identidad por
@@ -318,18 +361,30 @@ evita que las apps se queden viejas en silencio.**
 
 Si `fixtures/rules.json` no existe, los golden tests se saltan en vez de fallar.
 
+La ficha nativa conserva la portada y une el cuerpo mediante esquinas curvas.
+La información usa una superficie continua con separadores, estado de solo
+lectura verde/gris y “Actualizado hace” según la edición, estado o novedad más
+reciente. Calificación muestra las cinco estrellas y consulta el voto propio al
+presentarse; solo tocar una estrella escribe un voto.
+
 ## Lo que falta
 
 | | |
 |---|---|
-| **API móvil** | Cliente compartido verificado contra staging local. URLs públicas y comprobación visual en ambos sistemas pendientes. |
+| **Swimlanes de Descubre** | Conectados en iOS y Android con paginación y vigencia local. API/admin publicados; campañas dependen de la configuración del admin. |
 | **Push** | Bloqueado en cliente y servidor hasta adaptar device_tokens por marca |
 | **Caché offline** | SQLDelight detrás de `VvnRepository` |
-| **Deep links** | Servicio resolve implementado; registrar enlaces y navegación de cada plataforma pendientes |
-| **Escrituras** | Servicios implementados; conectar eventos y controles de UI pendientes |
-| **Blog, onboarding** | Fuera de alcance |
+| **Deep links** | Recepción HTTPS y navegación implementadas en ambas apps; asociación del dominio y prueba en dispositivo pendientes |
+| **Métricas nuevas** | Impresiones visibles y aperturas/clics de ambos swimlanes instrumentados; envío pausado junto con los demás analíticos. |
+| **Agenda y Pasaporte** | Definir planes con fechas y reglas del pasaporte; actualmente muestran placeholders. |
+| **Onboarding** | Fuera del alcance de esta iteración. |
 
-Las apps registran `app_open` y `tab_select` en `/track`. Las aperturas de
+**Envío pausado temporalmente por el usuario mientras se prueban las apps**
+(27 de noviembre de 2026), en staging y producción. No se acumulan eventos.
+El interruptor compartido vive en `makeRepository` (`SwiftInterop.kt`); reactivar
+solo cuando el usuario lo solicite.
+
+Al reactivarlo, las apps registran `app_open` y `tab_select` en `/track`. Las aperturas de
 ficha, toques de WhatsApp o sitio, vistas de promociones y copias de cupón
 usan `/stats/*`, que también actualiza los contadores. Las vistas se
 deduplican por instancia de pantalla y las de promociones se envían en lotes
@@ -346,6 +401,36 @@ la ruta pública de la ficha y agregan `utm_medium=share`. `utm_source` vale
 `vvn_ios` o `vvn_android`, con sufijo `_staging` para pruebas.
 `utm_content` distingue `venue` de `promotion`. Queda pendiente capturar las
 entradas por campañas en el panel propio y segmentar ahí por fuente.
+
+### Fase 02: enlaces entrantes en las apps
+
+Las apps reciben `https://vivevallenorte.com/venue/{slug-o-uuid}`, validan dominio,
+protocolo y ruta en KMP y consultan `/venues/resolve?path={segmento}` antes de abrir
+la ficha. Android maneja arranque y `onNewIntent`; iOS usa `onOpenURL` y presenta
+la ficha en una hoja con cierre. Los errores dejan disponible la navegación normal.
+
+Se guardan localmente el primer y último enlace resuelto en las preferencias de
+cada ambiente: ruta y `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`,
+`utm_term` (hasta 120 caracteres cada uno). No se guarda la URL completa ni otros
+parámetros. Una fuente ausente permanece nula/desconocida. Esto es contexto local
+de enlaces, **no atribución de ventas**, ni implementa aún ventanas de atribución.
+No se envía todavía a `analytics_events`: falta acordar el evento y el contrato
+de contexto con VVN-API; no reutilizar `app_open` o `venue_view` para evitar
+distorsionar sus conteos. Abrir la ficha conserva su evento normal de vista.
+
+Para activar la apertura automática desde otras apps faltan los archivos del
+dominio `/.well-known/apple-app-site-association` (Team ID y bundle ID) y
+`/.well-known/assetlinks.json` (application ID y SHA-256 del certificado real).
+El cliente declara Associated Domains en iOS y App Links con `autoVerify` en
+Android. No se han publicado asociaciones ni configurado firmas. Mientras tanto,
+los enlaces HTTPS conservan su destino web. La selección entre staging y producción
+instalados a la vez depende de las asociaciones y preferencias del sistema.
+
+Prueba manual cuando las asociaciones estén listas: abrir desde Notas/Mensajes
+un enlace a un negocio existente con `?utm_source=prueba&utm_campaign=apertura`,
+con la app cerrada y abierta; comprobar ficha, cierre/regreso y preferencias.
+Repetir con un negocio inexistente y sin conexión para comprobar el mensaje de
+error. Los fixtures no implementan resolución de slugs; usar la API de staging.
 
 **Pospuesto para una etapa posterior:** medir dispositivos únicos. VVN-API
 guardará un hash del `X-Visitor-Id` en los eventos relevantes. El panel
@@ -413,3 +498,31 @@ Hallazgos de portar las reglas. Ninguno bloquea las apps; todos convienen.
 5. **`vvn_announcements`**: la columna se llama `body` y el tipo la expone como
    `text`. La API tiene que respetar el nombre del tipo; el script de captura ya
    lo hace, y un test lo verifica.
+
+### Descubre: publicaciones, planes y Pasaporte VVN
+
+- “Qué pasa en la zona” muestra hasta seis publicaciones editoriales en tarjetas compactas con scroll horizontal de VVN-API (`GET /blog`).
+- “Planes para el fin de semana” permanece como sección independiente con estado vacío. La API aún no ofrece una agenda con fechas estructuradas; las guías se muestran en el blog, sin convertirlas en planes.
+- La lectura es nativa y carga `GET /blog/{slug}`. Las referencias `@venue` se presentan con los nombres resueltos que entrega ese endpoint.
+- Publicaciones, historias y ofertas tienen cargas y errores independientes. Cada sección conserva el contenido previo si falla una actualización.
+- “Tu pasaporte VVN” es un placeholder informativo; no contabiliza visitas ni ofrece recompensas.
+
+## Zona emprendedores
+
+Sección exclusiva de Descubre, con registros independientes del directorio.
+Tarjetas 4:3 del mismo tamaño que los venues, hoja nativa con imagen/texto y
+contactos opcionales. Gestión en `/admin/emprendedores` y orden/ocultación en
+`/admin/descubre`. API publica `entrepreneurs` y su cursor independiente.
+Implementado localmente; migración verificada solo en staging. Producción y
+publicación de esta ampliación pendientes. Reglas en
+[docs/PRODUCT_RULES.md](docs/PRODUCT_RULES.md).
+
+## Mi negocio: propietarios Pro
+
+Más → Mi negocio permite vincular una instalación con una ficha Pro mediante el
+QR emitido desde ese negocio en el admin. El dueño puede editar la ficha por
+apartados, administrar fotos, catálogo, menú/servicios, promociones y novedad.
+Un negocio por instalación; revocación y nuevo QR al cambiar de teléfono o
+renovar después de un vencimiento. API privada y Storage verificados en staging;
+producción sin despliegue. Reglas y pendientes en [docs/PRODUCT_RULES.md](docs/PRODUCT_RULES.md)
+y contrato en [VVN-API](../VVN-API/specs/OWNER-ACCESS.md).

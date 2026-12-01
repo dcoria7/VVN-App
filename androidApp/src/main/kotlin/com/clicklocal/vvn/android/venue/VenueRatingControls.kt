@@ -25,20 +25,11 @@ import com.clicklocal.vvn.presentation.VenueVotingState
 @Composable
 internal fun VenueRatingControls(state: VenueVotingState, onOpen: () -> Unit, onSubmit: (Int) -> Unit) {
     if (!state.isAvailable) return
-    if (!state.isOpen) {
-        TextButton(onClick = onOpen, modifier = Modifier.heightIn(min = MinTouchTarget)) {
-            Text("Calificar negocio")
-        }
-        return
-    }
+    androidx.compose.runtime.LaunchedEffect(state.isAvailable) { onOpen() }
 
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (state.hasLoaded) {
+        run {
             val mine = state.myStars
-            Text(
-                if (mine > 0) "Tu calificación: $mine de 5" else "Califica este negocio",
-                style = MaterialTheme.typography.titleSmall,
-            )
             Row {
                 for (stars in 1..5) {
                     val filled = stars <= mine
@@ -50,7 +41,8 @@ internal fun VenueRatingControls(state: VenueVotingState, onOpen: () -> Unit, on
                         Icon(
                             if (filled) Icons.Filled.Star else Icons.Outlined.StarBorder,
                             contentDescription = if (stars == 1) "1 estrella" else "$stars estrellas",
-                            tint = if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp),
                         )
                     }
                 }
@@ -62,6 +54,10 @@ internal fun VenueRatingControls(state: VenueVotingState, onOpen: () -> Unit, on
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+        if (!state.isLoading && !state.isSaving) Text(
+            if (state.myStars > 0) "Tu calificación: ${state.myStars} de 5. Toca otra estrella para cambiarla." else "Toca una estrella para calificar.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         state.error?.let { error ->
             Text(error.message, style = MaterialTheme.typography.bodySmall)
             if (!state.hasLoaded && error.isRetryable) {

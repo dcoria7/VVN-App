@@ -94,7 +94,9 @@ fun VenueMap(
     label: String,
     modifier: Modifier = Modifier,
     zoom: Double = 16.5,
+    onLocationSelected: ((Double, Double) -> Unit)? = null,
 ) {
+    val selectedCallback = androidx.compose.runtime.rememberUpdatedState(onLocationSelected)
     val context = androidx.compose.ui.platform.LocalContext.current
     // MapLibre exige inicializarse una vez antes de inflar un MapView.
     remember { MapLibre.getInstance(context) }
@@ -127,7 +129,13 @@ fun VenueMap(
                     }
                     // Un mapa chico embebido en una lista que hace scroll no debe
                     // robarse el gesto vertical. Ampliar vive en la hoja modal.
-                    map.uiSettings.isScrollGesturesEnabled = false
+                    map.addOnMapClickListener { point ->
+                        if(selectedCallback.value != null) {
+                            map.clear(); map.addMarker(MarkerOptions().position(point).title(label))
+                            selectedCallback.value?.invoke(point.latitude,point.longitude); true
+                        } else false
+                    }
+                    map.uiSettings.isScrollGesturesEnabled = onLocationSelected != null
                     map.uiSettings.isRotateGesturesEnabled = false
                     map.uiSettings.isTiltGesturesEnabled = false
                     map.uiSettings.isAttributionEnabled = true

@@ -49,9 +49,6 @@ fun CouponsScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Text("Cupones de la zona", style = MaterialTheme.typography.headlineMedium)
-            }
             items(state.venues, key = { it.id }) { venue ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { onVenueClick(venue.id) }) {

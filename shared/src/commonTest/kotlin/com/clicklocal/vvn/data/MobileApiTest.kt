@@ -157,6 +157,80 @@ class MobileApiTest {
         }
     }
 
+    @Test fun `descubre decodifica las dos secciones y envia cursores independientes`() = runBlocking {
+        client { request ->
+            assertEquals(HttpMethod.Get, request.method)
+            assertEquals("/api/v1/descubre", request.url.encodedPath)
+            assertEquals("f+/=", request.url.parameters["featured_cursor"])
+            assertEquals("s &", request.url.parameters["sponsored_cursor"])
+            assertEquals("6", request.url.parameters["limit"])
+            Reply(200, """{"featured_venues":{"visible":true,"items":[{"placement_id":"p","starts_at":"2026-11-27T00:00:00Z","ends_at":null,"venue":{"id":"v","name":"Café"}}],"next_cursor":"f2","total":2},"sponsored":{"visible":true,"items":[{"id":"c","title":"Casa","image_url":"https://example.test/casa.webp","cta_label":"Ver casa","kind":"property_sale","label":"Patrocinado","starts_at":"2026-11-27T00:00:00Z","target":{"type":"url","url":"https://example.test/casa"}}],"total":1},"plazas":[{"id":"plaza","name":"Plaza real"}]}""")
+        }.use {
+            val payload = source(it).discover("f+/=", "s &")
+            assertEquals("p", payload.featuredVenues.items.single().placementId)
+            assertEquals("f2", payload.featuredVenues.nextCursor)
+            assertEquals("Ver casa", payload.sponsored.items.single().ctaLabel)
+            assertEquals("Plaza real", payload.plazas.single().name)
+        }
+    }
+
+    @Test fun `emprendedores usa cursor propio y decodifica texto y contactos independientes`() = runBlocking {
+        client { request ->
+            assertEquals("e+/=", request.url.parameters["entrepreneurs_cursor"])
+            assertNull(request.url.parameters["featured_cursor"])
+            assertNull(request.url.parameters["sponsored_cursor"])
+            Reply(200, """{"entrepreneurs":{"visible":true,"items":[{"id":"e","name":"Local","image_url":"https://example.test/a.webp","starts_at":"2020-01-01T00:00:00Z","description":"Primer párrafo.\n\nSegundo párrafo.","whatsapp":"523312345678","contact_url":"https://example.test/contacto"}],"next_cursor":"e2","total":2}}""")
+        }.use { http ->
+            val payload = source(http).discover(entrepreneursCursor = "e+/=")
+            assertEquals("e2", payload.entrepreneurs.nextCursor)
+            assertEquals("Primer párrafo.\n\nSegundo párrafo.", payload.entrepreneurs.items.single().body)
+            assertEquals("https://wa.me/523312345678", payload.entrepreneurs.items.single().whatsAppUrl())
+            assertTrue(payload.featuredVenues.items.isEmpty())
+        }
+    }
+
+    @Test fun `atribucion de destacados incluye venue y patrocinado solo campana`() = runBlocking {
+        val bodies = mutableListOf<JsonObject>()
+        client { request ->
+            bodies += Json.parseToJsonElement((request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()).jsonObject
+            Reply(200, "{}")
+        }.use { http ->
+            val api = HttpVvnDataSource(http, "https://example.test/api/v1", { "visitor" }, platform = "ios")
+            api.trackDiscover("featured_open", "placement", "venue")
+            api.trackDiscover("sponsored_click", "campaign")
+            api.trackDiscover("sponsored_detail_open", "campaign")
+        }
+        assertEquals("venue", bodies[0]["entityType"]!!.jsonPrimitive.content)
+        assertEquals("venue", bodies[0]["entityId"]!!.jsonPrimitive.content)
+        assertEquals("placement", bodies[0]["meta"]!!.jsonObject["placement_id"]!!.jsonPrimitive.content)
+        assertNull(bodies[1]["entityType"])
+        assertNull(bodies[1]["entityId"])
+        assertEquals("campaign", bodies[1]["meta"]!!.jsonObject["campaign_id"]!!.jsonPrimitive.content)
+        assertEquals("sponsored_detail_open", bodies[2]["event"]!!.jsonPrimitive.content)
+        assertEquals("campaign", bodies[2]["meta"]!!.jsonObject["campaign_id"]!!.jsonPrimitive.content)
+        assertEquals("ios", bodies[2]["platform"]!!.jsonPrimitive.content)
+        assertNull(bodies[2]["entityType"])
+        assertNull(bodies[2]["entityId"])
+    }
+
+    @Test fun `entrega conserva atribucion de venue proveedor y plataforma nativa`() = runBlocking {
+        var body: JsonObject? = null
+        client { request ->
+            body = Json.parseToJsonElement((request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()).jsonObject
+            Reply(200, "{}")
+        }.use { http -> HttpVvnDataSource(http, "https://example.test/api/v1", { "visitor" }, platform = "ios").trackDelivery("venue", "uber_eats") }
+        assertEquals("delivery_tap", body!!["event"]!!.jsonPrimitive.content)
+        assertEquals("venue", body!!["entityType"]!!.jsonPrimitive.content)
+        assertEquals("venue", body!!["entityId"]!!.jsonPrimitive.content)
+        assertEquals("uber_eats", body!!["meta"]!!.jsonObject["delivery_platform"]!!.jsonPrimitive.content)
+        assertEquals("ios", body!!["platform"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun `decodifica URLs de entrega dentro del contacto publico`() {
+        val contact = VvnJson.instance.decodeFromString<com.clicklocal.vvn.model.VenueContact>("""{"rappi_url":"https://rappi.com/a","didi_url":"https://didiglobal.com/a","uber_eats_url":"https://ubereats.com/a"}""")
+        assertEquals(3, com.clicklocal.vvn.rules.DeliveryLinks.from(contact).size)
+    }
+
     data class Reply(val status: Int, val data: String, val environment: String? = "staging", val retryAfter: String? = null)
     @OptIn(InternalAPI::class)
     private fun client(respond: (HttpRequestData) -> Reply): HttpClient = HttpClient(object : HttpClientEngineFactory<HttpClientEngineConfig> {

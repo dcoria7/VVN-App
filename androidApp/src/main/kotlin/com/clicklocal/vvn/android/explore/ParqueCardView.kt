@@ -46,7 +46,7 @@ fun ParqueCardView(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
-                    loading = { VenueCardSkeleton() },
+                    loading = { VenueCardSkeleton(aspectRatio = 3f / 4f) },
                     error = {
                         Box(Modifier.fillMaxSize(), Alignment.Center) {
                             Icon(
