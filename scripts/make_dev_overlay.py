@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 """
-Genera fixtures/dev-overlay.json: datos SINTÉTICOS para desarrollo.
+Generate synthetic development data in fixtures/dev-overlay.json.
 
-Por qué existe: en la base real todavía no hay ningún negocio premium, ni menús,
-ni fotos, ni promociones vigentes, ni calificaciones con los 3 votos que exige el
-umbral. Con solo datos reales, la mitad de la ficha (galería, menú, ofertas,
-WhatsApp, actualización del día, calificación) nunca se pinta, así que no se
-puede verificar ni en el emulador ni en el simulador.
+The captured catalog has no Pro venues, menus, photos, active offers or ratings
+with at least three votes. The overlay makes it possible to verify the gallery,
+menu, offers, WhatsApp action, daily update and rating on both platforms.
 
-El overlay marca como Pro a unos cuantos negocios reales y les cuelga contenido
-inventado. El FakeVvnDataSource solo lo aplica cuando se le pide explícitamente,
-y la UI muestra una banda de aviso. Se borra cuando la API esté conectada o
-cuando existan negocios Pro de verdad.
+The overlay marks a few real venues as Pro and supplies synthetic content.
+FakeVvnDataSource applies it only when explicitly enabled, and the UI shows a
+warning banner. Remove it once the API is connected or real Pro fixtures exist.
 
     python3 scripts/make_dev_overlay.py
 """
@@ -36,7 +33,7 @@ def main() -> int:
         venues += json.loads((FIXTURES / f"fracc-{slug}.json").read_text())["venues"]
 
     def pick(kind: str, want: int, *, in_plaza: bool) -> list[dict]:
-        """Elige negocios reales, de forma determinista (orden por id)."""
+        """Select real venues deterministically by sorting by ID."""
         pool = sorted(
             (v for v in venues
              if v["type"] == kind
@@ -93,8 +90,8 @@ def main() -> int:
              "order": 3, "created_at": iso(now)},
         ]
 
-    # Promociones que cubren los tres bordes de la vigencia a propósito:
-    # una que termina en horas, una que termina mañana, una de fecha lejana.
+    # Cover three validity boundaries: an offer expiring in hours, one ending tomorrow and
+    # one with a distant expiry date.
     promotions: dict[str, list[dict]] = {}
     windows = [
         ("Termina en horas", now + timedelta(hours=5)),
@@ -123,8 +120,8 @@ def main() -> int:
              "created_at": iso(now - timedelta(days=1)), "updated_at": iso(now)},
         ]
 
-    # Actualización del día: una vigente y una ya caducada, para ver que la
-    # caducada NO se pinta aunque venga con datos.
+    # Include a current and an expired daily update to verify expired content is hidden even
+    # when supplied.
     daily_updates = {}
     if len(promoted) >= 2:
         daily_updates[promoted[0]["id"]] = {
@@ -139,14 +136,13 @@ def main() -> int:
             "updated_at": iso(now - timedelta(hours=31)),
         }
 
-    # Contactos. En la base real **ningún** negocio tiene teléfono, sitio ni
-    # Instagram capturado, así que la barra de acción inferior y el enlace de
-    # Instagram no se pintan nunca y no hay forma de verificarlos. Los números
-    # son del patrón ficticio 555, imposible de confundir con uno real.
+    # The captured real data has no phone numbers, websites or Instagram links, so the
+    # bottom action bar and Instagram link need synthetic contact fixtures. Use fictional
+    # 555 numbers.
     contacts = {}
     for index, venue in enumerate(promoted):
         if index == len(promoted) - 1:
-            # Uno con CTA de sitio web, para ejercitar la otra rama de la barra.
+            # Include a website CTA to exercise the other action-bar branch.
             contacts[venue["id"]] = {
                 "cta": "website",
                 "website_url": "https://vivevallenorte.com",
@@ -161,8 +157,8 @@ def main() -> int:
                 "website_url": None,
             }
 
-    # Calificaciones: una arriba del umbral, una justo abajo (2 votos) para ver
-    # que el promedio se oculta y el conteo no.
+    # Include ratings above the threshold and with two votes. The latter should show the
+    # count and hide the average.
     ratings = {}
     if len(promoted) >= 3:
         ratings[promoted[0]["id"]] = {"rating_sum": 42, "rating_count": 9}

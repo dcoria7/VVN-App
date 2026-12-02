@@ -29,7 +29,8 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
 - Tabs: Descubre, Explorar, Más. Cupones se abre desde “Ver todas” en ofertas.
 - Explorar conserva buscador y selector Capital Norte / Valle Imperial,
   persistencia de selección y separación entre respuestas de cada zona.
-  Más ya no incluye selector: Mi negocio y ayuda/contacto/privacidad.
+  Más ya no incluye selector: Mi negocio, ayuda y versión de la app al pie.
+  En Ayuda, Aviso de privacidad va inmediatamente debajo de Preguntas frecuentes.
 - Logo oficial compartido por los encabezados y fichas, usando los recursos de
   imagen existentes. No reconstruirlo con tipografías ni tintarlo por completo.
 - Contenido con textos neutros, jerarquía consistente y adaptación claro/oscuro.
@@ -64,9 +65,21 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
 - Historias y avisos proceden del feed; al volver a Descubre refrescar historias
   para incorporar novedades de Mi negocio, conservando las anteriores si falla.
   No recargar ofertas/blog como efecto de ese ajuste específico de historias.
+- El visor de historias usa toque lateral para navegar, pellizco o doble toque
+  para ampliar y arrastre hacia abajo para cerrar. El aro gris identifica una
+  historia vista y se conserva localmente por publicación.
 - Avisos y blogs abren lectura completa nativa. Cerrar preserva el carrusel.
-  Planes y Pasaporte conservan sus estados provisionales: no inventar una agenda,
-  recompensas ni progreso que no hayan sido definidos.
+  Planes conserva su estado provisional a la espera de una agenda estructurada.
+
+## Próxima iteración: Pasaporte VVN
+
+- Plan aprobado, pendiente de diseño e implementación. Descubre muestra el
+  pasaporte general. Los retos personalizados de negocios Pro tendrán su propia
+  lista y acceso desde la ficha. El placeholder actual sigue vigente en las apps.
+- Empezar por el diseño en iOS y Android y la validación de compra y canje desde
+  el dispositivo autorizado en Mi negocio. Ver [reglas del Pasaporte](PRODUCT_RULES.md#pasaporte-vvn-plan-aprobado).
+- Empezar check-in después de terminar Pasaporte. La primera etapa usará
+  ubicación y la segunda usará QR en vivo desde la app.
 
 ## Cards y detalles
 

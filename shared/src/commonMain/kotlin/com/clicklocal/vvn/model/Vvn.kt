@@ -2,13 +2,13 @@ package com.clicklocal.vvn.model
 
 import kotlinx.serialization.Serializable
 
-/** Fraccionamiento (coto). Espejo de `Fraccionamiento` en el repo web. */
+/** Residential neighborhood model matching `Fraccionamiento` in the web repository. */
 @Serializable
 data class Fraccionamiento(
     val id: String,
     val name: String,
     val slug: String,
-    /** Encuadre del mapa al elegir el fraccionamiento. */
+    /** Map viewport for the selected neighborhood. */
     val centerLat: Double? = null,
     val centerLng: Double? = null,
     val defaultZoom: Double? = null,
@@ -22,12 +22,12 @@ data class Plaza(
     val name: String,
     val slug: String,
     val zona: String? = null,
-    /** Pin de la plaza; por default las coordenadas de sus locales. */
+    /** Shopping center pin. Defaults to the coordinates of its venues. */
     val lat: Double? = null,
     val lng: Double? = null,
     val coverUrl: String? = null,
     val description: String? = null,
-    /** Amenidades (estacionamiento, rampa, dos pisos…). */
+    /** Amenities such as parking, a ramp or multiple floors. */
     val amenities: List<String> = emptyList(),
     val createdAt: String? = null,
 )
@@ -48,16 +48,15 @@ data class Parque(
 )
 
 /**
- * Aviso "de la casa" de Vive Valle Norte: tarjeta estática del feed, no tappable.
- * Ojo: en la DB la columna se llama `body`, pero el tipo de la web la expone como
- * `text` y la API respeta el nombre del tipo.
+ * Vive Valle Norte announcement, shown as a static feed card. The database field is `body`,
+ * while the web type and API expose `text`.
  */
 @Serializable
 data class VvnAnnouncement(
     val id: String,
-    /** Firma del aviso (p. ej. la marca). */
+    /** Announcement signature, such as the brand name. */
     val title: String,
-    /** Mensaje del aviso. */
+    /** Announcement text. */
     val text: String,
     val isActive: Boolean = true,
     val createdAt: String? = null,

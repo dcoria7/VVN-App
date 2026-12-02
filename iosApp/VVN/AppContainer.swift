@@ -25,7 +25,7 @@ final class AppContainer {
             api = nil
             repository = VvnKit.makeRepository(dataSource: VvnKit.makeFixtureDataSource(reader: BundleFixtureReader(), devOverlay: true))
         } else {
-            // Kotlin consulta el ID desde sus corrutinas, también fuera del actor principal.
+            // Kotlin coroutines can request the ID off the main actor.
             let source = VvnKit.makeHttpVvnDataSource(
                 baseUrl: baseUrl, environment: environment,
                 visitorId: { @Sendable in DeviceVisitorIdentity.resolve(environment: environment) }

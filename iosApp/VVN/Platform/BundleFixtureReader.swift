@@ -1,11 +1,10 @@
 import Foundation
 import VvnKit
 
-/// Lee los fixtures de `Fixtures/` dentro del bundle.
+/// Reads fixtures from the bundle's `Fixtures/` directory.
 ///
-/// Pesan ~520 KB, así que viajan como recursos de la app y no como constantes
-/// de Kotlin. Desaparece junto con `FakeVvnDataSource` cuando la API esté
-/// conectada.
+/// At approximately 520 KB, fixtures are bundled as app resources. Remove this reader with
+/// `FakeVvnDataSource` when API integration is complete.
 final class BundleFixtureReader: NSObject, FixtureReader {
     private let bundle: Bundle
 

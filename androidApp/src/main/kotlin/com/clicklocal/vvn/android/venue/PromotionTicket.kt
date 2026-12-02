@@ -46,12 +46,9 @@ import com.clicklocal.vvn.android.theme.vvn
 import com.clicklocal.vvn.presentation.PromotionCard
 
 /**
- * Tarjeta de oferta o cupón, estilo boleto: talón de valor, perforación punteada
- * y detalle. Es la superficie que paga el negocio Pro, así que se le da el mismo
- * peso visual que en la web.
- *
- * El código se copia al portapapeles con un botón de 48 dp y confirmación
- * visible — no un toast que se pierde.
+ * Ticket-style offer or coupon card with a value stub, perforation and details. Give Pro
+ * promotions the same prominence as on the website. The copy action has a 48 dp target and
+ * visible confirmation.
  */
 @Composable
 fun PromotionTicket(
@@ -74,13 +71,11 @@ fun PromotionTicket(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        // `height(IntrinsicSize.Min)` es lo que permite que el talón y la
-        // perforación usen `fillMaxHeight`: sin esto el Row les ofrece altura
-        // infinita y el talón de color quedaba del alto de su texto, dejando el
-        // resto del borde izquierdo en blanco. iOS ya lo hacía con
-        // `.frame(maxHeight: .infinity)`.
+        // `height(IntrinsicSize.Min)` lets the stub and perforation use `fillMaxHeight`.
+        // Otherwise the row offers unbounded height and the color ends at the text. iOS
+        // uses `.frame(maxHeight: .infinity)`.
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            // ── Talón de valor ───────────────────────────────────────────────
+            // ── Value stub ───────────────────────────────────────────────────
             Column(
                 modifier = Modifier
                     .width(96.dp)
@@ -111,8 +106,7 @@ fun PromotionTicket(
                 )
             }
 
-            // Perforación. Era `width(1.dp).height(1.dp)`: un punto de 1 dp²
-            // que no se veía, en vez de la línea vertical que separa el talón.
+            // The perforation needs a vertical line. A 1 dp square was nearly invisible.
             Box(
                 Modifier
                     .width(1.dp)
@@ -120,7 +114,7 @@ fun PromotionTicket(
                     .background(MaterialTheme.colorScheme.outlineVariant),
             )
 
-            // ── Detalle ──────────────────────────────────────────────────────
+            // ── Details ──────────────────────────────────────────────────────
             Column(
                 modifier = Modifier.weight(1f).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),

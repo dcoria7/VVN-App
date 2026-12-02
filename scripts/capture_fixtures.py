@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
 """
-Captura fixtures reales de Supabase y los escribe con la FORMA EXACTA que va a
-devolver /api/v1/*, no con las filas planas de Postgres.
+Capture real Supabase fixtures in the same response shape as /api/v1/*.
 
-Se corre a mano, rara vez:
+Run manually when a fresh capture is needed:
 
     python3 scripts/capture_fixtures.py --env ../ClickLocalWebApp/.env.local
 
-Usa la clave publishable (anon) y solo lee. La RLS ya permite lectura pública de
-venues, plazas, parques y fraccionamientos, que es lo mismo que sirve el sitio.
+Use the publishable (anon) key for read-only access. RLS already allows public
+reads of the venues, plazas, parks and neighborhoods served by the website.
 
-El mapeo replica `rowToVenue` de src/services/venues.ts. Cuando la API exista,
-este script se borra: su única razón de ser es no bloquear la UI mientras no hay
-endpoints.
+The mapping follows `rowToVenue` in src/services/venues.ts. Remove this script
+when the API endpoints can supply the data for UI development.
 """
 from __future__ import annotations
 
@@ -67,7 +65,7 @@ def parse_iso(value) -> datetime | None:
 
 
 def parse_opening_hours(raw) -> list[dict] | None:
-    """Puerto de parseOpeningHours: rellena a 7 días, descarta formas inválidas."""
+    """Port of parseOpeningHours that pads to seven days and drops invalid entries."""
     if not isinstance(raw, list) or not raw:
         return None
     days = []
@@ -91,13 +89,13 @@ def is_promotion_live(promo: dict, now: datetime) -> bool:
     ends = parse_iso(promo.get("ends_at"))
     if starts and starts > now:
         return False
-    if ends and ends <= now:          # fin EXCLUSIVO
+    if ends and ends <= now:          # Exclusive end time
         return False
     return True
 
 
 def is_ficha_locked(row: dict) -> bool:
-    """Regla canónica confirmada: capa solo a los locales de plaza."""
+    """Apply the canonical listing restrictions to shopping center venues only."""
     return row.get("plaza_id") is not None and not row.get("is_premium")
 
 
@@ -169,7 +167,7 @@ def row_to_venue(row: dict, now: datetime, venue_ids_with_promo: set[str]) -> di
         "is_deprioritized": bool(row.get("is_deprioritized")),
         "created_at": row.get("created_at"),
         "updated_at": row.get("updated_at"),
-        # Lo que resuelve el servidor:
+        # Values resolved by the server:
         "is_pro": not is_ficha_locked(row),
         "has_promo": row["id"] in venue_ids_with_promo,
     }
@@ -209,9 +207,8 @@ def main() -> int:
     plazas = db.select("plazas", order="name")
     parques = db.select("parques", order="name")
     announcement_rows = db.select("vvn_announcements", is_active="eq.true")
-    # ⚠️ En la DB la columna se llama `body`, pero el tipo de TypeScript la
-    # expone como `text` y la API respeta el nombre del tipo. Volcar la fila
-    # cruda aquí haría que el modelo del núcleo no deserialice.
+    # The database column is `body`, but the TypeScript type and API expose `text`. A raw
+    # row here would fail shared model decoding.
     announcements = [
         {
             "id": r["id"],
@@ -224,7 +221,7 @@ def main() -> int:
         for r in announcement_rows
     ]
     promotions = db.select("promotions", is_active="eq.true")
-    # La pared, al revés: aquí SOLO queremos los de fraccionamiento.
+    # For the wall, keep only neighborhood posts.
     venue_rows = db.select("venues", is_active="eq.true", fraccionamiento_id="not.is.null")
 
     live_promos = [p for p in promotions if is_promotion_live(p, now)]

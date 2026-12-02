@@ -1,5 +1,5 @@
-# kotlinx.serialization: los serializadores generados se resuelven por reflexión
-# sobre el campo Companion, así que R8 no debe borrarlos ni renombrarlos.
+# kotlinx.serialization resolves generated serializers via reflection on the Companion
+# field. R8 must preserve their names and members.
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.**
 
@@ -11,6 +11,6 @@
 }
 -keep,includedescriptorclasses class com.clicklocal.vvn.**$$serializer { *; }
 
-# MapLibre usa JNI y carga clases por nombre desde el código nativo.
+# MapLibre uses JNI and loads classes by name from native code.
 -keep class org.maplibre.android.** { *; }
 -dontwarn org.maplibre.android.**

@@ -2,11 +2,10 @@ import Foundation
 import Observation
 import VvnKit
 
-/// Puente entre el `VenueDetailViewModel` del núcleo y SwiftUI.
+/// Bridges the shared `VenueDetailViewModel` to SwiftUI.
 ///
-/// Igual que en Explorar, no decide nada: el gate Pro, el estado abierto/cerrado
-/// y la vigencia de las promociones ya vienen resueltos, y se recalculan cada
-/// minuto mientras la pantalla está viva.
+/// The shared layer provides Pro gating, opening status and promotion validity, and
+/// recalculates them every minute while the screen is active.
 @MainActor
 @Observable
 final class VenueDetailModel {

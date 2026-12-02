@@ -37,12 +37,12 @@ data class MobileConfig(
     }
 }
 @Serializable data class BlogPayload(val posts: List<BlogPost>, val nextCursor: String? = null, val total: Int)
-// El detalle conserva las tarjetas de negocios resueltas por VVN-API.
+// Detail retains the venue cards resolved by VVN-API.
 @Serializable data class BlogDetailPayload(val post: BlogPost, val venueCards: Map<String, JsonObject> = emptyMap())
 @Serializable data class RatingSummary(val sum: Int? = null, val count: Int? = null, val mine: Int? = null)
 @Serializable data class PromotionStatsResult(val recorded: Int, val received: Int, val rejected: Int, val maxPerRequest: Int)
 
-/** Bloques de lectura: las referencias internas nunca se muestran como @venue. */
+/** Reading blocks never render internal references as @venue. */
 data class BlogReadingBlock(val id: String, val text: String, val isHeading: Boolean = false, val detail: String? = null)
 
 fun BlogDetailPayload.readingBlocks(): List<BlogReadingBlock> = post.body.replace("\r\n", "\n")

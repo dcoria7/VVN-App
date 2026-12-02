@@ -2,13 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- La app solo lee de la red: no hay permisos de ubicación, cámara ni
-         almacenamiento. Si algún día se añade "negocios cerca de mí", ahí se
-         pedirá ACCESS_COARSE_LOCATION y no antes. -->
+    <!-- This app only reads from the network and does not request location, camera or
+         storage permissions. Request ACCESS_COARSE_LOCATION if a nearby businesses feature
+         is added. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Para abrir WhatsApp y apps de mapas hay que declararlas: desde Android 11
-         los intents implícitos no ven paquetes no declarados. -->
+    <!-- Declare WhatsApp and mapping apps for package visibility when opening implicit
+         intents on Android 11 and later. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Espejo de los tokens de Brand.kt, para lo que solo se puede declarar en XML. -->
+    <!-- Mirrors Brand.kt tokens for values that must be declared in XML. -->
     <color name="vvn_beige">#F5F2EE</color>
     <color name="vvn_green">#1A7A1A</color>
     <color name="vvn_charcoal">#2D3130</color>

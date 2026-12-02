@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.clicklocal.vvn.android.common.VenueCardSkeleton
 
-/** Tarjeta de parque. Sin estado abierto/cerrado: un parque no cierra. */
+/** Park card without a business status badge. */
 @Composable
 fun ParqueCardView(
     name: String,

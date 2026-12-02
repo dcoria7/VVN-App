@@ -34,7 +34,7 @@ import com.clicklocal.vvn.presentation.HoursRow
 
 val LocalFlatVenueSections = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-/** Contenedor blanco de sección, el de la web. */
+/** White section container matching the website. */
 @Composable
 fun SectionCard(
     modifier: Modifier = Modifier,
@@ -70,8 +70,8 @@ fun SectionHeading(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Tabla de horario, con el día de hoy resaltado. El índice de "hoy" lo decide el
- * núcleo en hora de Guadalajara: aquí no se consulta el reloj del dispositivo.
+ * Hours table with today highlighted. The shared layer computes the index in Guadalajara
+ * time.
  */
 @Composable
 fun HoursTable(
@@ -143,11 +143,8 @@ fun HoursTable(
 }
 
 /**
- * Bloque "Esta ficha apenas empieza".
- *
- * Sin esto, una ficha capada se ve casi vacía y un vecino nuevo asume que el
- * negocio no sirve. La rejilla de candados comunica el alcance completo del plan
- * ocupando poco, igual que `VenueLockedSections.tsx`.
+ * "Esta ficha apenas empieza" section. A compact grid of locked features shows the scope of
+ * the full plan, matching `VenueLockedSections.tsx`.
  */
 @Composable
 fun LockedFeaturesBlock(
@@ -190,8 +187,8 @@ fun LockedFeaturesBlock(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
         )
-        // Dos columnas sin LazyGrid: son 8 o 9 filas fijas y un grid perezoso
-        // dentro de una columna perezosa pelea por el scroll.
+        // Use two regular columns for the eight or nine fixed rows to avoid a lazy grid
+        // competing with the parent scroll container.
         features.chunked(2).forEach { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -235,7 +232,7 @@ private fun LockedFeatureRow(label: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Pastilla de vigencia de una promoción. Ámbar si está por terminar. */
+/** Promotion validity badge, shown in amber near expiry. */
 @Composable
 fun ValidityPill(
     label: String,

@@ -24,7 +24,7 @@ data class DiscoveryState(
     val sectionOrder: List<String> = DiscoverSections.defaultOrder,
     val hiddenSections: List<String> = emptyList(),
 ) {
-    /** Filtrar antes de renderizar evita dejar espacios por swimlanes vacíos. */
+    /** Filter before rendering so empty lanes leave no gaps. */
     val visibleSections: List<String> get() = sectionOrder.filter { section ->
         section !in hiddenSections && when (section) {
             "featured_venues" -> featured.isNotEmpty() || error != null

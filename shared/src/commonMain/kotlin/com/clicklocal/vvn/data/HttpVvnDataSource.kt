@@ -13,7 +13,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.*
 
-/** Cliente compartido. No reintenta escrituras ni sustituye fallas por fixtures. */
+/** Shared HTTP client. It neither retries writes nor substitutes fixtures after errors. */
 class HttpVvnDataSource(
     private val client: HttpClient,
     private val baseUrl: String,
@@ -109,7 +109,7 @@ class HttpVvnDataSource(
         })
     }
     override suspend fun registerDevice(token: String, topics: List<String>) {
-        // El servidor mantiene esta ruta bloqueada hasta migrar device_tokens.
+        // The server blocks this route until device_tokens is migrated.
         throw VvnApiException("unavailable")
     }
 
@@ -189,7 +189,7 @@ class HttpVvnDataSource(
         return exchange(serializer, listOf(path), query = extra + mapOf("cursor" to cursor, "limit" to limit.toString()))!!
     }
     private suspend fun <T> write(serializer: KSerializer<T>, path: List<String>, body: JsonObject): T {
-        // Verificar el ambiente antes de enviar la primera escritura.
+        // Verify the environment before the first write.
         if (environment != null && !environmentVerified) config()
         val visitor = requireVisitor()
         val payload = JsonObject(body + listOfNotNull(platform?.let { "platform" to JsonPrimitive(it) }).toMap())

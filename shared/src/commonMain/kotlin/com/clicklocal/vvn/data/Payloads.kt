@@ -13,10 +13,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
 
 /**
- * Formas de respuesta de VVN-API y de los fixtures del directorio.
+ * Response shapes for VVN-API and directory fixtures.
  */
 
-/** Envoltura que ya usan las rutas del repo web: `{ ok, data }` / `{ ok, error }`. */
+/** Envelope used by the web routes: `{ ok, data }` or `{ ok, error }`. */
 @Serializable
 data class ApiEnvelope<T>(
     val ok: Boolean,
@@ -28,7 +28,7 @@ data class ApiEnvelope<T>(
 @Serializable
 internal data class FraccionamientosPayload(val fraccionamientos: List<Fraccionamiento>)
 
-/** `GET /api/v1/fraccionamientos/{slug}` — todo el home de Explorar en una llamada. */
+/** `GET /api/v1/fraccionamientos/{slug}` returns the full Explore home in one call. */
 @Serializable
 data class FraccionamientoPayload(
     val fraccionamiento: Fraccionamiento,
@@ -37,7 +37,14 @@ data class FraccionamientoPayload(
     val venues: List<Venue> = emptyList(),
     val announcements: List<VvnAnnouncement> = emptyList(),
     val counts: Counts = Counts(),
+    val searchIndex: SearchIndex = SearchIndex(),
 ) {
+    @Serializable
+    data class SearchIndex(
+        val venues: Map<String, String> = emptyMap(),
+        val parques: Map<String, String> = emptyMap(),
+    )
+
     @Serializable
     data class Counts(
         val venues: Int = 0,
@@ -46,7 +53,7 @@ data class FraccionamientoPayload(
     )
 }
 
-/** `GET /api/v1/venues/{id}` — la ficha completa. */
+/** `GET /api/v1/venues/{id}` returns full venue detail. */
 @Serializable
 data class VenueDetailPayload(
     val venue: Venue,
@@ -54,11 +61,11 @@ data class VenueDetailPayload(
     val services: List<Service> = emptyList(),
     val photos: List<VenuePhoto> = emptyList(),
     val promotions: List<Promotion> = emptyList(),
-    /** Plaza a la que pertenece, para la tarjeta "Ubicado en". */
+    /** Parent shopping center for the "Ubicado en" card. */
     @JsonNames("plaza_card") val plaza: VenuePlazaCard? = null,
 )
 
-/** La ficha solo muestra el nombre y la portada. Explorar usa el modelo [Plaza]. */
+/** Detail shows only the name and cover. Explore uses [Plaza]. */
 @Serializable
 data class VenuePlazaCard(
     val name: String,

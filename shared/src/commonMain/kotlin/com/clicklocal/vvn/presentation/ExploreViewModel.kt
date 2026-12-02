@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** Chip de la fila de filtros. "Todos" y "Parques" no son giros. */
+/** Filter chip. "Todos" and "Parques" are special filters outside the categories. */
 data class FilterChip(
     val value: String,
     val label: String,
@@ -55,14 +55,15 @@ data class ExploreState(
     val chips: List<FilterChip> = emptyList(),
     val selectedChip: String = FilterChip.ALL,
 
-    /** Grupos ya ordenados y recortados a la página visible. */
+    /** Groups sorted and limited to the visible page. */
     val openVenues: List<VenueCard> = emptyList(),
     val closedVenues: List<VenueCard> = emptyList(),
     val openTotal: Int = 0,
     val closedTotal: Int = 0,
 
-    /** "¿Quizá buscabas…?" cuando la búsqueda no dio nada. */
+    /** Search suggestions when the query returns no results. */
     val suggestions: List<VenueCard> = emptyList(),
+    val visibleParques: List<Parque> = emptyList(),
 ) {
     val showingParques: Boolean get() = selectedChip == FilterChip.PARQUES
     val hasMoreOpen: Boolean get() = openVenues.size < openTotal
@@ -73,11 +74,9 @@ data class ExploreState(
 }
 
 /**
- * Pantalla Explorar. Vive en el núcleo porque el filtrado, el orden, la
- * agrupación y la paginación tienen que dar exactamente lo mismo en las dos apps.
- *
- * Cada app la envuelve a su manera: en Android con un `ViewModel` de androidx,
- * en iOS consumiendo [state] como `AsyncSequence` vía SKIE.
+ * Shared Explore view model so both apps agree on filtering, sorting, grouping and
+ * pagination. Android wraps it in an AndroidX `ViewModel`. iOS consumes [state] as an
+ * `AsyncSequence` through SKIE.
  */
 class ExploreViewModel(
     private val repository: VvnRepository,
@@ -89,9 +88,11 @@ class ExploreViewModel(
     val state: StateFlow<ExploreState> = _state.asStateFlow()
 
 
-    /** Datos crudos de la última carga; la vista se deriva de aquí. */
+    /** Raw data from the latest load. The visible state derives from this snapshot. */
     private var venues: List<Venue> = emptyList()
     private var plazasById: Map<String, Plaza> = emptyMap()
+    private var venueSearchText: Map<String, String> = emptyMap()
+    private var parqueSearchText: Map<String, String> = emptyMap()
     private var hasLoaded = false
     private var openVisible = PAGE
     private var closedVisible = PAGE
@@ -101,16 +102,14 @@ class ExploreViewModel(
     private val trackedSearches = mutableSetOf<Pair<String, String>>()
 
     /**
-     * La carga en vuelo. Se cancela antes de empezar otra porque dos cargas
-     * concurrentes se pisan: `selectFraccionamiento` vacía `venues` y arranca una
-     * nueva, pero la anterior sigue viva y al terminar escribe los negocios del
-     * coto **viejo** sobre el estado del nuevo. Se reproduce con dos toques
-     * rápidos en el selector, y con pull-to-refresh sobre una carga lenta.
+     * Cancel the in-flight load before starting another. With rapid neighborhood changes or
+     * refresh during a slow load, the old request could overwrite the new neighborhood's
+     * state.
      */
     private var loadJob: Job? = null
     private var requestedPreference: String? = null
 
-    /** Arranca la carga y el recálculo por minuto. Idempotente. */
+    /** Start loading and the minute ticker. Safe to call more than once. */
     fun onAppear() {
         if (tickerJob == null) {
             tickerJob = scope.launch {
@@ -124,7 +123,7 @@ class ExploreViewModel(
         }
     }
 
-    /** Suelta el ticker al salir de la pantalla. */
+    /** Stop the ticker when leaving the screen. */
     fun onDisappear() {
         tickerJob?.cancel()
         tickerJob = null
@@ -157,7 +156,7 @@ class ExploreViewModel(
 
     fun clearQuery() = onQueryChange("")
 
-    /** Scroll infinito: una página más de abiertos. */
+    /** Infinite scroll loads another page of open venues. */
     fun loadMoreOpen() {
         openVisible += PAGE
         recompute(clock())
@@ -168,7 +167,7 @@ class ExploreViewModel(
         recompute(clock())
     }
 
-    /** Cambia de fraccionamiento y lo **persiste** como preferencia. */
+    /** Switch neighborhoods and persist the selection. */
     fun selectFraccionamiento(slug: String) {
         if (preferences.fraccionamientoSlug == slug) return
         preferences.fraccionamientoSlug = slug
@@ -179,6 +178,8 @@ class ExploreViewModel(
         clearPendingSearch()
         venues = emptyList()
         plazasById = emptyMap()
+        venueSearchText = emptyMap()
+        parqueSearchText = emptyMap()
         hasLoaded = false
         openVisible = PAGE
         closedVisible = PAGE
@@ -208,8 +209,8 @@ class ExploreViewModel(
             }
 
             val available = repository.fraccionamientos().valueOrNull().orEmpty()
-            // Default: lo que el vecino eligió la última vez; si nunca eligió, el
-            // primero de la lista (orden alfabético, el de la API).
+            // Default to the previous choice. On first launch, use the first neighborhood
+            // in the API's alphabetical order.
             val slug = preferredSlug?.takeIf { preferred ->
                 available.isEmpty() || available.any { it.slug == preferred }
             }
@@ -233,6 +234,17 @@ class ExploreViewModel(
                     val payload = outcome.value
                     venues = payload.venues
                     plazasById = payload.plazas.associateBy { it.id }
+                    venueSearchText = venues.associate { venue ->
+                        venue.id to (payload.searchIndex.venues[venue.id]
+                            ?: VenueSearch.haystackOf(venue, plazasById[venue.plazaId]?.name))
+                    }
+                    parqueSearchText = payload.parques.associate { parque ->
+                        parque.id to (payload.searchIndex.parques[parque.id]
+                            ?: VenueSearch.haystackOfParque(
+                                parque.name,
+                                parque.amenities.joinToString(" · ").ifEmpty { "Parque" },
+                            ))
+                    }
                     hasLoaded = true
                     requestedPreference = payload.fraccionamiento.slug
                     preferences.fraccionamientoSlug = payload.fraccionamiento.slug
@@ -273,28 +285,27 @@ class ExploreViewModel(
             pendingSearch = null
             if (current.showingParques || !trackedSearches.add(fraccionamiento.id to query)) return@launch
 
-            // Un filtro de giro puede ocultar un negocio que sí está en el catálogo.
+            // A category filter can hide a venue that is present in the catalog.
             val hasResults = if (current.selectedChip == FilterChip.ALL) {
                 !current.isEmpty
             } else {
-                venues.any { VenueSearch.matches(query, VenueSearch.haystackOf(it, plazasById[it.plazaId]?.name)) }
+                venues.any { VenueSearch.matches(query, venueSearchText.getValue(it.id)) }
             }
             repository.analytics.search(query, fraccionamiento.id, hasResults)
         }
     }
 
     /**
-     * Rehace la vista desde los datos crudos. Se llama al cargar, al escribir en
-     * el buscador, al cambiar de chip, al pedir más y **cada minuto**.
+     * Rebuild visible state from raw data on load, query edits, filter changes, pagination
+     * and every minute.
      */
     private fun recompute(now: Instant) {
-        // Se mide "ya cargó" y no "hay negocios": un coto legítimamente vacío
-        // dejaba en pantalla las tarjetas del coto anterior, porque el early
-        // return conservaba el estado viejo en vez de vaciarlo.
+        // Check whether loading finished independently of whether results exist. Returning
+        // early for an empty neighborhood left cards from the previous one on screen.
         if (!hasLoaded) return
 
-        // Solo los giros que tienen al menos un negocio, en el orden curado:
-        // el orden de VENUE_CATEGORIES define el orden de los chips.
+        // Show only categories with a venue and use VENUE_CATEGORIES to order the filter
+        // chips.
         val present = VenueCategory.ALL.filter { option ->
             venues.any { it.category == option.value }
         }
@@ -305,7 +316,7 @@ class ExploreViewModel(
                 add(FilterChip(FilterChip.PARQUES, "Parques", false))
             }
         }
-        // Si el chip activo era un giro que dejó de existir, cae a "Todos".
+        // Fall back to "Todos" if the active category disappears.
         val selected = if (chips.any { it.value == _state.value.selectedChip }) {
             _state.value.selectedChip
         } else {
@@ -320,20 +331,21 @@ class ExploreViewModel(
         val matching = if (selected == FilterChip.PARQUES) {
             emptyList()
         } else {
-            byCategory.filter { venue ->
-                VenueSearch.matches(
-                    normalizedQuery,
-                    VenueSearch.haystackOf(venue, venue.plazaId?.let { plazasById[it]?.name }),
-                )
-            }
+            byCategory.filter { VenueSearch.matches(normalizedQuery, venueSearchText.getValue(it.id)) }
         }
+        val visibleParques = if (selected == FilterChip.PARQUES) {
+            _state.value.parques.filter { VenueSearch.matches(normalizedQuery, parqueSearchText.getValue(it.id)) }
+        } else {
+            emptyList()
+        }
+        val noResults = if (selected == FilterChip.PARQUES) visibleParques.isEmpty() else matching.isEmpty()
 
         val groups = VenueSort.group(matching, now)
-        val suggestions = if (matching.isEmpty() && normalizedQuery.isNotEmpty()) {
+        val suggestions = if (noResults && normalizedQuery.isNotEmpty()) {
             venues.map { venue ->
                 venue to VenueSearch.suggestionScore(
                     normalizedQuery,
-                    VenueSearch.haystackOf(venue, venue.plazaId?.let { plazasById[it]?.name }),
+                    venueSearchText.getValue(venue.id),
                 )
             }
                 .filter { (_, score) -> score >= VenueSearch.SUGGESTION_THRESHOLD }
@@ -355,14 +367,15 @@ class ExploreViewModel(
                 openTotal = groups.open.size,
                 closedTotal = groups.closed.size,
                 suggestions = suggestions,
+                visibleParques = visibleParques,
             )
         }
     }
 
     private companion object {
-        /** 10 por grupo, igual que la web; en la app es scroll infinito. */
+        /** Load ten per group, matching the web. Mobile uses infinite scrolling. */
         const val PAGE = 10
-        const val SUGGESTION_LIMIT = 6
+        const val SUGGESTION_LIMIT = 3
         const val FALLBACK_SLUG = "capital-norte"
         const val MIN_TRACKED_QUERY_LENGTH = 3
         const val SEARCH_TRACKING_DELAY_MS = 900L

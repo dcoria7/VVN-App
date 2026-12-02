@@ -17,11 +17,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /**
- * Placeholder honesto: dice **qué** va a haber aquí y que todavía no está, en vez
- * de dejar una pantalla en blanco que parece un error.
- *
- * Las tres pestañas que faltan ya están enrutadas: cuando exista el endpoint que
- * las alimenta, se cambia el contenido y la navegación no se toca.
+ * The placeholder explains the planned feature. Routes are already in place, so the
+ * API-backed views can replace their content independently of navigation.
  */
 @Composable
 fun ComingSoonScreen(

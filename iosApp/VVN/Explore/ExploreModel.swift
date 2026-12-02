@@ -2,12 +2,10 @@ import Foundation
 import Observation
 import VvnKit
 
-/// Puente entre el `ExploreViewModel` del núcleo y SwiftUI.
+/// Bridges the shared `ExploreViewModel` to SwiftUI.
 ///
-/// No tiene lógica: el filtrado, el orden, la agrupación y la paginación ya
-/// vienen resueltos. Lo único que hace es consumir el `StateFlow` como
-/// `AsyncSequence` y publicar el estado con `@Observable`, para que las vistas
-/// se recompongan solas.
+/// Filtering, sorting, grouping and pagination come from the shared layer. Consume the
+/// `StateFlow` as an `AsyncSequence` and publish with `@Observable` to update the views.
 @MainActor
 @Observable
 final class ExploreModel {
@@ -37,8 +35,7 @@ final class ExploreModel {
         )
     }
 
-    /// Se llama desde `.task`, así que SwiftUI la cancela al salir de la
-    /// pantalla y el ticker del minuto se apaga solo.
+    /// SwiftUI cancels the `.task` on exit, stopping the minute ticker.
     func observe() async {
         core.onAppear()
         defer { core.onDisappear() }

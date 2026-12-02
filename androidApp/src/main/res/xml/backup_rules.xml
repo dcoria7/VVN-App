@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Solo se respalda la preferencia del fraccionamiento. No hay nada más que guardar. -->
+<!-- Back up only the selected neighborhood preference. -->
 <full-backup-content>
     <include domain="sharedpref" path="vvn.xml" />
 </full-backup-content>

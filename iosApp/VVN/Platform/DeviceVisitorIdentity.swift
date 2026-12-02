@@ -17,7 +17,7 @@ enum DeviceVisitorIdentity {
             if existing.id != nil { defaults.removeObject(forKey: legacyKey) }
             return existing.id
         }
-        // Un fallo temporal del Keychain no debe convertirse en otro visitante.
+        // A transient Keychain failure must not create a new visitor identity.
         guard existing.status == errSecItemNotFound else { return nil }
 
         let visitor = defaults.string(forKey: legacyKey)
@@ -32,7 +32,7 @@ enum DeviceVisitorIdentity {
         case errSecSuccess:
             saved = id
         case errSecDuplicateItem:
-            // Dos primeras peticiones pueden leer antes de que se inserte el UUID.
+            // Two initial requests can read before the UUID is inserted.
             saved = read(query).id
         default:
             saved = nil

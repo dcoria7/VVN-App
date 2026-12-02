@@ -48,18 +48,10 @@ import com.clicklocal.vvn.presentation.FilterChip as CoreChip
 import com.clicklocal.vvn.presentation.VenueCard
 
 /**
- * Pantalla Explorar.
- *
- * La UI no deriva nada: el filtrado, el orden, la agrupación y la paginación ya
- * vienen resueltos en [ExploreState] desde el núcleo. Esto solo pinta.
- *
- * Patrones nativos de Android, distintos de la web a propósito:
- *  - `SearchBar` de Material 3, no un TextField con lupa dibujada.
- *  - `FilterChip` en `LazyRow`.
- *  - `LazyVerticalGrid` con `key` estable (el id, nunca el índice).
- *  - `PullToRefreshBox` en vez de un botón "actualizar".
- *  - Scroll infinito de 10 en 10 en vez del botón "Cargar más" de la web, con
- *    un botón equivalente siempre presente: ningún gesto es el único camino.
+ * Explore screen. [ExploreState] provides filtering, sorting, grouping and pagination. Use
+ * Material 3 `SearchBar`, `FilterChip` in a `LazyRow`, and `LazyVerticalGrid` with stable
+ * IDs. `PullToRefreshBox` handles refresh. Load 10 items at a time and keep a load-more
+ * button available alongside infinite scroll.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,8 +106,8 @@ fun ExploreScreen(
                     start = 16.dp,
                     end = 16.dp,
                     top = 8.dp,
-                    // El inset inferior viene del Scaffold: sin esto la última fila
-                    // se mete debajo de la barra de navegación.
+                    // Use the scaffold's bottom inset to keep the last row above the
+                    // navigation bar.
                     bottom = 24.dp + contentPadding.calculateBottomPadding(),
                 ),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -127,15 +119,9 @@ fun ExploreScreen(
                     }
                 }
 
-                if (state.showingParques) {
-                    if (state.parques.isEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }, key = "sin-parques") {
-                            EmptySection("Este fraccionamiento no tiene parques registrados.")
-                        }
-                    } else {
-                        items(state.parques, key = { "parque-${it.id}" }) { parque ->
-                            ParqueCardView(name = parque.name, imageUrl = parque.coverUrl)
-                        }
+                if (state.showingParques && state.visibleParques.isNotEmpty()) {
+                    items(state.visibleParques, key = { "parque-${it.id}" }) { parque ->
+                        ParqueCardView(name = parque.name, imageUrl = parque.coverUrl)
                     }
                     return@LazyVerticalGrid
                 }
@@ -152,6 +138,8 @@ fun ExploreScreen(
                                     { SuggestionRow(state.suggestions, onVenueClick) }
                                 },
                             )
+                        } else if (state.showingParques) {
+                            EmptySection("Este fraccionamiento no tiene parques registrados.")
                         } else {
                             EmptySection("Todavía no hay negocios en este filtro.")
                         }
@@ -202,12 +190,8 @@ private fun ExploreSearchBar(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
-        // El SearchBar se queda **acoplado**: `expanded` nunca se pone en true.
-        // Expandirlo ocupa la pantalla completa con una zona de sugerencias que
-        // en este diseño está vacía —los resultados viven en la cuadrícula de
-        // abajo, y se filtran conforme se escribe—, así que el vecino vería un
-        // panel en blanco. Un SearchBar acoplado es un patrón válido de
-        // Material 3 justo para este caso.
+        // Keep the Material 3 search bar docked. Results filter as the user types in the
+        // grid below, so expanding the search bar would open an empty suggestions panel.
         SearchBar(
             inputField = {
                 SearchBarDefaults.InputField(
@@ -261,7 +245,7 @@ private fun CategoryChipRow(chips: List<CoreChip>, onSelect: (String) -> Unit) {
                 } else {
                     null
                 },
-                // Los chips también son objetivos táctiles de pleno derecho.
+                // Give filter chips full-size touch targets too.
                 modifier = Modifier.heightIn(min = MinTouchTarget),
             )
         }

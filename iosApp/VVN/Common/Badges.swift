@@ -1,11 +1,10 @@
 import SwiftUI
 import VvnKit
 
-/// Pastilla de estado abierto/cerrado.
+/// Open or closed status badge.
 ///
-/// Lleva etiqueta accesible propia: el color por sí solo no comunica. Un lector
-/// de pantalla tiene que decir "Abierto", y alguien con daltonismo no debe
-/// depender del verde contra el gris.
+/// Expose a spoken status label so users of screen readers or users with color vision
+/// deficiencies can read it independently of the badge color.
 struct StatusPill: View {
     let status: VenueStatus
     var compact: Bool = false
@@ -25,7 +24,7 @@ struct StatusPill: View {
     }
 }
 
-/// Badge "Oferta", ámbar como en la web.
+/// Amber "Oferta" badge, matching the website.
 struct PromoBadge: View {
     var body: some View {
         Label("Oferta", systemImage: "tag")
@@ -39,8 +38,8 @@ struct PromoBadge: View {
     }
 }
 
-/// Promedio de calificación. El núcleo ya decidió si se muestra: si el promedio
-/// llega en `nil`, es que no hay los 3 votos del umbral y aquí no se pinta nada.
+/// The shared layer controls rating visibility. A nil average means the venue has fewer
+/// than three votes, so the badge is hidden.
 struct RatingBadge: View {
     let avgLabel: String?
     let count: Int
@@ -64,7 +63,7 @@ struct RatingBadge: View {
     }
 }
 
-/// Etiqueta de plaza sobre la foto de la tarjeta.
+/// Shopping center label over the card photo.
 struct PlazaChip: View {
     let name: String
 
@@ -80,7 +79,7 @@ struct PlazaChip: View {
     }
 }
 
-/// Pastilla del giro, con punto de color. En la ficha.
+/// Business category pill with a colored dot, used in the detail view.
 struct CategoryPill: View {
     let label: String
 
@@ -96,7 +95,7 @@ struct CategoryPill: View {
     }
 }
 
-/// Pastilla de vigencia de una promoción. Ámbar si está por terminar.
+/// Promotion validity badge. Use amber near expiry.
 struct ValidityPill: View {
     let label: String
     let isEndingSoon: Bool
@@ -112,7 +111,7 @@ struct ValidityPill: View {
     }
 }
 
-/// Selector compartido por Explorar y Más, con el mismo tratamiento que web.
+/// Neighborhood picker shared by Explore and More, styled like the website.
 struct FraccionamientoSegment: View {
     let zones: [Fraccionamiento]
     let selectedSlug: String?
@@ -146,7 +145,7 @@ struct FraccionamientoSegment: View {
     }
 }
 
-/// Wordmark oficial de web, en un recurso vectorial para las barras nativas.
+/// Official web wordmark stored as a vector asset for native toolbars.
 struct VvnNavigationLogo: View {
     var body: some View {
         VvnLogo()

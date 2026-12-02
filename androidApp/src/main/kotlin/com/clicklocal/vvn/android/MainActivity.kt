@@ -20,9 +20,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Edge-to-edge: el contenido llega hasta los bordes y los insets se
-        // manejan por pantalla con WindowInsets, no con paddings fijos para la
-        // barra de estado (que se rompen en cuanto cambia el dispositivo).
+        // Edge-to-edge draws to the bounds of the display. Handle insets per screen with
+        // WindowInsets so status-bar spacing adapts to each device.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 

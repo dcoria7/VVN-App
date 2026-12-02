@@ -18,8 +18,7 @@ class VenueSearchTest {
 
     @Test
     fun `el pliegue de acentos no depende de la plataforma`() {
-        // Es el motivo de usar una tabla propia y no el normalizador de cada SO:
-        // Android e iOS tienen que dar exactamente el mismo texto.
+        // The explicit folding table gives Android and iOS identical search text.
         assertEquals("aeiou", VenueSearch.normalize("áéíóú"))
         assertEquals("aeiou", VenueSearch.normalize("àèìòù"))
         assertEquals("aeiou", VenueSearch.normalize("äëïöü"))
@@ -31,9 +30,9 @@ class VenueSearchTest {
     fun `el match es AND por token y por subcadena`() {
         val haystack = VenueSearch.normalize("Panadería La Espiga Plaza Imperio")
         assertTrue(VenueSearch.matches("espiga", haystack))
-        assertTrue(VenueSearch.matches("plaza imp", haystack))      // prefijos
-        assertTrue(VenueSearch.matches("espiga plaza", haystack))   // orden libre
-        assertFalse(VenueSearch.matches("espiga taqueria", haystack)) // AND, no OR
+        assertTrue(VenueSearch.matches("plaza imp", haystack))      // Prefix matching
+        assertTrue(VenueSearch.matches("espiga plaza", haystack))   // Tokens in any order
+        assertFalse(VenueSearch.matches("espiga taqueria", haystack)) // Require every token.
     }
 
     @Test
@@ -45,7 +44,7 @@ class VenueSearchTest {
     fun `los sinonimos del giro hacen encontrable lo que la gente escribe`() {
         val cafe = T.venue(name = "Grano Norte", category = "cafeteria")
         val haystack = VenueSearch.haystackOf(cafe)
-        // Ninguna de estas palabras está en el nombre ni en el label curado.
+        // None of these words appears in the name or curated label.
         assertTrue(VenueSearch.matches("coffee", haystack))
         assertTrue(VenueSearch.matches("desayuno", haystack))
 
@@ -69,22 +68,20 @@ class VenueSearchTest {
     @Test
     fun `el score difuso perdona UNA edicion en tokens largos`() {
         val gym = VenueSearch.normalize("Gimnasio Fuerza")
-        // "gimnnasio" → "gimnasio": una inserción. Pasa el umbral con 0.8.
+        // "gimnnasio" to "gimnasio" requires one edit. A 0.8 score clears the threshold.
         assertEquals(0.8, VenueSearch.suggestionScore("gimnnasio", gym))
         assertTrue(VenueSearch.suggestionScore("gimnnasio", gym) >= VenueSearch.SUGGESTION_THRESHOLD)
 
-        // Exacto: 1.0
+        // Exact match: 1.0.
         val haystack = VenueSearch.normalize("Oxxo Capital Norte")
         assertEquals(1.0, VenueSearch.suggestionScore("oxxo", haystack))
     }
 
     @Test
     fun `dos ediciones ya no se perdonan ni en la web`() {
-        // El comentario de `venue-search.ts` pone "Ozzo"→"Oxxo" como ejemplo de
-        // lo que el difuso rescata, pero no es cierto: son DOS sustituciones
-        // (z→x dos veces) y el umbral es de una sola edición. El golden de la web
-        // confirma 0. Esto queda fijado aquí para que el puerto no "arregle" por
-        // su cuenta algo que la web no hace, y las dos superficies divergirían.
+        // The example "Ozzo" to "Oxxo" in venue-search.ts actually requires two
+        // substitutions. The threshold allows one, and the website golden confirms a score
+        // of zero. Preserve parity.
         val haystack = VenueSearch.normalize("Oxxo Capital Norte")
         assertEquals(0.0, VenueSearch.suggestionScore("ozzo", haystack))
     }
@@ -92,7 +89,8 @@ class VenueSearchTest {
     @Test
     fun `los tokens cortos no entran al difuso`() {
         val haystack = VenueSearch.normalize("Oxxo Capital Norte")
-        // "abc" tiene 3 letras: solo cuenta si pega exacto, y no pega.
+        // "abc" has three letters and counts only as an exact match. It does not match
+        // here.
         assertEquals(0.0, VenueSearch.suggestionScore("abc", haystack))
     }
 

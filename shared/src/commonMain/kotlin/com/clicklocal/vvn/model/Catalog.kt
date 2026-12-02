@@ -13,8 +13,8 @@ data class MenuItem(
     val imageUrl: String? = null,
     val category: String = "",
     val isAvailable: Boolean = true,
-    // `order` es palabra reservada en SQL y nombre de columna en la DB; aquí se
-    // llama `sortOrder` para no chocar con nada en Swift, pero el JSON trae "order".
+    // `order` is a SQL keyword and the database column name. Use `sortOrder` in Kotlin and
+    // Swift while preserving "order" in JSON.
     @SerialName("order") val sortOrder: Int = 0,
     val createdAt: String? = null,
 )
@@ -26,7 +26,7 @@ data class Service(
     val name: String,
     val description: String? = null,
     val price: Double? = null,
-    /** Duración en minutos. */
+    /** Duration in minutes. */
     val duration: Int? = null,
     val imageUrl: String? = null,
     val isAvailable: Boolean = true,

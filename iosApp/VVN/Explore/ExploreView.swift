@@ -1,15 +1,11 @@
 import SwiftUI
 import VvnKit
 
-/// Pantalla Explorar.
+/// Explore screen.
 ///
-/// Patrones nativos de iOS, distintos de la web y de Android a propósito:
-///  - `NavigationStack` con rutas tipadas y `navigationDestination`, para que el
-///    edge-swipe del sistema siga funcionando. Nada de un "atrás" propio.
-///  - `.searchable()`, no un campo con lupa dibujada.
-///  - `.refreshable`, no un botón "actualizar".
-///  - `.task { for await … }` sobre el `Flow` del núcleo: SwiftUI cancela la
-///    suscripción al salir, y con ella el recálculo del estado cada minuto.
+/// Use a `NavigationStack` with typed routes and `navigationDestination` to preserve system
+/// edge-swipe, plus `.searchable()` and `.refreshable`. Observe the shared flow with `.task
+/// { for await … }` so leaving the screen cancels the subscription and the minute ticker.
 struct ExploreView: View {
     @State private var model = ExploreModel()
     @State private var path: [VenueRoute] = []
@@ -149,8 +145,7 @@ struct ExploreView: View {
                 }
                 .buttonStyle(.plain)
                 .onAppear {
-                    // Scroll infinito. El botón de abajo hace lo mismo: ningún
-                    // gesto es el único camino.
+                    // Infinite scroll and the load-more button offer the same action.
                     if hasMore, card.id == cards.last?.id { onMore() }
                 }
             }
@@ -169,15 +164,19 @@ struct ExploreView: View {
 
     @ViewBuilder
     private var parquesGrid: some View {
-        if model.state.parques.isEmpty {
-            Text("Este fraccionamiento no tiene parques registrados.")
-                .font(.callout)
-                .foregroundStyle(Brand.secondaryText)
-                .frame(maxWidth: .infinity)
-                .padding(32)
+        if model.state.visibleParques.isEmpty {
+            if model.state.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text("Este fraccionamiento no tiene parques registrados.")
+                    .font(.callout)
+                    .foregroundStyle(Brand.secondaryText)
+                    .frame(maxWidth: .infinity)
+                    .padding(32)
+            } else {
+                emptyState
+            }
         } else {
             LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(model.state.parques, id: \.id) { parque in
+                ForEach(model.state.visibleParques, id: \.id) { parque in
                     ParqueCardView(name: parque.name, imageUrl: parque.coverUrl)
                 }
             }
@@ -187,7 +186,7 @@ struct ExploreView: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        if model.state.query.isEmpty {
+        if model.state.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Text("Todavía no hay negocios en este filtro.")
                 .font(.callout)
                 .foregroundStyle(Brand.secondaryText)
@@ -215,8 +214,7 @@ struct ExploreView: View {
     }
 }
 
-/// Ruta tipada de la ficha. Un `struct` `Hashable` en vez de un `String` suelto
-/// para que un destino mal escrito sea error de compilación.
+/// Typed venue route. A `Hashable` struct catches destination typos at compile time.
 struct VenueRoute: Hashable, Identifiable {
     let id: String
 }

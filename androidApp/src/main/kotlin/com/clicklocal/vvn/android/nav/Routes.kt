@@ -8,9 +8,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.serialization.Serializable
 
 /**
- * Rutas tipadas de Navigation Compose. Serializables en vez de strings para que
- * un argumento mal escrito sea un error de compilación y no una pantalla en
- * blanco en producción.
+ * Typed Navigation Compose routes use serializable arguments to catch misspellings at
+ * compile time.
  */
 @Serializable
 sealed interface Route {
@@ -20,11 +19,11 @@ sealed interface Route {
     @Serializable data object Mas : Route
     @Serializable data object Owner : Route
 
-    /** Ficha de negocio. */
+    /** Venue detail. */
     @Serializable data class Venue(val id: String) : Route
 }
 
-/** Las tres pestañas, en orden. */
+/** The three tabs in display order. */
 enum class Tab(
     val label: String,
     val icon: ImageVector,

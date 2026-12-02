@@ -8,19 +8,20 @@ class WhatsAppPhoneTest {
 
     @Test
     fun `las siete ramas de formato mexicano`() {
-        // 1. MX local de 10 dígitos → +52
+        // 1. Local Mexican number (10 digits) becomes +52
         assertEquals("523312345678", WhatsAppPhone.normalize("3312345678"))
-        // 2. MX con marcado nacional (1 + 10) → +52
+        // 2. Mexican domestic dialing (1 + 10 digits) becomes +52
         assertEquals("523312345678", WhatsAppPhone.normalize("13312345678"))
-        // 3. MX legado de WhatsApp (+521…) → +52
+        // 3. Legacy Mexican WhatsApp prefix (+521) becomes +52
         assertEquals("523312345678", WhatsAppPhone.normalize("5213312345678"))
-        // 4. Ya viene bien: 52 + 10 dígitos
+        // 4. Already formatted as 52 + 10 digits
         assertEquals("523312345678", WhatsAppPhone.normalize("523312345678"))
-        // 5. Captura manual de 12 dígitos sin 52: se toman los primeros 10
+        // 5. For 12 manually entered digits without 52, keep the first 10
         assertEquals("528712659594", WhatsAppPhone.normalize("871265959442"))
-        // 6. Otro país con formato internacional (España: 11 dígitos, no empieza con 1)
+        // 6. Another country's international format (Spain: 11 digits, does not start with
+        // 1)
         assertEquals("34911223344", WhatsAppPhone.normalize("34911223344"))
-        // 7. Prefijo internacional 00
+        // 7. International 00 prefix
         assertEquals("523312345678", WhatsAppPhone.normalize("00523312345678"))
     }
 
@@ -37,20 +38,18 @@ class WhatsAppPhoneTest {
         assertNull(WhatsAppPhone.normalize(""))
         assertNull(WhatsAppPhone.normalize("   "))
         assertNull(WhatsAppPhone.normalize("sin teléfono"))
-        assertNull(WhatsAppPhone.normalize("331234567"))   // 9 dígitos
+        assertNull(WhatsAppPhone.normalize("331234567"))   // Nine digits
         assertNull(WhatsAppPhone.normalize("12345"))
     }
 
     @Test
     fun `un numero de EEUU se convierte en mexicano igual que en la web`() {
-        // +1 415 555 2671 son 11 dígitos que empiezan con "1", así que cae en la
-        // rama de "marcado nacional mexicano" ANTES que en la de otros países y
-        // sale como +52 415 555 2671, que es otro número.
+        // +1 415 555 2671 is 11 digits starting with 1. The Mexican domestic branch runs
+        // first and returns +52 415 555 2671, a different number.
         //
-        // Es un bug de la web, portado a propósito: si el núcleo lo "arreglara",
-        // la app y el sitio abrirían chats distintos para el mismo negocio. Hoy
-        // no estorba porque todos los negocios de VVN son mexicanos. El arreglo
-        // va en la web primero, y de ahí baja por el golden.
+        // Preserve this known web behavior so both clients open the same chat. It does not
+        // affect VVN's Mexican venues. Fix the web implementation first and then update the
+        // golden fixtures.
         assertEquals("524155552671", WhatsAppPhone.normalize("14155552671"))
     }
 

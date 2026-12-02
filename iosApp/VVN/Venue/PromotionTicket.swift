@@ -1,9 +1,8 @@
 import SwiftUI
 import VvnKit
 
-/// Tarjeta de oferta o cupón, estilo boleto: talón de valor, perforación y
-/// detalle. Es la superficie que paga el negocio Pro, así que conserva el mismo
-/// peso visual que en la web.
+/// Ticket-style offer or coupon card with value stub, perforation and details. Give Pro
+/// promotions the same prominence as on the website.
 struct PromotionTicket: View {
     let promo: PromotionCard
     let venueName: String
@@ -77,7 +76,7 @@ struct PromotionTicket: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(Brand.green)
                     .accessibilityLabel(copied ? "Código copiado" : "Copiar código")
-                    // Un toque háptico al copiar: confirma sin robar la vista.
+                    // Haptic feedback confirms copying without interrupting the view.
                     .sensoryFeedback(.success, trigger: copied)
 
                     ShareLink(item: shareText) {

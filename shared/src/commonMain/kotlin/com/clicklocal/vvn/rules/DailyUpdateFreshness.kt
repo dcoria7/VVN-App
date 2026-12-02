@@ -6,27 +6,23 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 /**
- * Las actualizaciones del día caducan a las **24 horas** de publicarse (ventana
- * rodante desde `updated_at`). No se borran en la DB: dejan de exponerse, y una
- * publicación nueva reinicia la ventana.
- *
- * Puerto de `src/lib/daily-update-fresh.ts`. Importa porque la API puede servir
- * una respuesta cacheada 300 s: si la app confiara en que el servidor ya filtró,
- * mostraría el menú de ayer.
+ * Daily updates expire 24 hours after `updated_at`. They stay in the database, and
+ * publishing a new update resets the window. This ports `src/lib/daily-update-fresh.ts` and
+ * prevents cached API data from resurfacing expired updates.
  */
 object DailyUpdateFreshness {
 
     val TTL = 24.hours
 
-    /** `true` si la actualización sigue vigente. Sin fecha ⇒ no vigente. */
+    /** True while the update is valid. A missing timestamp makes it invalid. */
     fun isFresh(updatedAt: String?, now: Instant = Clock.System.now()): Boolean {
         val timestamp = parseInstantOrNull(updatedAt) ?: return false
         return now - timestamp < TTL
     }
 
     /**
-     * La actualización del día del negocio, o `null` si caducó. Úsalo en vez de
-     * leer `venue.dailyUpdate` directo.
+     * Returns the current update or `null` if expired. Use this instead of reading
+     * `venue.dailyUpdate` directly.
      */
     fun liveUpdateOf(venue: Venue, now: Instant = Clock.System.now()) =
         venue.dailyUpdate?.takeIf { update ->

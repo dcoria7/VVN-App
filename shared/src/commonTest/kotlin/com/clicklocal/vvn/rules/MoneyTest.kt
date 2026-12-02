@@ -4,12 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * El contrato es `` `$${Number(v).toLocaleString("es-MX")}` `` de la web:
- * agrupación con coma, punto decimal, mínimo 0 y máximo 3 decimales.
- *
- * Los casos con centavos son los que importan: cada cliente los pintaba distinto
- * (la web `$129.5`, iOS `$129.50`, Android `$129`), y estos tests son lo que
- * evita que vuelvan a separarse.
+ * Match the web's `toLocaleString("es-MX")`: comma grouping, decimal point, and zero to
+ * three decimal places. Fractional prices used to differ across the website, iOS and
+ * Android.
  */
 class MoneyTest {
 
@@ -22,7 +19,7 @@ class MoneyTest {
 
     @Test
     fun `los centavos no se truncan`() {
-        // El bug de Android: toLong() se comía los 50 centavos.
+        // Android's old toLong() formatting dropped the 50 cents.
         assertEquals("$129.5", Money.format(129.5))
         assertEquals("$0.99", Money.format(0.99))
         assertEquals("$1.05", Money.format(1.05))
@@ -30,7 +27,7 @@ class MoneyTest {
 
     @Test
     fun `no se rellena con ceros a la derecha`() {
-        // El bug de iOS: el NumberFormatter de moneda pintaba "$129.50".
+        // The old iOS currency NumberFormatter showed "$129.50".
         assertEquals("$129.5", Money.format(129.50))
         assertEquals("$7.1", Money.format(7.10))
     }
@@ -45,7 +42,7 @@ class MoneyTest {
 
     @Test
     fun `el error de coma flotante no se filtra al texto`() {
-        // 129.5 en Double es 129.4999…; un truncado ingenuo da "$129.499".
+        // Truncating the binary floating-point value can render 129.5 as "$129.499".
         assertEquals("$129.5", Money.format(129.1 + 0.4))
         assertEquals("$0.3", Money.format(0.1 + 0.2))
     }
@@ -58,8 +55,8 @@ class MoneyTest {
 
     @Test
     fun `un negativo no se descompone`() {
-        // No debería llegar un precio negativo, pero el formateador anterior de
-        // Android producía "-,129" al invertir el string con el signo dentro.
+        // A price should not be negative. The old Android formatter reversed the sign along
+        // with the digits, producing "-,129".
         assertEquals("-$129", Money.format(-129.0))
         assertEquals("-$1,250.5", Money.format(-1250.5))
     }

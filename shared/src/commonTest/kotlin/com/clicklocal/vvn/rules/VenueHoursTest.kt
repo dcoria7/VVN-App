@@ -12,7 +12,7 @@ import kotlin.time.Instant
 
 class VenueHoursTest {
 
-    // ── El índice 0 es LUNES, y "ahora" se calcula en Guadalajara ─────────────
+    // ── Monday is index 0. Evaluate time in Guadalajara. ──────────────────────
 
     @Test
     fun `el indice 0 del arreglo es lunes`() {
@@ -25,31 +25,30 @@ class VenueHoursTest {
 
     @Test
     fun `ahora se calcula en Guadalajara y no en UTC`() {
-        // 15:00Z son las 09:00 en Guadalajara (UTC-6). Si se usara UTC daría 900.
+        // 15:00Z is 09:00 in Guadalajara (UTC-6). Reading UTC would return 900 minutes.
         val moment = VenueHours.nowInGuadalajara(T.MON_09)
         assertEquals(9 * 60, moment.minutes)
     }
 
     @Test
     fun `cruzar de dia en UTC no adelanta el dia local`() {
-        // 2026-10-20T04:30Z ya es martes en UTC, pero en Guadalajara sigue siendo
-        // lunes 22:30. Un bug aquí abriría el negocio con el horario del día
-        // equivocado todas las noches.
+        // 2026-10-20T04:30Z is Tuesday in UTC but still Monday at 22:30 in Guadalajara.
+        // Using UTC would select the wrong schedule overnight.
         val moment = VenueHours.nowInGuadalajara(T.MON_2230)
         assertEquals(0, moment.day)
         assertEquals(22 * 60 + 30, moment.minutes)
     }
 
-    // ── Bordes del rango ─────────────────────────────────────────────────────
+    // ── Opening and closing boundaries ───────────────────────────────────────
 
     @Test
     fun `el cierre es exclusivo y la apertura inclusiva`() {
         val hours = T.onlyDay(0, "09:00", "18:00")
-        // Lunes 09:00 exacto: abierto (apertura inclusiva).
+        // Monday at 09:00 is open. Opening is inclusive.
         assertTrue(VenueHours.isOpenByHours(hours, T.MON_09))
-        // Lunes 18:00 exacto: cerrado (cierre exclusivo).
+        // Monday at 18:00 is closed. Closing is exclusive.
         assertFalse(VenueHours.isOpenByHours(hours, Instant.parse("2026-10-20T00:00:00Z")))
-        // Lunes 17:59: abierto.
+        // Monday at 17:59 is open.
         assertTrue(VenueHours.isOpenByHours(hours, Instant.parse("2026-10-19T23:59:00Z")))
     }
 
@@ -73,43 +72,42 @@ class VenueHoursTest {
         assertFalse(VenueHours.isOpenByHours(emptyList(), T.MON_09))
     }
 
-    // ── Cruce de medianoche y spillover ──────────────────────────────────────
+    // ── Overnight hours and spillover ────────────────────────────────────────
 
     @Test
     fun `un rango que cruza medianoche abre despues de la hora de apertura`() {
-        // Lunes 18:00 → 02:00 del martes.
+        // Monday 18:00 to Tuesday 02:00.
         val hours = T.onlyDay(0, "18:00", "02:00")
         assertTrue(VenueHours.isOpenByHours(hours, T.MON_2230))
-        // A las 09:00 del lunes todavía no abrió.
+        // The venue has not opened at 09:00 on Monday.
         assertFalse(VenueHours.isOpenByHours(hours, T.MON_09))
     }
 
     @Test
     fun `spillover del dia anterior mantiene abierto de madrugada`() {
-        // El DOMINGO (índice 6) abre 18:00 y cierra 02:00 del lunes.
+        // Sunday (index 6) opens at 18:00 and closes at 02:00 on Monday.
         val hours = T.onlyDay(6, "18:00", "02:00")
-        // Lunes 01:00: el lunes está cerrado, pero el domingo sigue corriendo.
+        // Monday at 01:00 is within Sunday's interval even though Monday is closed.
         assertTrue(VenueHours.isOpenByHours(hours, T.MON_0100))
     }
 
     @Test
     fun `el spillover tambien respeta el cierre exclusivo`() {
         val hours = T.onlyDay(6, "18:00", "02:00")
-        // Lunes 02:00 exacto: ya cerró.
+        // Monday at 02:00 is closed.
         assertFalse(VenueHours.isOpenByHours(hours, Instant.parse("2026-10-19T08:00:00Z")))
-        // Lunes 01:59: abierto.
+        // Monday at 01:59 is open.
         assertTrue(VenueHours.isOpenByHours(hours, Instant.parse("2026-10-19T07:59:00Z")))
     }
 
     @Test
     fun `el spillover usa el dia anterior real y no el indice menos uno`() {
-        // Caso que rompe un `day - 1` ingenuo: el lunes (0) debe mirar al
-        // domingo (6), no al índice -1.
+        // Wrap from Monday (0) to Sunday (6) when reading the previous day.
         val hours = T.onlyDay(6, "20:00", "03:00")
         assertTrue(VenueHours.isOpenByHours(hours, T.MON_0100))
     }
 
-    // ── Precedencia del estado efectivo ──────────────────────────────────────
+    // ── Effective status precedence ──────────────────────────────────────────
 
     @Test
     fun `sin horario gana la columna status cruda`() {
@@ -121,7 +119,7 @@ class VenueHoursTest {
 
     @Test
     fun `con horario el status crudo se ignora`() {
-        // La columna dice "abierto" pero el horario dice que no: manda el horario.
+        // The schedule takes precedence over the raw open status.
         val venue = T.venue(
             status = VenueStatus.OPEN,
             openingHours = T.onlyDay(0, "18:00", "20:00"),
@@ -134,7 +132,7 @@ class VenueHoursTest {
         val venue = T.venue(
             openingHours = T.onlyDay(0, "09:00", "18:00"),
             statusOverride = VenueStatus.CLOSED,
-            statusOverrideUntil = "2026-10-19T23:00:00Z", // futuro respecto de MON_09
+            statusOverrideUntil = "2026-10-19T23:00:00Z", // After MON_09
         )
         assertEquals(VenueStatus.CLOSED, VenueHours.effectiveStatus(venue, T.MON_09))
         assertTrue(VenueHours.hasActiveOverride(venue, T.MON_09))
@@ -145,7 +143,7 @@ class VenueHoursTest {
         val venue = T.venue(
             openingHours = T.onlyDay(0, "09:00", "18:00"),
             statusOverride = VenueStatus.CLOSED,
-            statusOverrideUntil = "2026-10-19T14:00:00Z", // pasado respecto de MON_09
+            statusOverrideUntil = "2026-10-19T14:00:00Z", // Before MON_09
         )
         assertEquals(VenueStatus.OPEN, VenueHours.effectiveStatus(venue, T.MON_09))
         assertFalse(VenueHours.hasActiveOverride(venue, T.MON_09))
@@ -156,7 +154,7 @@ class VenueHoursTest {
         val venue = T.venue(
             openingHours = T.onlyDay(0, "09:00", "18:00"),
             statusOverride = VenueStatus.CLOSED,
-            statusOverrideUntil = "2026-10-19T15:00:00Z", // exactamente MON_09
+            statusOverrideUntil = "2026-10-19T15:00:00Z", // Exactly MON_09
         )
         assertEquals(VenueStatus.OPEN, VenueHours.effectiveStatus(venue, T.MON_09))
     }
@@ -181,7 +179,7 @@ class VenueHoursTest {
         assertEquals(VenueStatus.OPEN, VenueHours.effectiveStatus(venue, T.MON_09))
     }
 
-    // ── Parseo y etiquetas ───────────────────────────────────────────────────
+    // ── Parsing and labels ───────────────────────────────────────────────────
 
     @Test
     fun `toMinutes acepta formatos validos y rechaza el resto`() {
@@ -202,7 +200,7 @@ class VenueHoursTest {
         val short = VenueHours.sanitize(listOf(DayHours(false, "08:00", "20:00")))
         assertEquals(7, short?.size)
         assertEquals("08:00", short?.get(0)?.open)
-        // Los días que no venían quedan cerrados, no abiertos por accidente.
+        // Missing days default to closed.
         assertTrue(short?.get(1)?.closed == true)
     }
 
@@ -215,9 +213,9 @@ class VenueHoursTest {
 
     @Test
     fun `el ticker se alinea al borde del minuto`() {
-        // 15:00:00Z → faltan 60 s completos.
+        // At 15:00:00Z, 60 seconds remain until the next minute.
         assertEquals(60_000L, VenueHours.millisUntilNextMinute(T.MON_09))
-        // 15:00:25Z → faltan 35 s.
+        // At 15:00:25Z, 35 seconds remain.
         assertEquals(35_000L, VenueHours.millisUntilNextMinute(Instant.parse("2026-10-19T15:00:25Z")))
     }
 }

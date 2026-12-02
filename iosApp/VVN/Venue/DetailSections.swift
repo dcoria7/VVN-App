@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import VvnKit
 
-/// Secciones del detalle sobre una sola superficie, separadas por una línea.
+/// Detail sections share one surface and are separated by dividers.
 struct SectionCard<Content: View>: View {
     var topPadding: CGFloat = 20
     var bottomPadding: CGFloat = 20
@@ -20,8 +20,8 @@ struct SectionCard<Content: View>: View {
     }
 }
 
-/// Tabla de horario con el día de hoy resaltado. El índice de "hoy" lo decide
-/// el núcleo en hora de Guadalajara; aquí no se consulta el reloj del teléfono.
+/// Hours table with today highlighted. The shared layer computes the index in Guadalajara
+/// time.
 struct HoursTable: View {
     let rows: [HoursRow]
     let todayLabel: String?
@@ -61,11 +61,10 @@ struct HoursTable: View {
     }
 }
 
-/// Bloque "Esta ficha apenas empieza".
+/// "Esta ficha apenas empieza" section.
 ///
-/// Sin esto, una ficha capada se ve casi vacía y un vecino nuevo asume que el
-/// negocio no sirve. La rejilla de candados comunica el alcance del plan
-/// ocupando poco, igual que en la web.
+/// A compact grid of locked features shows the scope of the full plan, matching the
+/// website.
 struct LockedFeaturesBlock: View {
     let features: [String]
 
@@ -111,7 +110,7 @@ struct LockedFeaturesBlock: View {
     }
 }
 
-/// Banner "Ubicado en <plaza>".
+/// "Ubicado en <plaza>" banner.
 struct PlazaBanner: View {
     let name: String
     let coverUrl: String?
@@ -150,7 +149,7 @@ struct PlazaBanner: View {
     }
 }
 
-/// Fila nombre ···· precio, estilo carta.
+/// Menu-style name and price row.
 struct PriceRow: View {
     let name: String
     let itemDescription: String?
@@ -239,13 +238,14 @@ struct VenuePhotoSelection: Identifiable {
     var id: Int { index }
 }
 
-/// Galería modal: imagen completa, paginación finita y zoom nativo.
+/// Full-screen gallery with stable page identities while dragging.
 struct VenuePhotoPreview: View {
     let urls: [String]
     let venueName: String
     @Environment(\.dismiss) private var dismiss
     @State private var index: Int
-    @State private var zoomCommand = 0
+    @State private var dragY: CGFloat = 0
+    @State private var zoomedPage: Int?
 
     init(urls: [String], venueName: String, initialIndex: Int) {
         self.urls = urls
@@ -254,116 +254,49 @@ struct VenuePhotoPreview: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("\(index + 1) de \(urls.count)").monospacedDigit()
-                    .accessibilityIdentifier("venue-photo-counter")
-                Spacer()
-                Button("Cerrar") { dismiss() }
-                    .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityIdentifier("venue-photo-close")
-            }.padding(.horizontal, 20)
+        let close = { dismiss() }
+        ZStack(alignment: .top) {
             TabView(selection: $index) {
-                ForEach(Array(urls.enumerated()), id: \.offset) { position, url in
-                    VenuePhotoZoom(zoomCommand: zoomCommand) {
-                        AsyncImage(url: URL(string: url)) { phase in
-                            switch phase {
-                            case .success(let image):
-                                image.resizable().scaledToFit()
-                            case .failure:
-                                ContentUnavailableView {
-                                    Text("No pudimos cargar la foto")
-                                } actions: {
-                                    Button("Reintentar") { retryID = UUID() }
-                                }
-                            default: ProgressView().tint(.white)
-                            }
-                        }.id(retryID)
-                    }
-                    .accessibilityLabel("Foto \(position + 1) de \(urls.count) de \(venueName)")
-                    .id("\(position)-\(index)")
+                ForEach(urls.indices, id: \.self) { position in
+                    PhotoZoomView(
+                        active: position == index,
+                        onDrag: { dragY = $0 },
+                        onDismiss: close,
+                        onZoom: { zoomed in
+                            zoomedPage = zoomed ? position : nil
+                        },
+                        photo: ViewerPhoto(url: urls[position], label: "Foto \(position + 1) de \(urls.count) de \(venueName)")
+                    )
                     .tag(position)
                 }
-            }.tabViewStyle(.page(indexDisplayMode: .never))
-            HStack {
-                Button("Anterior") { index -= 1 }
-                    .frame(minHeight: 44)
-                    .foregroundStyle(index == 0 ? .gray : .white)
-                    .disabled(index == 0)
-                Spacer()
-                Button("Zoom") { zoomCommand += 1 }
-                    .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityLabel("Ampliar o restablecer foto")
-                Spacer()
-                Button("Siguiente") { index += 1 }
-                    .frame(minHeight: 44)
-                    .foregroundStyle(index == urls.count - 1 ? .gray : .white)
-                    .disabled(index == urls.count - 1)
-            }.padding(.horizontal, 20).frame(minHeight: 48)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .scrollDisabled(zoomedPage == index)
+            .onChange(of: index) { _, _ in zoomedPage = nil }
+            .ignoresSafeArea()
+
+            if urls.count > 1 {
+                Text("\(index + 1) de \(urls.count)")
+                    .font(.footnote.monospacedDigit().weight(.medium))
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(.black.opacity(0.65), in: Capsule())
+                    .padding(.top, 8)
+                    .allowsHitTesting(false)
+                    .accessibilityIdentifier("venue-photo-counter")
+                    .accessibilityAdjustableAction { direction in
+                        switch direction {
+                        case .increment: withAnimation { index = min(index + 1, urls.count - 1) }
+                        case .decrement: withAnimation { index = max(index - 1, 0) }
+                        @unknown default: break
+                        }
+                    }
+            }
         }
+        .offset(y: dragY)
         .foregroundStyle(.white)
         .background(.black)
         .preferredColorScheme(.dark)
-        .accessibilityAction(.escape) { dismiss() }
-    }
-
-    @State private var retryID = UUID()
-}
-
-/// UIScrollView arbitra el pinch y el desplazamiento sobre la foto ampliada.
-private struct VenuePhotoZoom<Content: View>: UIViewRepresentable {
-    let zoomCommand: Int
-    @ViewBuilder var content: Content
-    func makeCoordinator() -> Coordinator { Coordinator(content: content, zoomCommand: zoomCommand) }
-    func makeUIView(context: Context) -> UIScrollView {
-        let scroll = UIScrollView()
-        scroll.minimumZoomScale = 1
-        scroll.maximumZoomScale = 3
-        scroll.showsHorizontalScrollIndicator = false
-        scroll.showsVerticalScrollIndicator = false
-        scroll.contentInsetAdjustmentBehavior = .never
-        scroll.delegate = context.coordinator
-        let view = context.coordinator.host.view!
-        view.backgroundColor = .clear
-        view.translatesAutoresizingMaskIntoConstraints = false
-        scroll.addSubview(view)
-        NSLayoutConstraint.activate([
-            view.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
-            view.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
-            view.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
-            view.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
-            view.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
-            view.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor)
-        ])
-        let doubleTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleTap(_:)))
-        doubleTap.numberOfTapsRequired = 2
-        scroll.addGestureRecognizer(doubleTap)
-        return scroll
-    }
-    func updateUIView(_ scroll: UIScrollView, context: Context) {
-        context.coordinator.host.rootView = content
-        if context.coordinator.zoomCommand != zoomCommand {
-            context.coordinator.zoomCommand = zoomCommand
-            scroll.setZoomScale(scroll.zoomScale > 1 ? 1 : 3, animated: true)
-        }
-    }
-    final class Coordinator: NSObject, UIScrollViewDelegate {
-        let host: UIHostingController<Content>
-        var zoomCommand: Int
-        init(content: Content, zoomCommand: Int) {
-            host = UIHostingController(rootView: content)
-            self.zoomCommand = zoomCommand
-        }
-        func viewForZooming(in scrollView: UIScrollView) -> UIView? { host.view }
-        @objc func doubleTap(_ gesture: UITapGestureRecognizer) {
-            guard let scroll = gesture.view as? UIScrollView else { return }
-            if scroll.zoomScale > 1 { scroll.setZoomScale(1, animated: true) }
-            else {
-                let point = gesture.location(in: host.view)
-                let size = CGSize(width: scroll.bounds.width / 3, height: scroll.bounds.height / 3)
-                scroll.zoom(to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2,
-                                      width: size.width, height: size.height), animated: true)
-            }
-        }
+        .accessibilityAction(.escape, close)
+        .accessibilityAction(named: Text("Cerrar fotos"), close)
     }
 }

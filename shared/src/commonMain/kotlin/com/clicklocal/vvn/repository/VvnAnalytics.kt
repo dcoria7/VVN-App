@@ -8,7 +8,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-/** Eventos de la instalación. La cola es independiente de las pantallas y de la navegación. */
+/** Installation events. The queue is independent of screens and navigation. */
 class VvnAnalytics internal constructor(
     writer: VvnWriteDataSource?,
     scope: CoroutineScope,
@@ -27,7 +27,8 @@ class VvnAnalytics internal constructor(
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {
-                        // Una escritura puede haber llegado al servidor. Evita duplicarla al reintentarla.
+                        // A write may have reached the server. Avoid duplicating it on
+                        // retry.
                     }
                 }
             }

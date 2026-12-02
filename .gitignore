@@ -20,20 +20,20 @@ iosApp/Pods/
 build-ios/
 build-ios-device/
 
-# macOS / editores
+# macOS and editors
 .DS_Store
 .idea/
 *.iml
 
-# Configuración local de los ambientes
+# Local environment configuration
 iosApp/Config/*.local.xcconfig
 iosApp/Generated/
 iosApp/VVN.xcodeproj/
 
-# Fixtures generados localmente a partir del catálogo o de la web
+# Fixtures generated locally from the catalog or website
 /fixtures/*.json
 /androidApp/src/main/assets/fixtures/*.json
 /iosApp/VVN/Fixtures/*.json
 
-# Capturas locales de validación
+# Local verification screenshots
 /artifacts/

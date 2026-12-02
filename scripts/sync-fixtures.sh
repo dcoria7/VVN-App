@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Copia los fixtures de datos a los recursos de cada app.
+# Copy data fixtures into each app's resources.
 #
-# `rules.json` se queda fuera a propósito: es solo para los golden tests del
-# núcleo y no tiene por qué viajar en el binario de nadie.
+# Keep `rules.json` out of the app bundles. Only shared golden tests use it.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 

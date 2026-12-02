@@ -16,7 +16,7 @@ class VenueSortTest {
             T.venue(id = "star", name = "Star", isFeatured = true, status = VenueStatus.CLOSED),
             T.venue(id = "beta", name = "Beta", status = VenueStatus.OPEN),
         )
-        // despriorizado al final · destacado primero · abiertos antes · nombre
+        // Deprioritized last, featured first, open first, then by name.
         assertEquals(
             listOf("star", "beta", "zeta", "alfa", "oxxo"),
             VenueSort.sourceOrder(venues).map { it.id },
@@ -29,15 +29,14 @@ class VenueSortTest {
             T.venue(id = "b", name = "Bravo"),
             T.venue(id = "a", name = "Ángel"),
         )
-        // Con un lowercase() crudo, "Á" (U+00C1) ordenaría después de "b".
+        // Raw lowercase sorting would put "Á" (U+00C1) after "b".
         assertEquals(listOf("a", "b"), VenueSort.sourceOrder(venues).map { it.id })
     }
 
     @Test
     fun `premium primero conservando el orden de entrada`() {
-        // Esto es lo que exige un sort estable: dentro de cada nivel se conserva
-        // el orden que ya trae la lista. Si no fuera estable, dos negocios no
-        // premium podrían intercambiarse entre cargas y la lista "bailaría".
+        // Stable sorting preserves input order within each tier so non-Pro listings cannot
+        // swap places between loads.
         val venues = listOf(
             T.venue(id = "n1"),
             T.venue(id = "p1", isPremium = true),
@@ -53,14 +52,13 @@ class VenueSortTest {
 
     @Test
     fun `agrupa por estado efectivo y no por la columna cruda`() {
-        // La columna dice "open" pero el horario dice que está cerrado: tiene que
-        // caer en el grupo de cerrados.
+        // The raw status says open, but the schedule puts this venue in the closed group.
         val mienteAbierto = T.venue(
             id = "miente",
             status = VenueStatus.OPEN,
             openingHours = T.onlyDay(0, "18:00", "20:00"),
         )
-        // La columna dice "closed" pero el horario lo tiene abierto.
+        // The raw status says closed, but the schedule says the venue is open.
         val mienteCerrado = T.venue(
             id = "abierto",
             status = VenueStatus.CLOSED,

@@ -18,27 +18,15 @@ import com.clicklocal.vvn.repository.VvnRepository
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Puente para Swift.
- *
- * Existe por dos límites concretos de la interoperabilidad de Kotlin/Native y
- * SKIE, ninguno de los cuales debería ensuciar el núcleo:
- *
- *  1. **Los `Flow` solo se convierten a `AsyncSequence` en funciones de nivel
- *     superior.** Una propiedad de clase, o una función miembro, llega a Swift
- *     como el `StateFlow` crudo de kotlinx-coroutines y habría que recolectarla
- *     a mano con un `FlowCollector`. Por eso [exploreStateFlow] y
- *     [venueDetailStateFlow] son funciones sueltas.
- *
- *  2. **Los argumentos por default de Kotlin no cruzan a Objective-C.** Desde
- *     Swift, `ExploreViewModel(...)` exigiría pasar también el reloj y el
- *     `CoroutineScope`, y `FakeVvnDataSource(...)` una lambda suspendida. Las
- *     fábricas de abajo fijan los defaults de un lado solo.
- *
- * Compose no usa nada de este archivo: lee las propiedades y los constructores
- * directamente. Esto es exclusivamente el lado de iOS.
+ * Swift interop bridge. SKIE exposes top-level `Flow` functions as `AsyncSequence`;
+ * properties and member functions expose raw kotlinx-coroutines `StateFlow` and require a
+ * `FlowCollector`. [exploreStateFlow] and [venueDetailStateFlow] are top-level for that
+ * reason. Kotlin defaults are unavailable through Objective-C, so these factories supply
+ * the clock, coroutine scope and suspend lambdas. Compose uses Kotlin constructors and
+ * properties directly.
  */
 
-// ── Estado como AsyncSequence ───────────────────────────────────────────────
+// ── State as AsyncSequence ──────────────────────────────────────────────────
 
 fun exploreStateFlow(viewModel: ExploreViewModel): StateFlow<ExploreState> = viewModel.state
 
@@ -51,7 +39,7 @@ fun moreStateFlow(viewModel: MoreViewModel): StateFlow<MoreState> = viewModel.st
 fun venueDetailStateFlow(viewModel: VenueDetailViewModel): StateFlow<VenueDetailState> =
     viewModel.state
 
-// ── Fábricas con los defaults ya aplicados ──────────────────────────────────
+// ── Factories with defaults applied ─────────────────────────────────────────
 
 fun makeExploreViewModel(
     repository: VvnRepository,
@@ -74,7 +62,7 @@ fun makeVenueDetailViewModel(
     adminWhatsApp = adminWhatsApp,
 )
 
-/** Fuente de datos de fixtures. Se borra cuando la API exista. */
+/** Fixture data source. Remove once the API is available. */
 fun makeFixtureDataSource(
     reader: FixtureReader,
     devOverlay: Boolean,

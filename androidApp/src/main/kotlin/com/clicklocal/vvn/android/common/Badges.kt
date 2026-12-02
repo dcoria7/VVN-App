@@ -30,11 +30,8 @@ import com.clicklocal.vvn.android.theme.vvn
 import com.clicklocal.vvn.model.VenueStatus
 
 /**
- * Pastilla de estado abierto/cerrado.
- *
- * El texto lleva su propia descripción accesible porque el color solo no basta:
- * un lector de pantalla tiene que decir "Abierto", y alguien con daltonismo no
- * debe depender del verde contra el gris.
+ * Open or closed status badge. An accessible text label communicates status to screen
+ * readers and to people who cannot distinguish green from gray.
  */
 @Composable
 fun StatusPill(
@@ -66,7 +63,7 @@ fun StatusPill(
     }
 }
 
-/** Badge "Oferta". Ámbar, igual que en la web. */
+/** Amber "Oferta" badge, matching the website. */
 @Composable
 fun PromoBadge(modifier: Modifier = Modifier) {
     Row(
@@ -94,8 +91,8 @@ fun PromoBadge(modifier: Modifier = Modifier) {
 }
 
 /**
- * Promedio de calificación. **No se pinta nada debajo de 3 votos**: el núcleo ya
- * decidió eso y aquí solo llega `avgLabel == null`.
+ * Average rating. The shared layer supplies a null `avgLabel` below three votes, so the
+ * badge is hidden.
  */
 @Composable
 fun RatingBadge(
@@ -131,7 +128,7 @@ fun RatingBadge(
     }
 }
 
-/** Etiqueta de plaza sobre la foto de la tarjeta. */
+/** Shopping center label over the card photo. */
 @Composable
 fun PlazaChip(name: String, modifier: Modifier = Modifier) {
     Text(
@@ -148,7 +145,7 @@ fun PlazaChip(name: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Pastilla del giro, con punto de color. Usada en la ficha. */
+/** Business category pill with a colored dot, used on the detail screen. */
 @Composable
 fun CategoryPill(label: String, modifier: Modifier = Modifier) {
     Row(
@@ -175,7 +172,7 @@ fun CategoryPill(label: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Separador hairline, el de la web. */
+/** Hairline divider matching the website. */
 @Composable
 fun Hairline(modifier: Modifier = Modifier) {
     androidx.compose.foundation.layout.Box(
@@ -185,5 +182,5 @@ fun Hairline(modifier: Modifier = Modifier) {
     )
 }
 
-/** Caja redondeada de sección, el contenedor blanco de la web. */
+/** Rounded section container matching the white surface on the website. */
 val SectionShape = RoundedCornerShape(20.dp)

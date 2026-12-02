@@ -9,15 +9,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.serialization.builtins.ListSerializer
 
 /**
- * Los fixtures reales tienen que deserializar.
- *
- * Vive en `androidHostTest` y no en `commonTest` porque necesita leer archivos
- * del disco, y commonTest no tiene forma portable de hacerlo. Corre en la JVM,
- * que es donde está el sistema de archivos.
- *
- * Esto atrapa el fallo más caro de esta capa: un campo que la API manda distinto
- * de como lo declara el modelo. Sin el test, eso se ve como una pantalla de
- * "respuesta que no entendimos" en el emulador y hay que adivinar cuál campo es.
+ * Real fixtures must decode. androidHostTest runs on the JVM to read files from disk, which
+ * commonTest cannot do portably. This catches schema mismatches before they surface as a
+ * generic response error on the emulator.
  */
 class FixtureDecodingTest {
 
@@ -81,11 +75,9 @@ class FixtureDecodingTest {
 }
 
 /**
- * El camino Pro de la ficha, de extremo a extremo sobre los fixtures reales.
- *
- * Existe porque en la base real ninguna ficha es Pro: sin el overlay sintético,
- * las secciones de pago (menú, ofertas, acción de contacto) no se pintan nunca
- * y un fallo ahí pasa inadvertido hasta que un negocio paga.
+ * Exercise the Pro detail flow with real fixtures and the synthetic overlay. The captured
+ * catalog has no Pro listings, so the overlay is needed to cover paid sections such as
+ * menus, offers and contact actions.
  */
 class ProPathFixtureTest {
 
@@ -130,18 +122,16 @@ class ProPathFixtureTest {
 }
 
 /**
- * La acción principal de la ficha, calculada por el ViewModel sobre datos reales.
- *
- * Separa el "¿el dato llega?" del "¿la vista lo pinta?": si esto pasa y la barra
- * no aparece en pantalla, el fallo es de la capa de UI, no del núcleo.
+ * Verify that the ViewModel derives the primary action from real data. A missing action bar
+ * after this passes points to the UI layer.
  */
 class PrimaryActionFixtureTest {
 
     private val fixtures = java.io.File("../fixtures")
 
     @Test
-    // runBlocking y no runTest: el ViewModel corre en un dispatcher real, y el
-    // tiempo virtual de runTest nunca avanzaría hasta que termine.
+    // Use runBlocking. The ViewModel uses a real dispatcher that runTest's virtual
+    // scheduler cannot advance.
     fun `un negocio Pro con telefono produce la accion de WhatsApp`() =
         kotlinx.coroutines.runBlocking {
             val source = FakeVvnDataSource(
@@ -167,9 +157,8 @@ class PrimaryActionFixtureTest {
                 ),
             )
             viewModel.load(id)
-            // El repositorio hace el trabajo en Dispatchers.Default, así que hay
-            // que esperar a que el estado se asiente: leer `value` de inmediato
-            // devuelve el estado inicial de carga.
+            // The repository runs on Dispatchers.Default. Wait for the loaded state because
+            // reading `value` immediately returns the initial loading state.
             val state = kotlinx.coroutines.withTimeout(10_000) {
                 viewModel.state.first { !it.isLoading }
             }

@@ -1,16 +1,9 @@
 package com.clicklocal.vvn.rules
 
 /**
- * Pliegue de acentos y mayúsculas, compartido por el buscador y el slug.
- *
- * Se usa una tabla explícita en vez de la normalización Unicode de cada
- * plataforma (`java.text.Normalizer` en Android, `decomposedStringWithCanonicalMapping`
- * en iOS) **a propósito**: una tabla da exactamente el mismo resultado en las dos
- * apps y es testeable contra el JSON de la web. Dos normalizadores distintos
- * serían dos buscadores ligeramente distintos, y eso es justo lo que un núcleo
- * compartido existe para evitar.
- *
- * Cubre Latin-1 y la parte de Latin Extended-A que aparece en nombres de negocio.
+ * Fold accents and case for search and slugs. An explicit table gives Android and iOS
+ * identical results and supports parity tests against the web JSON. Covers Latin-1 and the
+ * Latin Extended-A characters used in venue names.
  */
 internal object TextFold {
 
@@ -39,7 +32,7 @@ internal object TextFold {
         put("źżž", 'z')
     }
 
-    /** Minúsculas, sin acentos. No toca espacios ni puntuación. */
+    /** Lowercase and remove accents while keeping spaces and punctuation. */
     fun fold(input: String): String = buildString(input.length) {
         for (char in input.lowercase()) {
             append(FOLD[char] ?: char)

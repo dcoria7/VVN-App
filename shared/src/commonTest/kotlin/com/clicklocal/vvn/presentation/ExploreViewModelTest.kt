@@ -5,9 +5,12 @@ import com.clicklocal.vvn.data.FraccionamientoPayload
 import com.clicklocal.vvn.data.RatingSummary
 import com.clicklocal.vvn.data.VenueDetailPayload
 import com.clicklocal.vvn.data.VvnDataSource
+import com.clicklocal.vvn.data.VvnJson
 import com.clicklocal.vvn.data.VvnWriteDataSource
 import com.clicklocal.vvn.model.Fraccionamiento
+import com.clicklocal.vvn.model.Parque
 import com.clicklocal.vvn.model.Venue
+import com.clicklocal.vvn.model.VenueLocation
 import com.clicklocal.vvn.repository.InMemoryPreferences
 import com.clicklocal.vvn.repository.VvnRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,30 +28,23 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * Tests del ViewModel de Explorar.
- *
- * La capa de presentación es donde el proyecto puso **las decisiones** (orden,
- * agrupación, paginación, filtros) y no tenía ni un test: los golden fixtures
- * cubren las reglas puras, pero no el ciclo de vida ni las carreras entre
- * cargas, que es justo donde estaban los defectos.
- *
- * Dos detalles de montaje que importan:
- *
- *  - El scope del ViewModel es **propio** y no el `TestScope`. Si fuera el del
- *    test, `runTest` esperaría a que terminen sus hijos y el ticker del minuto
- *    es un bucle infinito: el test se cuelga. Comparte el *scheduler*, que es lo
- *    que hace falta para que `advanceUntilIdle` lo controle.
- *  - Se entra por [ExploreViewModel.retry], no por `onAppear`, porque `retry`
- *    carga **sin** encender el ticker. Los tests que sí necesitan el ticker
- *    acotan el tiempo virtual a mano.
+ * Explore view-model tests cover presentation rules, lifecycle and races that the pure
+ * golden tests cannot see. Use a separate scope with the test scheduler so runTest does not
+ * wait for the infinite ticker. Load through [ExploreViewModel.retry] to avoid starting it.
+ * Ticker tests advance a bounded window of virtual time.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExploreViewModelTest {
 
-    /** Fuente controlable: responde con el coto que se le pida y puede tardar. */
+    /**
+     * Controllable data source that returns the requested neighborhood and can delay the
+     * response.
+     */
     private class FakeSource(
         private val venuesBySlug: Map<String, List<Venue>>,
         private val delays: Map<String, Long> = emptyMap(),
+        private val parques: List<Parque> = emptyList(),
+        private val searchIndex: FraccionamientoPayload.SearchIndex = FraccionamientoPayload.SearchIndex(),
     ) : VvnDataSource {
         var fraccionamientoCalls = 0
             private set
@@ -63,6 +59,8 @@ class ExploreViewModelTest {
             return FraccionamientoPayload(
                 fraccionamiento = Fraccionamiento(id = slug, name = slug, slug = slug),
                 venues = venues,
+                parques = parques,
+                searchIndex = searchIndex,
             )
         }
 
@@ -76,11 +74,8 @@ class ExploreViewModelTest {
     }
 
     /**
-     * Monta el ViewModel sobre el scheduler del test.
-     *
-     * `scope` es el del propio test: así `advanceUntilIdle` controla las cargas.
-     * Sirve para todo lo que entra por [ExploreViewModel.retry], que carga sin
-     * encender el ticker; el test del ticker usa [tickerFixture].
+     * Build the view model on the test scheduler. Use the test scope so `advanceUntilIdle`
+     * controls loads through [ExploreViewModel.retry]. Ticker tests use [tickerFixture].
      */
     private fun TestScope.fixture(
         source: VvnDataSource,
@@ -93,9 +88,8 @@ class ExploreViewModelTest {
     )
 
     /**
-     * Igual, pero en `backgroundScope`: `runTest` lo cancela al terminar y no
-     * espera a sus hijos, que es lo único que permite montar un ViewModel con el
-     * ticker encendido (un bucle infinito) sin colgar el test.
+     * Use `backgroundScope` for the ticker. At test completion runTest cancels it without
+     * waiting for the infinite loop.
      */
     private fun TestScope.tickerFixture(
         source: VvnDataSource,
@@ -108,6 +102,65 @@ class ExploreViewModelTest {
     )
 
     private fun openEveryDay() = T.onlyDay(0, "08:00", "20:00")
+
+    @Test
+    fun `explorar usa el indice de la API y filtra parques sin volver a la red`() = runTest {
+        val payload = VvnJson.instance.decodeFromString<FraccionamientoPayload>(
+            """
+            {
+                "fraccionamiento": {"id":"coto","name":"Coto","slug":"coto"},
+                "search_index": {
+                    "venues": {"negocio":"coffee pan brioche"},
+                    "parques": {"lago":"parque del lago juegos infantiles"}
+                }
+            }
+            """.trimIndent(),
+        )
+        val venues = listOf(T.venue(id = "negocio", name = "Local", openingHours = openEveryDay())) +
+            (1..4).map { T.venue(id = "gym-$it", name = "Gimnasio $it") }
+        val source = FakeSource(
+            venuesBySlug = mapOf("coto" to venues),
+            parques = listOf(
+                Parque(id = "lago", fraccionamientoId = "coto", name = "Del lago", slug = "del-lago"),
+                Parque(id = "pinos", fraccionamientoId = "coto", name = "Los pinos", slug = "los-pinos"),
+            ),
+            searchIndex = payload.searchIndex,
+        )
+        val viewModel = fixture(source, InMemoryPreferences("coto"))
+        viewModel.retry()
+        advanceUntilIdle()
+
+        viewModel.onQueryChange("BRIO\u00a0CHE")
+        assertEquals("negocio", viewModel.state.value.openVenues.single().id)
+
+        viewModel.onChipSelect(FilterChip.PARQUES)
+        viewModel.onQueryChange("INFANT\u202fLÁGO")
+        assertEquals("lago", viewModel.state.value.visibleParques.single().id)
+        assertEquals(2, viewModel.state.value.parques.size)
+
+        viewModel.onQueryChange("gimnnasio")
+        assertTrue(viewModel.state.value.visibleParques.isEmpty())
+        assertEquals(listOf("gym-1", "gym-2", "gym-3"), viewModel.state.value.suggestions.map { it.id })
+        viewModel.clearQuery()
+        assertEquals(2, viewModel.state.value.visibleParques.size)
+        assertEquals(1, source.fraccionamientoCalls)
+    }
+
+    @Test
+    fun `sin indice se busca por referencia como en la web`() = runTest {
+        val venue = T.venue(id = "pan", name = "Pan").copy(
+            location = VenueLocation(reference = "Junto a la glorieta"),
+            locationNote = "Planta baja",
+        )
+        val viewModel = fixture(FakeSource(mapOf("coto" to listOf(venue))))
+        viewModel.retry()
+        advanceUntilIdle()
+
+        viewModel.onQueryChange("glorieta")
+        assertEquals(1, viewModel.state.value.openTotal + viewModel.state.value.closedTotal)
+        viewModel.onQueryChange("planta baja")
+        assertTrue(viewModel.state.value.isEmpty)
+    }
 
     @Test
     fun `la carga publica los grupos ya ordenados`() = runTest {
@@ -133,9 +186,8 @@ class ExploreViewModelTest {
 
     @Test
     fun `una carga vieja no sobrescribe a la nueva`() = runTest {
-        // La carrera real: el primer coto tarda, el vecino cambia de selector y
-        // la respuesta lenta llegaba después, pintando los negocios del coto que
-        // ya había abandonado.
+        // A slow response for the first neighborhood must not replace the results after
+        // selection changes.
         val source = FakeSource(
             venuesBySlug = mapOf(
                 "lento" to listOf(T.venue(id = "del-lento", name = "Del lento")),
@@ -159,8 +211,8 @@ class ExploreViewModelTest {
 
     @Test
     fun `un coto vacio limpia las tarjetas del anterior`() = runTest {
-        // El early return de `recompute` conservaba el estado viejo cuando el
-        // coto nuevo no traía negocios: se veían las tarjetas del otro coto.
+        // The old `recompute` early return left the previous neighborhood's cards visible
+        // when the new one was empty.
         val source = FakeSource(
             mapOf(
                 "con-negocios" to listOf(T.venue(id = "uno", name = "Uno")),
@@ -332,21 +384,19 @@ class ExploreViewModelTest {
 
     @Test
     fun `el ticker se apaga al salir de la pantalla`() = runTest {
-        // Importa para la batería: el recálculo por minuto no debe seguir
-        // corriendo cuando la pantalla ya no está visible.
+        // Stop the minute ticker while the screen is hidden to avoid wasting battery.
         val source = FakeSource(mapOf("coto" to listOf(T.venue(id = "uno", name = "Uno"))))
         val viewModel = tickerFixture(source, InMemoryPreferences("coto"))
 
         viewModel.onAppear()
-        // Acotado a propósito: con el ticker encendido, `advanceUntilIdle`
-        // avanzaría el tiempo virtual para siempre.
+        // Advance a bounded interval because `advanceUntilIdle` would run forever with the
+        // ticker active.
         advanceTimeBy(2.minutes)
         runCurrent()
         assertTrue(viewModel.state.value.openTotal + viewModel.state.value.closedTotal > 0)
 
         viewModel.onDisappear()
-        // Ahora sí puede terminar: si el ticker siguiera vivo, esta línea se
-        // colgaría avanzando minutos virtuales sin fin.
+        // This completes only if the ticker has stopped advancing virtual time.
         advanceUntilIdle()
     }
 }

@@ -4,11 +4,8 @@ import android.content.Context
 import com.clicklocal.vvn.repository.VvnPreferences
 
 /**
- * Preferencia persistente del fraccionamiento elegido.
- *
- * Se usa `SharedPreferences` y no DataStore a propósito: es un solo String que
- * se lee una vez al arrancar, y DataStore obligaría a volver toda la cadena
- * suspendida para no ganar nada.
+ * Persist the chosen neighborhood. `SharedPreferences` keeps access synchronous for this
+ * single startup value.
  */
 class SharedPrefsPreferences(context: Context) : VvnPreferences {
 

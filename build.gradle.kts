@@ -1,5 +1,4 @@
-// Raíz: solo declara los plugins para que las versiones se resuelvan una vez.
-// Nada se aplica aquí; cada módulo aplica lo que necesita.
+// Declare plugin versions at the root and let each module apply the plugins it needs.
 plugins {
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.kotlin.serialization) apply false

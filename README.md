@@ -138,12 +138,10 @@ cd iosApp && xcodegen generate # regenera VVN.xcodeproj
 open VVN.xcodeproj
 ```
 
-El `.xcodeproj` **no se versiona**: sale de `iosApp/project.yml`. Antes de
-regenerarlo sobre una instalación existente, conservar su equipo de firma y
-bundle ID: el iPhone de revisión utiliza `com.dc.vvn`, mientras la plantilla
-usa `com.clicklocal.vvn` para producción. Cambiar el identificador crea otra app
-y no conserva automáticamente los datos o la vinculación de Mi negocio.
-Configurar también la URL de producción en el archivo local indicado más abajo.
+El `.xcodeproj` **no se versiona**: sale de `iosApp/project.yml`.
+Producción usa `com.dc.vvn`, el mismo identificador que la app instalada en
+el iPhone de revisión. Al regenerar, conservar el equipo de firma de esa
+instalación y configurar la URL de producción en el archivo local indicado más abajo.
 
 Desde la línea de comandos:
 
@@ -228,7 +226,7 @@ de consumir una respuesta y verifica el ambiente antes de su primer POST.
 |---|---|---|
 | API | Local por defecto, conectada a `vvn-pruebas` | `https://api.vivevallenorte.com/api/v1` |
 | Android | `com.clicklocal.vvn.staging` | `com.clicklocal.vvn` |
-| iOS (plantilla) | `com.clicklocal.vvn.staging` | `com.clicklocal.vvn`; instalación de revisión: `com.dc.vvn` |
+| iOS (plantilla) | `com.clicklocal.vvn.staging` | `com.dc.vvn` |
 | Datos y visitante | Preferencias independientes por instalación | Preferencias independientes por instalación |
 
 **API local:** desde VVN-API, `npm run build:staging` y `npm run start:staging`.
