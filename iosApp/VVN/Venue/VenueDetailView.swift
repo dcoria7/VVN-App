@@ -1,21 +1,15 @@
 import SwiftUI
 import VvnKit
 
-/// Ficha de negocio.
+/// Venue detail.
 ///
-/// El orden y la visibilidad de cada sección los decidió el núcleo
-/// (`VenueDetailState`): aquí no se evalúa el gate Pro ni se recalcula el
-/// estado. Esa separación es la que evita que iOS y Android terminen capando
-/// cosas distintas, que es justo lo que pasó en la web entre `VenueDetail.tsx`
-/// y `isFichaLocked`.
+/// `VenueDetailState` owns section order, visibility, Pro gating and opening status.
+/// Sharing these rules keeps both platforms consistent and avoids the divergence seen in
+/// the web implementation.
 ///
-/// Patrones nativos de iOS:
-///  - **Sin botón "atrás" propio** sobre la portada: rompería el edge-swipe del
-///    sistema. La barra de navegación se oculta sobre la foto y reaparece al
-///    bajar, pero el gesto sigue vivo.
-///  - `ShareLink` para compartir, no un `UIActivityViewController` a mano.
-///  - `.sheet` + `.presentationDetents` para el mapa grande.
-///  - `SFSafariViewController` para enlaces y PDF.
+/// Preserve system edge-swipe while the navigation bar is hidden over the cover. Use
+/// `ShareLink` for sharing, `.sheet` with `.presentationDetents` for the larger map, and
+/// `SFSafariViewController` for links and PDFs.
 struct VenueDetailView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -75,12 +69,12 @@ struct VenueDetailView: View {
         .task { await model.observe() }
     }
 
-    // ── Contenido ────────────────────────────────────────────────────────────
+    // ── Content ──────────────────────────────────────────────────────────────
 
     private var content: some View {
         ScrollView {
-            // Secciones acotadas: mantener su altura estable evita el ciclo de
-            // relayout del stack lazy al entrar la galería y las promociones.
+            // Keep section heights stable to prevent repeated layout in the lazy stack as
+            // the gallery and promotions load.
             VStack(alignment: .leading, spacing: 0) {
                 cover
                     .overlay(alignment: .bottom) {
@@ -282,8 +276,8 @@ struct VenueDetailView: View {
                     .tint(Brand.green)
                     .frame(minHeight: minTouchTarget)
 
-                    // Google Maps en secundario: en iOS lo esperado es que el
-                    // botón principal abra Apple Maps sin preguntar.
+                    // The primary action opens Apple Maps directly. Google Maps stays in
+                    // the secondary menu.
                     Menu {
                         Button("Abrir en Google Maps") {
                             DirectionsLauncher.openGoogleMaps(url: directions.googleMaps)
@@ -397,7 +391,7 @@ struct VenueDetailView: View {
         }
     }
 
-    /// Agrupa por categoría **conservando el orden** en que vienen del núcleo.
+    /// Group by category while preserving the order supplied by the shared layer.
     private var groupedMenu: [(String, [MenuItem])] {
         var order: [String] = []
         var buckets: [String: [MenuItem]] = [:]
@@ -448,14 +442,12 @@ struct VenueDetailView: View {
         .padding(.top, 8)
     }
 
-    // ── Acción principal, en la zona del pulgar ──────────────────────────────
+    // ── Primary action within thumb reach ────────────────────────────────────
 
-    /// La acción principal, ya resuelta a un tipo de Swift.
+    /// Resolve the primary action to a Swift type.
     ///
-    /// El `switch` sobre la sealed class vive aquí y **no** dentro de un
-    /// `@ViewBuilder`: mezclarlos hacía que `safeAreaInset` recibiera un
-    /// `EmptyView` y no volviera a evaluarse cuando el estado cambiaba de
-    /// `None` a `WhatsApp`, así que el botón no aparecía nunca.
+    /// Resolve the sealed class outside the `@ViewBuilder`. Otherwise `safeAreaInset`
+    /// retained an `EmptyView` when the state changed from `None` to `WhatsApp`.
     private enum PrimaryActionUI {
         case whatsApp(chat: String, deep: String)
         case website(url: String)

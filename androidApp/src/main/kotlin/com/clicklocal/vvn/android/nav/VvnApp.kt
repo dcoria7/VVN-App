@@ -45,15 +45,9 @@ import com.clicklocal.vvn.repository.VvnRepository
 import com.clicklocal.vvn.repository.Outcome
 
 /**
- * Las tres pestañas, cupones y la ficha.
- *
- * El menú lateral de la web (`VvnMenu`) **no se porta**: es una convención web.
- * El selector de fraccionamiento tampoco es un control que navega como allá: es
- * preferencia persistente y vive dentro de Explorar.
- *
- * La barra de pestañas se oculta en la ficha para que la portada llegue a tope,
- * y el regreso es el back del sistema (con gesto predictivo, declarado en el
- * manifest), no un botón propio como único camino.
+ * Hosts the three tabs, coupons and venue detail. The website's sidebar is web-specific.
+ * Explore stores the neighborhood selection as a preference. On venue detail, hide the tab
+ * bar so the cover reaches the top and keep system back and predictive back available.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,7 +136,7 @@ fun VvnApp(
                     factory = AndroidExploreViewModel.Factory(repository, preferences),
                 )
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                // El ticker del minuto solo corre mientras la pantalla está viva.
+                // Run the minute ticker while the screen is active.
                 DisposableEffect(Unit) {
                     viewModel.core.onAppear()
                     onDispose { viewModel.core.onDisappear() }

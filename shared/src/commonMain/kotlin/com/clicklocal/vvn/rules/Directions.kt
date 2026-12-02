@@ -1,26 +1,20 @@
 package com.clicklocal.vvn.rules
 
 /**
- * "Cómo llegar". El núcleo solo arma las URLs; **quién las abre y con qué
- * selector es decisión de cada plataforma**, y divergen a propósito:
- *
- *  - iOS: se abre Apple Maps directo con `MKMapItem.openInMaps`, y Google Maps
- *    queda en un `Menu` secundario. Preguntar primero no es nativo en iOS, así
- *    que el diálogo de la web **no se porta**.
- *  - Android: se lanza un `ACTION_VIEW` con `geo:` y **el sistema** ofrece el
- *    selector de apps instaladas. Aquí sí el selector es lo nativo — al revés
- *    que en iOS.
+ * Build directions URLs in the shared layer and let each platform open them. iOS opens
+ * Apple Maps directly via `MKMapItem.openInMaps` and keeps Google Maps in a secondary
+ * `Menu`. Android uses `ACTION_VIEW` with `geo:` so the system offers installed map apps.
  */
 object Directions {
 
-    /** Indicaciones en Apple Maps (abre la app en iOS). */
+    /** Apple Maps directions URL, which opens the app on iOS. */
     fun appleMaps(lat: Double, lng: Double): String = "maps://?daddr=$lat,$lng&dirflg=d"
 
-    /** Universal de Google Maps: abre la app si está instalada, si no el sitio. */
+    /** Universal Google Maps URL opens the app when installed or the website otherwise. */
     fun googleMaps(lat: Double, lng: Double): String =
         "https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving"
 
-    /** Intent `geo:` de Android: deja que el sistema ofrezca las apps de mapas. */
+    /** Android `geo:` intent lets the system offer installed map apps. */
     fun geo(lat: Double, lng: Double, label: String? = null): String {
         val destination = "$lat,$lng"
         val name = label?.trim()
@@ -28,7 +22,7 @@ object Directions {
         return "geo:$destination?q=$query"
     }
 
-    /** "Ver mapa" en web, como fallback si no hay app de mapas. */
+    /** Web map fallback when no map app is available. */
     fun webFallback(lat: Double, lng: Double): String =
         "https://www.google.com/maps/search/?api=1&query=$lat,$lng"
 }

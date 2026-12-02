@@ -122,12 +122,25 @@ fun TodayScreen(
     if (articleOpen) {
         TodayArticleReader(state, onRetryArticle) { articleOpen = false; onCloseArticle() }
     }
+    val viewedStories = remember(context) { context.getSharedPreferences("viewedStories", android.content.Context.MODE_PRIVATE) }
+    var seenStoryIds by remember(viewedStories) { mutableStateOf(viewedStories.all.keys.toSet()) }
     var selectedStory by remember { mutableStateOf<TodayStorySelection?>(null) }
     selectedStory?.let { selection ->
-        TodayStoryViewer(selection, onClose = { selectedStory = null }, onOpenVenue = { id ->
-            selectedStory = null
-            onVenueClick(id)
-        })
+        TodayStoryViewer(
+            selection,
+            onClose = { selectedStory = null },
+            onViewed = { story ->
+                if (story.id !in seenStoryIds) {
+                    val now = System.currentTimeMillis()
+                    val expired = viewedStories.all.filterValues { (it as? Long ?: 0L) <= now }.keys
+                    val editor = viewedStories.edit()
+                    expired.forEach { editor.remove(it) }
+                    editor.putLong(story.id, story.expiresAtMillis).apply()
+                    seenStoryIds = seenStoryIds - expired + story.id
+                }
+            },
+            onOpenVenue = { id -> selectedStory = null; onVenueClick(id) },
+        )
     }
     PullToRefreshBox(
         isRefreshing = state.isRefreshing || state.discovery.isLoading,
@@ -151,7 +164,7 @@ fun TodayScreen(
                                 TodayEmptySection(null,
                                     "Aún no hay historias de hoy. Las fotos que publiquen los negocios aparecerán aquí durante 24 horas.")
                             } else if (stories.isNotEmpty()) {
-                                TodayStoriesRow(stories) { story ->
+                                TodayStoriesRow(stories, seenStoryIds) { story ->
                                     selectedStory = TodayStorySelection(stories, stories.indexOfFirst { it.id == story.id })
                                 }
                             }

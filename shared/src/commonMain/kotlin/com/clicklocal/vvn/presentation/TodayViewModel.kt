@@ -79,7 +79,7 @@ data class TodayState(
 
 data class TodayOffer(val venueId: String, val venueName: String, val promotion: PromotionCard)
 
-/** Feed de toda la zona. Los avisos aparecen únicamente en la primera página. */
+/** Feed for the entire area. Announcements appear only on the first page. */
 class TodayViewModel(
     private val repository: VvnRepository,
     private val clock: () -> Instant = { Clock.System.now() },

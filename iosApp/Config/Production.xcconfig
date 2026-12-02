@@ -1,4 +1,4 @@
 VVN_ENVIRONMENT = production
-// Completar Production.local.xcconfig con la URL pública real. Sin fallback.
+// Set the public API URL in Production.local.xcconfig. There is no fallback.
 VVN_API_BASE_URL =
 #include? "Production.local.xcconfig"

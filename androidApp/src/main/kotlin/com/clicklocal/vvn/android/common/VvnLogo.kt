@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.times
 import com.clicklocal.vvn.R
 
-/** Recurso oficial compartido por encabezados y fichas, sin tintes del tema. */
+/** Official logo shared by headers and detail screens, with its original colors. */
 @Composable
 fun VvnLogo(
     modifier: Modifier = Modifier,

@@ -1,10 +1,8 @@
 package com.clicklocal.vvn.rules
 
 /**
- * Giros curados. Puerto de `src/lib/venue-category.ts`.
- *
- * **El orden del arreglo importa**: define el orden de los chips de filtro en la
- * UI. `null`/desconocido = el negocio solo aparece bajo "Todos".
+ * Curated categories from `src/lib/venue-category.ts`. Array order sets chip order. Venues
+ * with null or unknown categories appear only under "Todos".
  */
 object VenueCategory {
 
@@ -28,9 +26,9 @@ object VenueCategory {
 
     private val byValue: Map<String, Option> = ALL.associateBy { it.value }
 
-    /** Etiqueta legible de un giro; desconocido o `null` → `null`. */
+    /** Readable category label. Returns `null` for missing or unknown categories. */
     fun label(value: String?): String? = value?.let { byValue[it]?.label }
 
-    /** Normaliza una entrada: valor válido o `null`. */
+    /** Normalize to a valid category or `null`. */
     fun normalize(raw: String?): String? = raw?.trim()?.takeIf { byValue.containsKey(it) }
 }

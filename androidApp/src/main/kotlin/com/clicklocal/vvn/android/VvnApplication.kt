@@ -20,11 +20,9 @@ import com.clicklocal.vvn.interop.makeRepository
 import kotlinx.coroutines.delay
 
 /**
- * Contenedor de dependencias a mano.
- *
- * No hay Hilt ni Koin: el grafo son tres objetos y meter un inyector aquí
- * costaría más (plugin, kapt/KSP, tiempo de build) de lo que resuelve. Cuando
- * el grafo crezca, este es el punto único por donde entra.
+ * Dependency container. The graph currently has three objects, so Hilt or Koin would add
+ * build tooling and cost for little benefit. Keep this as the entry point as the graph
+ * grows.
  */
 class VvnApplication : Application(), SingletonImageLoader.Factory {
 

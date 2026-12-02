@@ -31,6 +31,7 @@ struct TodayView: View {
     @State private var model = TodayModel()
     @State private var path = NavigationPath()
     @State private var storySelection: TodayStorySelection?
+    @State private var seenStories = UserDefaults.standard.dictionary(forKey: "viewedStories") as? [String: Int64] ?? [:]
     @State private var pendingStoryVenue: String?
     @State private var articleSelection: TodayArticleSelection?
     @State private var entrepreneurSelection: TodayEntrepreneurSelection?
@@ -41,6 +42,14 @@ struct TodayView: View {
     @State private var impressionFrames: [String: CGRect] = [:]
     @State private var screenVisible = false
     @State private var campaignError = false
+
+    private func markStoryViewed(_ story: TodayStory) {
+        guard seenStories[story.id] == nil else { return }
+        let now = Date().timeIntervalSince1970 * 1000
+        seenStories = seenStories.filter { Double($0.value) > now }
+        seenStories[story.id] = story.expiresAtMillis
+        UserDefaults.standard.set(seenStories, forKey: "viewedStories")
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -124,7 +133,7 @@ struct TodayView: View {
             .fullScreenCover(item: $storySelection, onDismiss: {
                 if let id = pendingStoryVenue { path.append(VenueRoute(id: id)); pendingStoryVenue = nil }
             }) { selection in
-                TodayStoryViewer(selection: selection) { id in
+                TodayStoryViewer(selection: selection, onViewed: markStoryViewed) { id in
                     pendingStoryVenue = id
                     storySelection = nil
                 }
@@ -163,7 +172,7 @@ struct TodayView: View {
                 title: "", message: "Aún no hay historias de hoy. Las fotos que publiquen los negocios aparecerán aquí durante 24 horas."
             )
         } else if !model.state.stories.isEmpty {
-            TodayStoriesRow(stories: model.state.stories) { story in
+            TodayStoriesRow(stories: model.state.stories, seen: seenStories) { story in
                 storySelection = TodayStorySelection(id: story.id, stories: model.state.stories)
             }
         }

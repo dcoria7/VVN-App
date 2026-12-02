@@ -15,11 +15,11 @@ class DailyUpdateFreshnessTest {
 
     @Test
     fun `la ventana es de 24 horas exactas`() {
-        // 23 h 59 min: vigente.
+        // Still valid after 23 hours and 59 minutes.
         assertTrue(DailyUpdateFreshness.isFresh("2026-10-18T15:01:00Z", now))
-        // 24 h justas: ya no (el corte es estricto).
+        // Exactly 24 hours is outside the strict validity window.
         assertFalse(DailyUpdateFreshness.isFresh("2026-10-18T15:00:00Z", now))
-        // 25 h: no.
+        // Expired after 25 hours.
         assertFalse(DailyUpdateFreshness.isFresh("2026-10-18T14:00:00Z", now))
     }
 
@@ -32,8 +32,7 @@ class DailyUpdateFreshnessTest {
 
     @Test
     fun `una actualizacion caducada se trata como inexistente aunque traiga datos`() {
-        // Esto es lo que importa en la app: la API puede servir una respuesta
-        // cacheada 300 s, así que el cliente no puede confiar en que ya filtró.
+        // The API may cache a response for 300 seconds, so the client also checks expiry.
         val vieja = T.venue().copy(
             dailyUpdate = DailyUpdate(
                 text = "El menú de ayer",

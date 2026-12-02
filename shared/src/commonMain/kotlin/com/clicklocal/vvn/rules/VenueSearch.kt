@@ -4,25 +4,15 @@ import com.clicklocal.vvn.model.Venue
 import kotlin.math.min
 
 /**
- * Buscador. Puerto de `src/lib/venue-search.ts`.
- *
- * El matching es **AND por token**: cada palabra del query debe pegar como
- * subcadena de alguna palabra del haystack. El haystack se arma una vez por
- * negocio e incluye **sinónimos del giro**, porque la gente busca "coffee" y el
- * label curado dice "Cafetería".
- *
- * Para el estado vacío hay un score difuso (Levenshtein sobre el prefijo) que
- * alimenta el "¿Quizá buscabas…?".
- *
- * Nota: el prompt de arranque decía que la búsqueda "no normaliza acentos". El
- * código de la web **sí** los normaliza (NFD + quita diacríticos), y es el código
- * el que manda. Aquí se normaliza igual, con [TextFold].
+ * Search ported from `src/lib/venue-search.ts`. Every query token must be a substring of a
+ * word in the indexed text. Build it once per venue and include category synonyms so
+ * "coffee" can find "Cafetería". Use Levenshtein prefix scoring for empty-result
+ * suggestions and [TextFold] for accent folding to match the web's NFD normalization.
  */
 object VenueSearch {
 
     /**
-     * Sinónimos por giro: palabras que la gente usa y no están en el label.
-     * La fuente son las búsquedas reales del tracking de la web.
+     * Category synonyms based on actual website searches.
      */
     private val CATEGORY_ALIASES: Map<String, String> = mapOf(
         "cafeteria" to "cafe coffee desayuno",
@@ -39,23 +29,23 @@ object VenueSearch {
         "mascotas" to "vet veterinaria perro gato pet grooming",
     )
 
-    /** Umbral mínimo para proponer algo como sugerencia. */
+    /** Minimum score for a suggestion. */
     const val SUGGESTION_THRESHOLD: Double = 0.55
 
-    private val WHITESPACE = Regex("""\s+""")
+    // Matches JavaScript's \s character set, including non-breaking spaces.
+    private val WHITESPACE = Regex("[\u0009-\u000d \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+")
+    private val COMBINING_MARKS = Regex("[\u0300-\u036f]")
     private val NON_ALNUM = Regex("""[^a-z0-9]+""")
 
-    /** Minúsculas, sin acentos, espacios colapsados. */
+    /** Lowercase, remove accents and collapse whitespace. */
     fun normalize(text: String): String =
-        TextFold.fold(text).replace(WHITESPACE, " ").trim()
+        TextFold.fold(text).replace(COMBINING_MARKS, "").replace(WHITESPACE, " ").trim(' ')
 
     /**
-     * Texto buscable a partir de campos sueltos.
-     *
-     * El **orden de las partes** reproduce exactamente el de `venueSearchText`
-     * en la web (nombre, plaza, sub, etiqueta del giro, descripción, dirección,
-     * sinónimos, etiquetas). No es cosmético: el golden test compara la cadena
-     * resultante carácter por carácter contra la que produce el TypeScript.
+     * Build searchable text from individual fields. Match the web's `venueSearchText`
+     * order: name, shopping center, subtitle, category label, description, address,
+     * synonyms and tags. The golden test compares the result character by character with
+     * TypeScript.
      */
     fun haystackOfFields(
         name: String,
@@ -73,14 +63,11 @@ object VenueSearch {
         return normalize(parts.filter { !it.isNullOrBlank() }.joinToString(" "))
     }
 
-    /** Texto buscable de un negocio, ya normalizado, con sinónimos del giro. */
+    /** Normalized venue search text with category synonyms. */
     fun haystackOf(venue: Venue, plazaName: String? = null): String = haystackOfFields(
         name = venue.name,
         plazaName = plazaName,
-        // La web manda un solo campo `sub`; aquí se prefiere la nota de ubicación
-        // dentro de la plaza ("frente al food court") y si no, la referencia.
-        sub = venue.locationNote?.takeIf { it.isNotBlank() }
-            ?: venue.location.reference.takeIf { it.isNotBlank() },
+        sub = venue.location.reference,
         category = venue.category,
         categoryLabel = VenueCategory.label(venue.category),
         description = venue.description,
@@ -88,14 +75,14 @@ object VenueSearch {
         tags = venue.tags,
     )
 
-    /** Texto buscable de un parque (nombre + amenidades). */
+    /** Searchable park text from name and amenities. */
     fun haystackOfParque(name: String, sub: String? = null): String =
         normalize(listOfNotNull(name, sub?.takeIf { it.isNotBlank() }).joinToString(" "))
 
     /**
-     * Cada token del query debe aparecer como subcadena de alguna palabra del
-     * haystack. "plaza imp" pega en "plaza imperio"; "cafe" pega en
-     * "cafeteria cafe coffee…" gracias a la normalización y los sinónimos.
+     * Every query token must match a substring of an indexed word. For example, "plaza imp"
+     * matches "plaza imperio" and "cafe" matches "cafeteria cafe coffee" through accent
+     * folding and synonyms.
      */
     fun matches(queryNormalized: String, haystack: String): Boolean {
         if (queryNormalized.isEmpty()) return true
@@ -105,11 +92,9 @@ object VenueSearch {
     }
 
     /**
-     * Qué tan cerca está el query del haystack (0–1): fracción de tokens con
-     * match exacto o casi. Un token de ≥4 letras tolera 1 edición sobre el
-     * prefijo, que es lo que parece un error de tecla ("Ozzo"→"Oxxo",
-     * "gimnnasio"→"gimnasio"). Los tokens de <4 letras son demasiado ambiguos
-     * para difuso y solo cuentan si pegan exacto.
+     * Similarity from 0 to 1 based on the fraction of exact or near matches. Tokens of four
+     * letters or more allow one prefix edit, such as the extra character in "gimnnasio".
+     * Shorter tokens must match exactly.
      */
     fun suggestionScore(queryNormalized: String, haystack: String): Double {
         val tokens = queryNormalized.split(" ").filter { it.isNotEmpty() }
@@ -134,7 +119,7 @@ object VenueSearch {
         return total / tokens.size
     }
 
-    /** Levenshtein clásico con una sola fila; suficiente para tokens cortos. */
+    /** Single-row Levenshtein distance for short tokens. */
     internal fun levenshtein(a: String, b: String): Int {
         if (a == b) return 0
         if (a.isEmpty()) return b.length

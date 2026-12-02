@@ -5,9 +5,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 enum class PromotionKind {
-    /** Oferta informativa, sin código. */
+    /** Informational offer with no code. */
     @SerialName("promo") PROMO,
-    /** Canjeable: trae `code`. */
+    /** Redeemable promotion with a `code`. */
     @SerialName("coupon") COUPON,
 }
 
@@ -18,16 +18,16 @@ data class Promotion(
     val kind: PromotionKind = PromotionKind.PROMO,
     val title: String,
     val description: String? = null,
-    /** Badge de descuento (display): "2x1", "20% OFF", "-$50". */
+    /** Display discount badge, such as "2x1", "20% OFF" or "-$50". */
     val discountLabel: String? = null,
-    /** Código de canje. `null` en una promo. */
+    /** Redemption code. `null` for an offer. */
     val code: String? = null,
     val imageUrl: String? = null,
-    /** Condiciones / letra chica. */
+    /** Terms and fine print. */
     val terms: String? = null,
-    /** Inicio **inclusivo** de la vigencia (ISO). */
+    /** Inclusive start of validity, as an ISO timestamp. */
     val startsAt: String? = null,
-    /** Fin **exclusivo** de la vigencia (ISO). */
+    /** Exclusive end of validity, as an ISO timestamp. */
     val endsAt: String? = null,
     val isActive: Boolean = true,
     val views: Int = 0,

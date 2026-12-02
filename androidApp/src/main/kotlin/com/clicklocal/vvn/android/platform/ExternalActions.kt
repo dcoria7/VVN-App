@@ -11,19 +11,13 @@ import com.clicklocal.vvn.BuildConfig
 import com.clicklocal.vvn.rules.VenuePath
 
 /**
- * Salidas de la app hacia el sistema.
- *
- * Divergen de iOS a propósito:
- *  - **Cómo llegar** lanza `ACTION_VIEW` con `geo:` y deja que **el sistema**
- *    ofrezca el selector de apps (Google Maps, Waze, lo que el vecino tenga).
- *    Aquí el selector sí es lo nativo; en iOS no, y allá se abre Apple Maps
- *    directo. El diálogo propio de la web no se porta a ninguna de las dos.
- *  - **Enlaces y PDF** abren en Custom Tabs, no en el navegador externo: el
- *    vecino no sale de la app y regresa con el back del sistema.
+ * Opens system destinations. For directions, Android sends `ACTION_VIEW` with a `geo:` URI
+ * and lets the user choose an installed map app. iOS opens Apple Maps directly. Links and
+ * PDFs use Custom Tabs and return via system back.
  */
 object ExternalActions {
 
-    /** Abre un enlace en Custom Tabs, con el verde de la marca en la barra. */
+    /** Opens a link in a Custom Tab with a brand-green toolbar. */
     fun openLink(context: Context, url: String, toolbarArgb: Int) {
         val intent = CustomTabsIntent.Builder()
             .setShowTitle(true)
@@ -41,8 +35,8 @@ object ExternalActions {
     }
 
     /**
-     * Cómo llegar. Se intenta `geo:` para que salga el selector del sistema; si
-     * no hay ninguna app de mapas instalada, se cae a Google Maps en web.
+     * Directions prefer a `geo:` URI so the system can offer installed map apps. Fall back
+     * to Google Maps on the web.
      */
     fun openDirections(context: Context, geoUri: String, webFallback: String) {
         try {
@@ -53,8 +47,7 @@ object ExternalActions {
     }
 
     /**
-     * WhatsApp: primero el deep link a la app, y si no está instalada, wa.me en
-     * el navegador. Nada de abrir Custom Tabs aquí: el vecino quiere su WhatsApp.
+     * Open the WhatsApp app first. Fall back to wa.me in the browser.
      */
     fun openWhatsApp(context: Context, deepLink: String, chatUrl: String) {
         try {
@@ -64,7 +57,7 @@ object ExternalActions {
         }
     }
 
-    /** Compartir con el share sheet del sistema. */
+    /** Share using the system share sheet. */
     fun share(context: Context, text: String, subject: String) {
         ShareCompat.IntentBuilder(context)
             .setType("text/plain")
@@ -77,7 +70,7 @@ object ExternalActions {
     fun shareUrl(url: String, promotion: Boolean = false): String =
         VenuePath.attributedShareUrl(url, "android", BuildConfig.VVN_ENVIRONMENT == "staging", promotion)
 
-    /** Copiar al portapapeles. Devuelve false si el sistema lo bloquea. */
+    /** Copy to the clipboard. Returns false if the system blocks the operation. */
     fun copyToClipboard(context: Context, label: String, value: String): Boolean {
         val manager = context.getSystemService(android.content.ClipboardManager::class.java)
             ?: return false
@@ -89,7 +82,7 @@ object ExternalActions {
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (_: ActivityNotFoundException) {
-            // Sin navegador instalado no hay nada que hacer; no se tumba la app.
+            // Ignore the action gracefully if no browser is installed.
         }
     }
 }

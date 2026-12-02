@@ -7,7 +7,7 @@ import kotlinx.serialization.json.*
 import org.junit.Assume.assumeTrue
 import kotlin.test.*
 
-/** Integración opt-in. Solo la API local, que se identifica como staging. */
+/** Opt-in integration against the local API, which identifies itself as staging. */
 class LiveStagingApiTest {
     @Test fun `cliente real contra staging con fixtures aislados`() = runBlocking {
         val manifestPath = System.getenv("VVN_STAGING_FIXTURES")

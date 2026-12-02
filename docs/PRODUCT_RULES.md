@@ -16,6 +16,11 @@ publicación en producción.
 
 ## Plataformas y fuentes
 
+- En iOS, `PrivacyInfo.xcprivacy` declara `UserDefaults` con motivo `CA92.1`.
+  Se usa para recordar el fraccionamiento, conservar localmente el contexto de
+  enlaces entrantes a fichas y migrar al llavero el identificador anterior de
+  calificaciones, borrando la copia antigua tras la migración.
+
 - iOS usa SwiftUI; Android usa Jetpack Compose; reglas y acceso a datos se
   comparten en Kotlin Multiplatform. Consultar siempre las skills de plataforma
   indicadas en AGENTS.md antes de cambiar las apps.
@@ -31,8 +36,9 @@ publicación en producción.
 
 - Tabs, en este orden: Descubre (inicio, icono Home), Explorar, Más.
 - Más no incluye selector de fraccionamiento (confirmado el 1 de diciembre).
-  La selección del directorio permanece en Explorar; Más conserva Mi negocio y
-  ayuda/contacto/privacidad. Implementado en iOS y Android.
+  La selección del directorio permanece en Explorar. Más conserva Mi negocio y
+  Ayuda. Aviso de privacidad va inmediatamente debajo de Preguntas frecuentes.
+  Al pie se muestra la versión tomada del bundle en iOS y de la variante en Android.
 - Cupones no es un tab: se abre desde “Ver todas” en las ofertas de Descubre.
 - Logo oficial: composición “Vive / Valle Norte / by ClickLocal”, a la izquierda
   de la barra superior, sin cápsula ni fondo decorativo. Colores del componente
@@ -55,6 +61,12 @@ publicación en producción.
   se detuvieron los procesos propios tras comprobar sintaxis y build Android.
   Esta corrección aún no se instaló en el iPhone.
 - En Explorar: logo, buscador, selector Capital Norte / Valle Imperial.
+- El buscador de Explorar sigue el de la web pública. La API entrega
+  `search_index` por fraccionamiento y la app filtra al escribir con coincidencia
+  parcial de cada palabra. En negocios incluye giro, alias, etiquetas, plaza,
+  referencia, descripción y dirección. En el chip Parques busca nombre y
+  amenidades. El estado vacío admite hasta tres sugerencias de negocios.
+  Respuestas antiguas de la API usan los campos públicos del listado.
 - Encabezados de Explorar: “Abiertos ahora” y “Cerrados ahora” sin números
   junto al título, en iOS y Android. Los totales internos siguen sirviendo a
   la paginación. Compilaciones aprobadas y actualización instalada en el iPhone.
@@ -102,20 +114,12 @@ publicación en producción.
   compilaciones iOS (simulador) y Android (staging/producción) aprobadas.
   Cuadrícula iOS revisada con contenido real; revisión visual Android pendiente.
 - Tocar una foto de esa cuadrícula abre una vista previa a pantalla completa,
-  como la web: fondo negro, imagen completa sin recorte, contador, anterior y
-  siguiente sin bucle, swipe horizontal, pinch y doble toque para zoom hasta 3x.
-  Conservar la posición de la ficha al cerrar y ofrecer cierre accesible y
-  controles alternativos a los gestos. Carga y error con reintento en el visor.
-  No modifica la imagen del header ni activa analíticos. Implementado en
-  SwiftUI/UIKit y Compose; APK staging e iOS dispositivo compilados. XCTest
-  aprobado con Laboratorio Del Valle: apertura, contador, zoom con botón,
-  swipe, anterior/siguiente y cierre; sin enviar votos ni contactos. Capturas
-  `artifacts/venue-detail/ios-photo-preview.png` e `ios-photo-zoom.png`.
-  Instalado en el iPhone el 29 de noviembre conservando la vinculación.
-  Revisión visual Android y prueba manual de pinch/doble toque pendientes.
-
-## Ficha de negocio: información continua
-
+  con fondo negro, imagen completa y contador cuando hay varias fotos. Deslizar
+  horizontalmente cambia de foto con paginación continua y finita. Pellizcar o
+  tocar dos veces amplía hasta 3×. A escala normal, arrastrar hacia abajo cierra
+  el visor. Con zoom, arrastrar mueve la foto. Sin botones de navegación, zoom
+  ni cierre; conservar acciones de accesibilidad y Atrás en Android. Mostrar
+  carga y reintento en caso de error.
 - Referencia confirmada por el usuario: detalle móvil de la web. Conservar la
   foto y proporción del header; unirla al cuerpo mediante esquinas superiores
   curvas. El cuerpo usa una sola superficie clara (adaptada al tema), sin
@@ -280,10 +284,43 @@ publicación en producción.
 - “Planes para el fin de semana”: sección independiente del blog. Actualmente
   muestra estado vacío: la API no tiene una agenda con fechas estructuradas.
   No reutilizar guías ni presentar eventos pasados como planes próximos.
-- “Tu pasaporte VVN”: placeholder informativo “Próximamente”. No inventar visitas,
-  progreso, recompensas ni reglas que todavía no están definidas.
+- “Tu pasaporte VVN” muestra “Próximamente” hasta implementar el plan aprobado.
 - Las secciones sin contenido conservan estado vacío o placeholder, EXCEPTO los
   swimlanes de destacados, patrocinados y emprendedores, que deben desaparecer completamente.
+
+## Pasaporte VVN (plan aprobado)
+
+Pendiente de diseño e implementación. El pasaporte general reúne negocios del
+directorio aprobados por VVN, incluidos los de plan gratuito. Vive en Descubre
+con reto activo, premio, vigencia, progreso y acceso a la ficha de cada negocio.
+«Ver pasaportes de negocios» abre la lista de retos personalizados de negocios
+Pro, accesibles también desde cada ficha. Cada reto muestra su premio, las
+compras elegibles, la vigencia y el progreso del vecino.
+
+- Para el piloto, una ruta general con tres negocios, un reto Pro y un premio
+  alcanzable por reto. El general suma un sello por negocio distinto. El
+  personalizado suma por compras elegibles repetidas en el mismo local. Una
+  compra puede sumar a ambos retos con una sola confirmación.
+- En caja, el vecino muestra un QR temporal de un solo uso. El negocio lo
+  escanea en **Mi negocio → Validar compra**, revisa las condiciones y confirma
+  tras comprobar el cobro. VVN-API registra una sola validación y los sellos
+  elegibles. Un reintento recupera el resultado sin duplicar sellos. El vecino
+  ve el avance y el comercio conserva el historial.
+- Al completar un reto, **Canjear beneficio** genera un QR distinto de un solo
+  uso que el comercio valida. Antes de publicar, indicar quién entrega el
+  premio, dónde se canjea y hasta cuándo.
+- Un comercio gratuito autorizado tendrá acceso limitado a validar compras y
+  canjes del pasaporte general desde su dispositivo vinculado. El permiso de
+  editar la ficha sigue sujeto a las reglas de Mi negocio. Configurar un reto
+  propio requiere Pro vigente.
+- Diseñar primero Descubre, el detalle general, la lista y el detalle de retos
+  Pro y el flujo de caja. Validar en iOS y Android por separado una compra que
+  sume a ambos, su reintento y un canje completo.
+- El check-in se retoma una vez terminado Pasaporte. La primera etapa validará
+  por ubicación las visitas, incluidas las que no generen compra, y avisará al
+  negocio en el dispositivo asociado de Mi negocio, en tiempo real si es viable.
+  La segunda etapa usará QR en vivo desde la app. No iniciar trabajo de check-in
+  durante la iteración del Pasaporte.
 
 ## Zona emprendedores: exclusiva de Descubre
 
@@ -538,7 +575,8 @@ payload, sin exigir abrir Explorar primero. Se atribuyen impresiones solo cuando
 las cards intersectan el viewport, deduplicadas por visita; abrir un destacado
 no duplica la vista normal de la ficha. Las cuatro métricas siguen sujetas a la
 pausa global de analíticos y no se envían durante estas pruebas. Los planes
-del fin de semana y Pasaporte VVN aún requieren definición funcional propia.
+del fin de semana siguen pendientes. El Pasaporte VVN tiene su plan aprobado
+en este documento y está pendiente de diseño e implementación.
 
 ### Validación de swimlanes (27 de noviembre de 2026)
 

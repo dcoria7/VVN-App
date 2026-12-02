@@ -19,16 +19,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
 /**
- * Tema de la app.
- *
- * Decisión deliberada: **no se usa Material You** para los acentos. El verde de
- * Vive Valle Norte es la identidad, y dejar que el fondo de pantalla del usuario
- * se la coma sería perder la marca. Material You sí se respeta donde no
- * compromete identidad (nada por ahora; si se adopta, solo en superficies).
- *
- * La tipografía es **la del sistema** (Roboto). La web usa Geist y no se trae:
- * una fuente de marca en móvil pelea con Dynamic Type y con el renderizado
- * nativo, y el requisito es que los chromes se sientan del sistema.
+ * The app uses Vive Valle Norte green for accents instead of wallpaper-derived Material You
+ * colors. It uses the system Roboto font to support native rendering and font scaling. The
+ * website uses Geist.
  */
 
 private val LightScheme = lightColorScheme(
@@ -50,10 +43,8 @@ private val LightScheme = lightColorScheme(
     outlineVariant = Brand.HairlineSoft,
     error = Color(0xFFB3261E),
     onError = Color.White,
-    // Los roles `surfaceContainer*` son los que pintan NavigationBar, SearchBar
-    // y los chips. Si no se declaran, Material 3 cae a su paleta morada de
-    // referencia y la barra de pestañas sale lila: la identidad se pierde justo
-    // en el chrome que el vecino ve todo el tiempo.
+    // Material 3 uses the `surfaceContainer*` roles for NavigationBar, SearchBar and chips.
+    // Set them to keep the default purple palette out of branded surfaces.
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFFBF9F6),
     surfaceContainer = Color(0xFFF2EEE9),
@@ -100,8 +91,7 @@ private val DarkScheme = darkColorScheme(
 )
 
 /**
- * Tipografía: todo en `sp` y sin tamaños fijos en dp, para que el ajuste de
- * tamaño de fuente del sistema (Dynamic Type) funcione de verdad.
+ * Use `sp` so text follows the system font scale.
  */
 private val VvnTypography = Typography().let { base ->
     base.copy(
@@ -113,9 +103,8 @@ private val VvnTypography = Typography().let { base ->
         titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Bold),
         titleSmall = base.titleSmall.copy(fontWeight = FontWeight.SemiBold),
         labelLarge = base.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-        // `copy` y no un `TextStyle` nuevo: construirlo desde cero descartaba la
-        // familia y el `lineHeight` de la escala de Material, y una etiqueta sin
-        // lineHeight se encima con la de arriba en cuanto sube Dynamic Type.
+        // Use `copy` to keep the Material font family and `lineHeight`. A fresh `TextStyle`
+        // lost both and let labels overlap with larger text sizes.
         labelSmall = base.labelSmall.copy(
             fontWeight = FontWeight.SemiBold,
             fontSize = 11.sp,
@@ -124,7 +113,7 @@ private val VvnTypography = Typography().let { base ->
     )
 }
 
-/** Colores que no vienen del esquema de Material porque son de marca. */
+/** Brand colors outside the Material color scheme. */
 data class VvnBrandColors(
     val whatsApp: Color,
     val amberWash: Color,
@@ -134,13 +123,10 @@ data class VvnBrandColors(
     val lockedLabel: Color,
     val greenWash: Color,
     /**
-     * Verde para texto e iconos **sobre una superficie del tema** (la pastilla
-     * de calificación en la ficha, por ejemplo).
-     *
-     * No es `Brand.Green`: ese verde sobre [greenWash] en oscuro da 2.7:1 de
-     * contraste y es ilegible — muy por debajo del 4.5:1 de AA. Sobre un fondo
-     * que **siempre** es claro (una pastilla blanca encima de una foto) sí va
-     * `Brand.Green`, y por eso son dos tokens y no uno.
+     * Use this green for text and icons on themed surfaces such as the rating badge.
+     * `Brand.Green` reaches only 2.7:1 on [greenWash] in dark mode, below the 4.5:1 AA
+     * threshold. Keep `Brand.Green` on surfaces that always stay light, such as a white
+     * badge on a photo.
      */
     val greenOnSurface: Color,
 )
@@ -168,12 +154,9 @@ private val DarkBrandColors = VvnBrandColors(
 )
 
 /**
- * Los colores de marca los **provee el tema**, no los deduce cada quien.
- *
- * Antes esto era un getter que preguntaba `isSystemInDarkTheme()` por su
- * cuenta, así que ignoraba el parámetro `darkTheme` de [VvnTheme]: una preview
- * en claro, o el día que haya un ajuste de tema dentro de la app, mezclaba los
- * colores de Material del tema elegido con los de marca del tema del sistema.
+ * The theme provides these colors so they follow [VvnTheme]'s `darkTheme` parameter.
+ * Reading `isSystemInDarkTheme()` in the getter caused previews and overridden themes to
+ * mix palettes.
  */
 private val LocalVvnBrandColors = staticCompositionLocalOf { LightBrandColors }
 
@@ -188,12 +171,9 @@ fun VvnTheme(
     val activity = LocalContext.current as? Activity
     if (activity != null) {
         SideEffect {
-            // Edge-to-edge: los iconos de las barras del sistema se invierten
-            // según el tema para que se vean sobre el beige o sobre el oscuro.
-            // La barra de navegación también: `enableEdgeToEdge()` la resuelve
-            // una sola vez en `onCreate`, y como la Activity declara `uiMode` en
-            // `configChanges` no se recrea al cambiar a oscuro, así que sin esta
-            // línea los iconos de la barra inferior se quedaban del color viejo.
+            // Update system bar icon contrast when the theme changes. `enableEdgeToEdge()`
+            // sets it in `onCreate`, and the activity handles `uiMode` changes without
+            // recreation.
             WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
                 isAppearanceLightStatusBars = !darkTheme
                 isAppearanceLightNavigationBars = !darkTheme

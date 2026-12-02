@@ -17,24 +17,21 @@ import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 
 /**
- * Sirve los fixtures locales para trabajar sin un entorno de API.
- *
- * El [devOverlay] aplica los datos sintéticos de `fixtures/dev-overlay.json`:
- * en la base real no hay todavía ningún negocio premium, ni menús, ni fotos, ni
- * promociones vigentes, así que sin él la mitad Pro de la ficha nunca se pinta y
- * no hay forma de verla ni de verificarla.
+ * Serve local fixtures without an API environment. [devOverlay] applies synthetic data from
+ * `fixtures/dev-overlay.json` so Pro sections can be exercised when the captured catalog
+ * lacks premium venues, menus, photos and active offers.
  */
 class FakeVvnDataSource(
     private val reader: FixtureReader,
     private val devOverlay: Boolean = false,
     private val json: Json = VvnJson.instance,
-    /** Retardo artificial para poder ver los estados de carga de verdad. */
+    /** Artificial delay so loading states can be inspected. */
     private val latency: suspend () -> Unit = {},
 ) : VvnDataSource {
 
     /**
-     * `venue-details.json` pesa ~282 KB. Sin esta caché se volvía a parsear
-     * entero cada vez que alguien abría una ficha.
+     * Cache the roughly 282 KB `venue-details.json` to avoid parsing it on every detail
+     * open.
      */
     private val detailsById: Map<String, VenueDetailPayload> by lazy {
         val raw = reader.read(VENUE_DETAILS_FILE) ?: return@lazy emptyMap()
@@ -57,8 +54,8 @@ class FakeVvnDataSource(
         latency()
         val raw = reader.read("fracc-$slug.json") ?: return null
         val payload = json.decodeFromString<FraccionamientoPayload>(raw)
-        // El orden se recalcula aquí, en el núcleo, una sola vez: la UI nunca
-        // reordena (ver VenueSort y por qué el orden estable importa).
+        // Recompute order once in the shared layer. See VenueSort for why stable order
+        // matters.
         return payload.copy(
             venues = VenueSort.sourceOrder(payload.venues.map(::applyOverlay)),
         )
@@ -122,7 +119,7 @@ class FakeVvnDataSource(
         )
     }
 
-    /** Aplica el overlay sintético a un negocio, si está activo. */
+    /** Apply the synthetic overlay to a venue when enabled. */
     private fun applyOverlay(venue: Venue): Venue {
         val extra = overlay ?: return venue
         val isPremium = venue.isPremium || venue.id in extra.premiumVenueIds
@@ -147,8 +144,8 @@ class FakeVvnDataSource(
             ),
             dailyUpdate = daily ?: venue.dailyUpdate,
             hasPromo = venue.hasPromo || extra.promotions[venue.id]?.isNotEmpty() == true,
-            // `is_pro` lo resuelve el servidor; al cambiar is_premium aquí hay que
-            // recalcularlo o la ficha quedaría capada con contenido Pro cargado.
+            // The server derives `is_pro`. Recompute it when overriding is_premium so the
+            // fixture shows its Pro content.
             isPro = null,
         )
         return patched.copy(isPro = VenueGate.isPro(patched))
@@ -161,7 +158,7 @@ class FakeVvnDataSource(
     }
 }
 
-/** Forma de `fixtures/dev-overlay.json`. Solo desarrollo. */
+/** Schema of `fixtures/dev-overlay.json`, for development only. */
 @kotlinx.serialization.Serializable
 internal data class DevOverlay(
     val premiumVenueIds: List<String> = emptyList(),

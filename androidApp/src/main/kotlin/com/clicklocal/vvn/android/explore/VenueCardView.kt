@@ -39,12 +39,9 @@ import com.clicklocal.vvn.android.common.VenueCardSkeleton
 import com.clicklocal.vvn.presentation.VenueCard
 
 /**
- * Tarjeta de negocio: foto 4:3 con degradado y el texto encima, igual que en la
- * web. Un negocio cerrado va atenuado y en escala de grises.
- *
- * Toda la tarjeta es un solo objetivo táctil, muy por encima de los 48 dp, y
- * lleva una sola descripción accesible en lugar de que el lector de pantalla
- * recite foto, pastilla, plaza, nombre y referencia por separado.
+ * Venue card with a 4:3 photo, gradient and text overlay, matching the web. Closed venues
+ * appear muted and in grayscale. The full card exceeds 48 dp and uses a single accessible
+ * description for the photo, status, shopping center, name and reference.
  */
 @Composable
 fun VenueCardView(
@@ -79,8 +76,8 @@ fun VenueCardView(
                     modifier = Modifier
                         .fillMaxSize()
                         .alpha(if (card.isOpen) 1f else 0.55f),
-                    // Un negocio cerrado se ve en gris: el color se reserva para
-                    // lo que el vecino puede visitar ahora.
+                    // Use grayscale for closed venues and reserve color for places users
+                    // can visit now.
                     colorFilter = if (card.isOpen) {
                         null
                     } else {
@@ -93,7 +90,7 @@ fun VenueCardView(
                 VenuePlaceholderArt()
             }
 
-            // Degradado inferior: sin esto el texto blanco se pierde en fotos claras.
+            // The bottom gradient keeps white text readable on light photos.
             Box(
                 modifier = Modifier
                     .fillMaxSize()

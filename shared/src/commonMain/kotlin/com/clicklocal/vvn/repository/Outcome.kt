@@ -1,10 +1,9 @@
 package com.clicklocal.vvn.repository
 
 /**
- * Resultado de una lectura. Se usa una `sealed class` en vez del `Result` de
- * Kotlin porque `Result` no cruza bien a Swift, y SKIE convierte las sealed
- * classes en enums con `switch` exhaustivo: en iOS el compilador obliga a
- * manejar el error, que es justo lo que queremos (cero pantallas muertas).
+ * Read result. SKIE bridges this `sealed class` to an exhaustively switched Swift enum.
+ * This avoids Kotlin `Result` interop issues and makes the Swift compiler require error
+ * handling.
  */
 sealed class Outcome<out T> {
     data class Success<out T>(val value: T) : Outcome<T>()
@@ -13,12 +12,12 @@ sealed class Outcome<out T> {
     fun valueOrNull(): T? = (this as? Success)?.value
 }
 
-/** Error ya traducido a algo que se le puede mostrar a un vecino. */
+/** Error with a message suitable for residents. */
 data class VvnError(
     val kind: Kind,
-    /** Texto en español, listo para pantalla. */
+    /** Spanish text ready for display. */
     val message: String,
-    /** `true` si tiene sentido ofrecer "Reintentar". */
+    /** True when the UI can offer "Reintentar". */
     val isRetryable: Boolean = true,
 ) {
     enum class Kind { NETWORK, NOT_FOUND, SERVER, DECODING, UNKNOWN }

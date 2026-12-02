@@ -38,13 +38,22 @@ struct MoreView: View {
                     }.foregroundStyle(Brand.charcoal).accessibilityIdentifier("owner-entry")
                 }
 
-                Section("Ayuda") {
+                Section {
                     webRow("Preguntas frecuentes", symbol: "questionmark.circle", url: model.state.questionsUrl)
+                    webRow("Aviso de privacidad", symbol: "lock", url: model.state.privacyUrl)
                     webRow("Contacto", symbol: "envelope", url: model.state.contactUrl, subtitle: model.state.contactEmail)
                     if let whatsapp = model.state.whatsappUrl {
                         webRow("WhatsApp", symbol: "message", url: whatsapp)
                     }
-                    webRow("Aviso de privacidad", symbol: "lock", url: model.state.privacyUrl)
+                } header: {
+                    Text("Ayuda")
+                } footer: {
+                    if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                        Text("Versión \(version)")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
             }
             .navigationTitle("")

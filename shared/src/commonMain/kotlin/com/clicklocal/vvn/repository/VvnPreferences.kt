@@ -1,18 +1,12 @@
 package com.clicklocal.vvn.repository
 
 /**
- * Preferencias que persisten entre arranques.
- *
- * El selector de fraccionamiento de la web es un segmented control que navega;
- * en la app se vuelve **preferencia persistente**, cambiable desde la barra de
- * navegación. Por eso vive aquí y no en el estado de una pantalla.
- *
- * Cada plataforma la implementa con lo suyo (DataStore en Android, UserDefaults
- * en iOS) porque no vale la pena arrastrar una dependencia de almacenamiento al
- * núcleo para guardar un string.
+ * Preferences retained across launches. The mobile neighborhood choice persists
+ * independently of any screen. Platform implementations own storage so the shared layer
+ * needs no storage dependency for a single string.
  */
 interface VvnPreferences {
-    /** Slug del fraccionamiento elegido. `null` = nunca eligió. */
+    /** Selected neighborhood slug. `null` before the first selection. */
     var fraccionamientoSlug: String?
 
     /** Sanitized incoming link context; no raw URLs or visitor identifiers. */
@@ -20,7 +14,7 @@ interface VvnPreferences {
     var latestIncomingLink: String?
 }
 
-/** Para tests y previews. */
+/** Used by tests and previews. */
 class InMemoryPreferences(
     override var fraccionamientoSlug: String? = null,
     override var firstIncomingLink: String? = null,

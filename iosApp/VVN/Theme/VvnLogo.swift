@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Recurso oficial compartido por encabezados y fichas, sin tintes del tema.
-/// El catálogo selecciona la variante legible para cada apariencia.
+/// Official logo shared by headers and detail views. The asset catalog selects the legible
+/// variant for each appearance.
 struct VvnLogo: View {
     var size: CGFloat = 17
 

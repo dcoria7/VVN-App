@@ -23,7 +23,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.clicklocal.vvn.BuildConfig
 import com.clicklocal.vvn.android.platform.ExternalActions
 import com.clicklocal.vvn.presentation.MoreState
 
@@ -45,9 +47,18 @@ fun MoreScreen(
         item {
             Text("Ayuda", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
             WebRow("Preguntas frecuentes", Icons.AutoMirrored.Outlined.HelpOutline, state.questionsUrl)
+            WebRow("Aviso de privacidad", Icons.Outlined.Lock, state.privacyUrl)
             WebRow("Contacto", Icons.Outlined.Email, state.contactUrl, state.contactEmail)
             state.whatsappUrl?.let { WebRow("WhatsApp", Icons.AutoMirrored.Outlined.Chat, it) }
-            WebRow("Aviso de privacidad", Icons.Outlined.Lock, state.privacyUrl)
+        }
+        item {
+            Text(
+                text = "Versión ${BuildConfig.VERSION_NAME}",
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

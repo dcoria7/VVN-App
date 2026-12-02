@@ -9,25 +9,25 @@ class VenueGateTest {
 
     @Test
     fun `la matriz de capado de las tres filas del SPEC`() {
-        // ClickLocal general: no se capa (y no sale en estas apps).
+        // General ClickLocal listings are unrestricted and do not appear in these apps.
         val general = T.venue(fraccionamientoId = null, plazaId = null)
         assertFalse(VenueGate.isVvn(general))
         assertFalse(VenueGate.isFichaLocked(general))
         assertTrue(VenueGate.isPro(general))
 
-        // Suelto del coto (Oxxo, farmacia): NO se capa. Es la fila en la que las
-        // dos reglas de la web divergían.
+        // A standalone venue, such as an Oxxo or a pharmacy, is unrestricted. The two web
+        // rules disagreed on this case.
         val suelto = T.venue(fraccionamientoId = "f1", plazaId = null, isPremium = false)
         assertTrue(VenueGate.isVvn(suelto))
         assertFalse(VenueGate.isFichaLocked(suelto))
         assertTrue(VenueGate.isPro(suelto))
 
-        // Local de plaza sin pagar: capado.
+        // An unpaid shopping center venue has a limited listing.
         val localCapado = T.venue(fraccionamientoId = "f1", plazaId = "p1", isPremium = false)
         assertTrue(VenueGate.isFichaLocked(localCapado))
         assertFalse(VenueGate.isPro(localCapado))
 
-        // Local de plaza que ya paga: completo.
+        // A paying shopping center venue has a full listing.
         val localPro = T.venue(fraccionamientoId = "f1", plazaId = "p1", isPremium = true)
         assertFalse(VenueGate.isFichaLocked(localPro))
         assertTrue(VenueGate.isPro(localPro))
@@ -35,8 +35,8 @@ class VenueGateTest {
 
     @Test
     fun `is_pro del servidor manda sobre el calculo local`() {
-        // La API resuelve la regla comercial para que cambiarla no exija publicar
-        // una versión nueva de la app: si viene, se respeta tal cual.
+        // Honor the API value when supplied so the business rule can change independently
+        // of app releases.
         val capadoPeroServidorDicePro =
             T.venue(plazaId = "p1", isPremium = false, isPro = true)
         assertTrue(VenueGate.isPro(capadoPeroServidorDicePro))

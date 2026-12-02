@@ -158,7 +158,8 @@ class DiscoveryViewModelTest {
         val model = TodayViewModel(VvnRepository(source, StandardTestDispatcher(testScheduler)), { now }, this)
         model.reload(); runCurrent()
         assertEquals(order, model.state.value.discovery.sectionOrder)
-        // La página adicional puede traer otra configuración: se aplica en la próxima recarga completa.
+        // A later page may return a different configuration. Apply it on the next full
+        // reload.
         source.page = content()
         model.loadMoreFeatured(); runCurrent()
         assertEquals(order, model.state.value.discovery.sectionOrder)

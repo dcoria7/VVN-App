@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Placeholder honesto: dice **qué** va a haber aquí y que todavía no está, en
-/// vez de dejar una pantalla en blanco que parece un error.
+/// The placeholder describes the planned feature so an empty screen does not look like an
+/// error.
 ///
-/// Las tres pestañas que faltan ya están enrutadas: cuando exista el endpoint
-/// que las alimenta, se cambia el contenido y la navegación no se toca.
+/// Routes are already in place. API-backed content can replace the placeholders
+/// independently of navigation.
 struct ComingSoonView: View {
     let title: String
     let message: String

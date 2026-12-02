@@ -7,24 +7,23 @@ plugins {
     alias(libs.plugins.skie)
 }
 
-// Nombre del framework que importa Swift: `import VvnKit`.
+// Framework name used by Swift: `import VvnKit`.
 val frameworkName = "VvnKit"
 val xcf = XCFramework(frameworkName)
 
-// Golden fixtures: `fixtures/rules.json` lo produce el script del repo web
-// (scripts/export-rule-fixtures.ts) con pares entrada→salida de cada regla. Se
-// incrusta como código generado porque commonTest no tiene forma portable de
-// leer un recurso, y se trocea porque un literal de String mayor a 64 KB no
-// cabe en el pool de constantes de la JVM.
+// The web repository's scripts/export-rule-fixtures.ts exports input/output pairs to
+// `fixtures/rules.json`. Embed them as generated code because commonTest has no portable
+// resource reader. Split them so each String literal fits the JVM's 64 KB constant pool
+// limit.
 //
-// Los fixtures de DATOS (negocios, fichas) NO se incrustan: pesan medio mega y
-// van en los recursos de cada app, leídos por un FixtureReader de plataforma.
+// Data fixtures for venues and details are about half a megabyte. Package them as app
+// resources for a platform FixtureReader.
 val goldenDir = layout.buildDirectory.dir("generated/golden/kotlin")
 
 val generateGoldenFixtures = tasks.register("generateGoldenFixtures") {
     val source = rootProject.layout.projectDirectory.file("fixtures/rules.json").asFile
-    // inputs.files (en plural) tolera que el archivo no exista todavía; inputs.file
-    // falla en la validación de la tarea. El repo web puede no haber exportado aún.
+    // Use inputs.files, which tolerates a missing file. inputs.file fails task validation
+    // before the web repository has exported it.
     inputs.files(source)
         .withPropertyName("rulesJson")
         .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -77,34 +76,32 @@ fun escapeKotlin(text: String): String = buildString(text.length + 16) {
 kotlin {
     jvmToolchain(17)
 
-    // Target de Android con el plugin nuevo de AGP para KMP: el viejo
-    // com.android.library ya no es compatible con el plugin multiplatform en el
-    // mismo módulo (AGP 9).
+    // Use the new AGP Android plugin for KMP. AGP 9 no longer supports applying
+    // com.android.library and the multiplatform plugin in the same module.
     android {
         namespace = "com.clicklocal.vvn.shared"
         compileSdk = libs.versions.compileSdk.get().toInt()
         minSdk = libs.versions.minSdk.get().toInt()
-        // Corre commonTest en la JVM del host: es el ciclo rápido de las reglas.
+        // Run commonTest on the host JVM for fast feedback on shared rules.
         withHostTest {}
     }
 
-    // Solo arm64: dispositivo real y simulador de Apple Silicon. Para compilar
-    // en un Mac Intel, agregar iosX64() aquí (entra solo al XCFramework).
+    // Build arm64 for physical devices and Apple Silicon simulators. Add iosX64() here for
+    // Intel Macs and it will join the XCFramework.
     listOf(
         iosArm64(),
         iosSimulatorArm64(),
     ).forEach { target ->
         target.binaries.framework {
             baseName = frameworkName
-            // Estático: nada que firmar ni embeber como dylib en la app.
+            // Use a static framework so the app has no dylib to embed or sign.
             isStatic = true
             xcf.add(this)
         }
     }
 
-    // kotlin.time.Instant / kotlin.time.Clock siguen marcados como experimentales
-    // en esta versión; se acepta explícitamente en todo el módulo en vez de
-    // sembrar @OptIn en cada archivo.
+    // This version still marks kotlin.time.Instant and kotlin.time.Clock experimental. Opt
+    // in at module level instead of adding @OptIn to each file.
     sourceSets.all {
         languageSettings {
             optIn("kotlin.time.ExperimentalTime")
@@ -143,8 +140,8 @@ kotlin {
 
 skie {
     build {
-        // Framework estático que no se distribuye como binario: no hace falta
-        // library evolution, y apagarlo acelera el link.
+        // The static framework is not externally distributed as a binary. Disable library
+        // evolution to speed up linking.
         enableSwiftLibraryEvolution.set(false)
     }
     analytics {
@@ -152,7 +149,7 @@ skie {
     }
 }
 
-// La integración real no debe reutilizar resultados de otro entorno/manifiesto.
+// Live integration must not reuse results from a different environment or manifest.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     val fixtures = providers.environmentVariable("VVN_STAGING_FIXTURES")
     inputs.property("vvnStagingFixtures", fixtures.orElse(""))

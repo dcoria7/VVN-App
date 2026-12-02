@@ -4,13 +4,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Modelo de negocio. Espejo exacto de `Venue` en el repo web
- * (`src/types/index.ts`), para que el JSON de `/api/v1/…` se deserialice sin
- * capa de traducción. Las marcas de tiempo se conservan como String ISO, igual
- * que en TypeScript: quien necesite un instante lo parsea en las reglas.
- *
- * Los nombres van en camelCase y el `Json` del data source aplica
- * `JsonNamingStrategy.SnakeCase`, así que `isPremium` ↔ `is_premium`.
+ * Venue model matching `Venue` in the web repository's `src/types/index.ts` so API JSON
+ * decodes directly. Keep timestamps as ISO strings and parse them in rules that need an
+ * instant. `JsonNamingStrategy.SnakeCase` maps Kotlin camelCase to API keys, for example
+ * `isPremium` to `is_premium`.
  */
 
 @Serializable
@@ -28,9 +25,8 @@ enum class VenueStatus {
 }
 
 /**
- * Horario de un día: cerrado, o rango abre→cierra en "HH:mm" (24 h, hora de
- * Guadalajara). Si `close` < `open` se interpreta que cruza la medianoche
- * (abre 18:00, cierra 02:00 del día siguiente). Si `close` == `open`, CERRADO.
+ * Daily hours are closed or an open/close range in 24-hour "HH:mm" Guadalajara time. If
+ * `close` precedes `open`, the interval crosses midnight. Equal times mean closed.
  */
 @Serializable
 data class HoursInterval(val open: String, val close: String)
@@ -43,7 +39,7 @@ data class DayHours(
     val intervals: List<HoursInterval>? = null,
 )
 
-/** Horario semanal: 7 posiciones, índice **0 = LUNES** … 6 = domingo. */
+/** Seven weekly slots, indexed from Monday (0) to Sunday (6). */
 typealias OpeningHours = List<DayHours>
 
 @Serializable
@@ -59,7 +55,7 @@ data class VenueLocation(
     val reference: String = "",
     val address: String? = null,
     val isAmbulatory: Boolean = false,
-    /** No publicar dirección ni mapa en la ficha (negocio a puerta cerrada). */
+    /** Hide the address and map for businesses with a private location. */
     val isClosedDoor: Boolean = false,
 )
 
@@ -68,9 +64,9 @@ data class VenueContact(
     val phone: String? = null,
     val botPhone: String? = null,
     val instagram: String? = null,
-    /** Botón fijo inferior de la ficha. */
+    /** Fixed bottom action on the venue detail screen. */
     val cta: VenueContactCta = VenueContactCta.WHATSAPP,
-    /** URL cuando `cta == WEBSITE`. */
+    /** URL when `cta == WEBSITE`. */
     val websiteUrl: String? = null,
     val rappiUrl: String? = null,
     val didiUrl: String? = null,
@@ -95,9 +91,9 @@ data class VenueStats(
     val views: Int = 0,
     val whatsappTaps: Int = 0,
     val websiteTaps: Int = 0,
-    /** Suma de estrellas recibidas (solo VVN). */
+    /** Sum of stars received through VVN. */
     val ratingSum: Int = 0,
-    /** Número de votos recibidos (solo VVN). */
+    /** Number of votes received through VVN. */
     val ratingCount: Int = 0,
 )
 
@@ -110,12 +106,11 @@ data class Venue(
     val status: VenueStatus = VenueStatus.CLOSED,
     val statusUpdatedAt: String? = null,
     /**
-     * Horario por día (hora de Guadalajara). `null` = sin horario: el estado se
-     * controla a mano. Con horario, el estado abierto/cerrado se **calcula**.
-     * Ver [com.clicklocal.vvn.rules.VenueHours].
+     * Daily hours in Guadalajara time. With `null`, status is set manually. Otherwise
+     * status is computed by [com.clicklocal.vvn.rules.VenueHours].
      */
     val openingHours: OpeningHours? = null,
-    /** Override manual temporal del estado, vigente mientras `statusOverrideUntil` esté en el futuro. */
+    /** Manual status override, active while `statusOverrideUntil` is in the future. */
     val statusOverride: VenueStatus? = null,
     val statusOverrideUntil: String? = null,
     val isActive: Boolean = true,
@@ -125,38 +120,41 @@ data class Venue(
     val dailyUpdate: DailyUpdate? = null,
     val stats: VenueStats = VenueStats(),
     val tags: List<String> = emptyList(),
-    /** Giro curado. `null` = sin clasificar: solo aparece bajo "Todos". */
+    /** Curated category. Unclassified venues appear only under "Todos". */
     val category: String? = null,
     val catalogPdfUrl: String? = null,
-    /** Fecha de actualización del catálogo (YYYY-MM-DD), informativa. */
+    /** Catalog update date (YYYY-MM-DD), for display only. */
     val catalogUpdatedOn: String? = null,
 
     // ── Vive Valle Norte ──────────────────────────────────────────────────────
-    /** Coto al que pertenece. `null` = ClickLocal general (fuera de estas apps). */
+    /** Parent neighborhood. `null` means general ClickLocal, outside these apps. */
     val fraccionamientoId: String? = null,
-    /** Plaza comercial. `null` = suelto del coto (Oxxo, farmacia). */
+    /**
+     * Shopping center. `null` for a standalone neighborhood business, such as a convenience
+     * store or pharmacy.
+     */
     val plazaId: String? = null,
     val localNumber: String? = null,
     val floor: String? = null,
     val locationNote: String? = null,
-    /** Ficha desbloqueada: quita el capado de local de plaza. */
+    /** Unlocked listing. Removes restrictions on shops in a shopping center. */
     val isPremium: Boolean = false,
-    /** Destacado (★) dentro de la plaza o el giro. */
+    /** Featured (★) within the shopping center or category. */
     val isFeatured: Boolean = false,
     val paidUntil: String? = null,
-    /** Despriorizado en listados: se ordena al final (cadenas 24 h tipo Oxxo). */
+    /** Deprioritized venues sort last, such as 24-hour chains like Oxxo. */
     val isDeprioritized: Boolean = false,
 
     val createdAt: String? = null,
     val updatedAt: String? = null,
 
-    // ── Campos que calcula el servidor (no existen en la tabla) ───────────────
+    // ── Server-computed fields outside the table schema ───────────────────────
     /**
-     * Ficha no capada. Lo resuelve la API para que cambiar la regla comercial no
-     * exija publicar una versión de la app. Si viene `null` (fixtures, o una API
-     * vieja), el núcleo lo calcula con [com.clicklocal.vvn.rules.VenueGate].
+     * Unrestricted listing. The API computes this so business rule changes do not require
+     * an app release. If the value is `null`, as in fixtures or an older API,
+     * [com.clicklocal.vvn.rules.VenueGate] computes it.
      */
     val isPro: Boolean? = null,
-    /** Tiene al menos una promoción vigente → badge "Oferta". */
+    /** At least one valid promotion triggers the "Oferta" badge. */
     val hasPromo: Boolean = false,
 )

@@ -1,16 +1,14 @@
 import XCTest
 import Foundation
 
-/// Smoke test de la rebanada vertical: Explorar → Ficha.
+/// Smoke test for the Explore to venue detail flow.
 ///
-/// No reemplaza a los tests del núcleo (esos cubren las reglas); verifica que
-/// la UI **se arma** con datos reales: que la lista agrupa, que se puede abrir
-/// una ficha, y que el gate Pro pinta lo que debe. Es lo que atrapa un binding
-/// roto o una pantalla que se queda en el esqueleto, que un test de Kotlin
-/// nunca vería.
+/// Verify that fixture data renders grouped results, opens a venue and displays the
+/// expected Pro sections. This catches broken bindings or loading views that never resolve.
+/// Shared tests cover the rules.
 ///
-/// Adjunta capturas al resultado para poder revisarlas después:
-///   xcrun xcresulttool export attachments --path <ruta>.xcresult --output-path <dir>
+/// Attach screenshots for later inspection. Export with:
+///   xcrun xcresulttool export attachments --path <path>.xcresult --output-path <dir>
 final class VerticalSliceTests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -49,14 +47,14 @@ final class VerticalSliceTests: XCTestCase {
             app.staticTexts["Abiertos ahora"].waitForExistence(timeout: 20),
             "Explorar no llegó a pintar el grupo de abiertos",
         )
-        // El subtítulo lo arma el núcleo con los conteos reales del fixture.
+        // The shared layer builds the subtitle from the actual fixture counts.
         XCTAssertTrue(
             app.staticTexts.containing(
                 NSPredicate(format: "label CONTAINS 'negocios'"),
             ).firstMatch.exists,
             "Falta el subtítulo con los conteos",
         )
-        // La fila de giros sale del catálogo curado, en su orden.
+        // Category chips follow the order of the curated catalog.
         XCTAssertTrue(app.buttons["Todos"].exists, "Falta el chip Todos")
         snap("01-explorar")
     }
@@ -331,17 +329,19 @@ final class VerticalSliceTests: XCTestCase {
         XCTAssertTrue(counter.waitForExistence(timeout: 10))
         XCTAssertTrue(counter.label.hasPrefix("1 de"))
         snap("fotos-vista-previa")
-        app.buttons["Ampliar o restablecer foto"].tap()
+        let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        center.doubleTap()
         snap("fotos-zoom")
-        app.buttons["Ampliar o restablecer foto"].tap()
+        center.doubleTap()
         app.swipeLeft()
-        XCTAssertTrue(counter.label.hasPrefix("2 de"))
-        app.buttons["Anterior"].tap()
-        app.buttons["Siguiente"].tap()
-        XCTAssertTrue(counter.label.hasPrefix("2 de"))
-        app.buttons["Anterior"].tap()
-        XCTAssertTrue(counter.label.hasPrefix("1 de"))
-        app.buttons["venue-photo-close"].tap()
+        let second = expectation(for: NSPredicate(format: "label BEGINSWITH '2 de'"), evaluatedWith: counter)
+        wait(for: [second], timeout: 5)
+        app.swipeRight()
+        let first = expectation(for: NSPredicate(format: "label BEGINSWITH '1 de'"), evaluatedWith: counter)
+        wait(for: [first], timeout: 5)
+        center.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+        let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: counter)
+        wait(for: [closed], timeout: 5)
         XCTAssertTrue(photo.waitForExistence(timeout: 10))
     }
 
@@ -424,7 +424,7 @@ final class VerticalSliceTests: XCTestCase {
     func testAbrirFichaYVerElGatePro() {
         _ = app.staticTexts["Abiertos ahora"].waitForExistence(timeout: 20)
 
-        // Las tarjetas exponen una sola etiqueta accesible armada por la vista.
+        // Each card exposes one accessible label assembled by the view.
         let card = app.buttons.containing(
             NSPredicate(format: "label CONTAINS 'abierto'"),
         ).firstMatch
@@ -437,8 +437,8 @@ final class VerticalSliceTests: XCTestCase {
         )
         snap("03-ficha-arriba")
 
-        // En la base real casi todas las fichas están capadas, así que el bloque
-        // de candados tiene que aparecer al bajar.
+        // Most real venue fixtures are limited, so the locked section should appear after
+        // scrolling.
         app.swipeUp()
         app.swipeUp()
         snap("04-ficha-abajo")
@@ -506,6 +506,14 @@ final class VerticalSliceTests: XCTestCase {
         let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.buttons["story-close"])
         wait(for: [closed], timeout: 25)
         XCTAssertTrue(story.waitForExistence(timeout: 5))
+        XCTAssertEqual(story.value as? String, "Vista")
+        story.tap()
+        XCTAssertTrue(pause.waitForExistence(timeout: 5))
+        pause.tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)))
+        let closedByDrag = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: pause)
+        wait(for: [closedByDrag], timeout: 5)
         story.tap()
         XCTAssertTrue(app.buttons["story-open-venue"].waitForExistence(timeout: 5))
         app.buttons["story-open-venue"].tap()
@@ -514,19 +522,16 @@ final class VerticalSliceTests: XCTestCase {
     }
 }
 
-/// Camino Pro de la ficha.
+/// Pro venue detail flow.
 ///
-/// Vive aparte porque depende del overlay sintético de desarrollo: en la base
-/// real no hay ningún negocio premium, ni menús, ni promociones, ni teléfonos,
-/// así que sin él estas secciones no se pintan nunca y nadie se enteraría de
-/// que están rotas. Cuando existan negocios Pro reales, el overlay se borra y
-/// este test apunta a uno de verdad.
+/// Run separately with the synthetic development overlay. The captured fixtures had no Pro
+/// venues, menus, promotions or phone numbers, so they cannot exercise these sections.
+/// Switch to a real Pro fixture once one is available.
 final class ProFichaTests: XCTestCase {
 
     override func setUp() {
-        // Sin esto, una aserción fallida deja al test siguiendo adelante y
-        // barriendo el árbol de accesibilidad entero una y otra vez: una corrida
-        // fallida tardó 2.4 horas en vez de 20 segundos.
+        // Stop on the first failed assertion. Repeatedly scanning the full accessibility
+        // tree turned a 20-second run into a 2.4-hour failure.
         continueAfterFailure = false
     }
 
@@ -553,22 +558,20 @@ final class ProFichaTests: XCTestCase {
             app.staticTexts["Ubicación"].waitForExistence(timeout: 15),
             "La ficha no cargó",
         )
-        // El promedio sí se muestra: el overlay le da 9 votos, arriba del umbral.
+        // The overlay supplies nine votes, so the average is shown.
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "06-ficha-pro-arriba"
         shot.lifetime = .keepAlways
         add(shot)
 
-        // La barra de acción vive en el safe area, visible sin hacer scroll.
-        // Por identificador, no por predicado sobre todos los botones: una
-        // consulta amplia recorre el árbol completo y es órdenes de magnitud
-        // más lenta.
+        // The action bar is visible in the safe area without scrolling. Query by identifier
+        // to avoid a much slower scan of every button in the accessibility tree.
         XCTAssertTrue(
             app.otherElements["accion-principal"].waitForExistence(timeout: 10)
                 || app.buttons["accion-principal"].exists,
             "Un negocio Pro con teléfono debe ofrecer la acción de contacto",
         )
-        // Y **no** debe salir el bloque de candados.
+        // The locked section must be absent for a Pro venue.
         XCTAssertFalse(
             app.staticTexts["Esta ficha apenas empieza"].exists,
             "Una ficha Pro no se capa",

@@ -23,17 +23,10 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
 /**
- * Mapa nativo con **MapLibre y tiles de OpenStreetMap**, que es lo mismo que ya
- * consume la web con Leaflet. Sin API key, sin cuota, sin facturación.
- *
- * El estilo se declara inline en vez de apuntar a un estilo remoto: así el mapa
- * no depende de un servicio de estilos de terceros que pueda caerse o cambiar.
- *
- * ⚠️ Pendiente antes de publicar: `tile.openstreetmap.org` es infraestructura
- * donada y su política de uso pide no apoyarse en ella para aplicaciones de
- * terceros. La web ya lo hace y esto mantiene la paridad, pero para producción
- * conviene un proveedor propio (MapTiler, Protomaps, un caché propio). Solo se
- * cambia [OSM_STYLE] — ninguna pantalla se toca.
+ * Native map using MapLibre and OpenStreetMap tiles, matching Leaflet on the website. An
+ * inline style removes the remote style dependency. Before release, review the tile usage
+ * policy for `tile.openstreetmap.org` and switch to a provider such as MapTiler, Protomaps
+ * or a managed cache if needed. The provider is configured in [OSM_STYLE].
  */
 private const val OSM_STYLE = """
 {
@@ -54,14 +47,9 @@ private const val OSM_STYLE = """
 """
 
 /**
- * Reenvía el ciclo de vida del host al `MapView`.
- *
- * `MapView` es una vista de Android clásica: espera `onStart`/`onResume`/
- * `onPause`/`onStop`/`onDestroy` y `onLowMemory`, y Compose no se los manda
- * solo. Antes solo se llamaba `onCreate` y `onDestroy`, así que el renderizador
- * de GL y el descargador de tiles **seguían corriendo con la app en segundo
- * plano**: gasto de batería y de datos por una pantalla que nadie está viendo,
- * y ningún aviso al sistema cuando pide liberar memoria.
+ * Forward the host lifecycle and memory callbacks to the platform `MapView`. Compose does
+ * not forward them automatically. With only `onCreate` and `onDestroy`, the GL renderer and
+ * tile downloads kept running in the background and the map never received `onLowMemory`.
  */
 @Composable
 private fun BindMapLifecycle(mapView: MapView) {
@@ -79,8 +67,8 @@ private fun BindMapLifecycle(mapView: MapView) {
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
-            // Al salir de la composición hay que bajarlo en orden; `onDestroy`
-            // a secas sobre un mapa aún "resumed" deja el renderizador colgado.
+            // Pause and stop the map before destroying it. Destroying a resumed map can
+            // leave its renderer hanging.
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onPause()
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) mapView.onStop()
         }
@@ -98,7 +86,7 @@ fun VenueMap(
 ) {
     val selectedCallback = androidx.compose.runtime.rememberUpdatedState(onLocationSelected)
     val context = androidx.compose.ui.platform.LocalContext.current
-    // MapLibre exige inicializarse una vez antes de inflar un MapView.
+    // Initialize MapLibre before creating the first MapView.
     remember { MapLibre.getInstance(context) }
     var mapView by remember { mutableStateOf<MapView?>(null) }
     mapView?.let { BindMapLifecycle(it) }
@@ -127,8 +115,8 @@ fun VenueMap(
                                 .title(label),
                         )
                     }
-                    // Un mapa chico embebido en una lista que hace scroll no debe
-                    // robarse el gesto vertical. Ampliar vive en la hoja modal.
+                    // The small map must let users scroll the containing list vertically.
+                    // Full-size interaction belongs in the sheet.
                     map.addOnMapClickListener { point ->
                         if(selectedCallback.value != null) {
                             map.clear(); map.addMarker(MarkerOptions().position(point).title(label))
@@ -151,7 +139,7 @@ fun VenueMap(
     )
 }
 
-/** Mapa a pantalla completa, con todos los gestos. Para la hoja modal. */
+/** Full-screen map with all gestures enabled, used in the modal sheet. */
 @Composable
 fun VenueMapFull(
     lat: Double,

@@ -1,11 +1,11 @@
-# Versiones fijadas explícitamente, verificadas el 2026-10-19 contra las matrices
-# oficiales de compatibilidad. NO subir ninguna a ciegas: el techo lo marca KMP.
+# Versions pinned against official compatibility tables on 2026-10-19. Check KMP
+# compatibility before upgrading.
 #
-#   KMP 2.4.20 soporta  Gradle 7.6.3–9.7.0  ·  AGP 8.5.2–9.3.1  ·  Xcode ≤26.4
-#   AGP 9.3 exige       Gradle ≥9.5.0       ·  JDK 17           ·  build-tools ≥36.0.0
-#   SKIE 0.10.15 soporta Kotlin 2.4.20 (es lo que ancla la versión de Kotlin)
+# KMP 2.4.20 supports Gradle 7.6.3–9.7.0, AGP 8.5.2–9.3.1 and Xcode up to 26.4. AGP 9.3
+# requires Gradle 9.5.0 or later, JDK 17 and build tools 36.0.0 or later. SKIE 0.10.15
+# supports Kotlin 2.4.20 and determines the Kotlin version.
 #
-# Si se sube Kotlin, primero hay que confirmar que existe un SKIE que lo soporte.
+# Verify SKIE support before upgrading Kotlin.
 
 [versions]
 kotlin = "2.4.20"
@@ -27,21 +27,19 @@ browser = "1.10.0"
 coil = "3.6.3"
 maplibre = "13.7.1"
 
-# SDK de Android.
+# Android SDK
 #
-# compileSdk va en 37 por necesidad: las versiones vigentes de navigation-compose,
-# coil3 y otras 21 librerías de AndroidX declaran en su metadata de AAR que exigen
-# compilar contra 37 o posterior. Subir compileSdk solo habilita APIs nuevas.
+# Set compileSdk to 37 because navigation-compose, coil3 and 21 other AndroidX libraries
+# require at least 37 in their AAR metadata. Raising compileSdk makes newer APIs available.
 #
-# targetSdk se queda en 36 a propósito: eso sí cambia el comportamiento en
-# tiempo de ejecución, y subirlo es una decisión aparte que hay que verificar
-# en dispositivo. AGP documenta explícitamente que son independientes.
+# Keep targetSdk at 36. Raising it changes runtime behavior and needs separate device
+# verification. AGP documents the independence of compileSdk and targetSdk.
 minSdk = "26"
 targetSdk = "36"
 compileSdk = "37"
 
 [libraries]
-# ── Núcleo compartido (KMP) ──────────────────────────────────────────────────
+# ── Shared Kotlin Multiplatform module ───────────────────────────────────────
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }

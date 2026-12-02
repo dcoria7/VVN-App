@@ -81,19 +81,10 @@ import com.clicklocal.vvn.presentation.PrimaryAction
 import com.clicklocal.vvn.presentation.VenueDetailState
 
 /**
- * Ficha de negocio.
- *
- * El orden y la visibilidad de cada sección los decidió el núcleo
- * ([VenueDetailState]): aquí no se evalúa el gate Pro ni se recalcula el estado.
- * Esa separación es la que evita que Android e iOS terminen capando cosas
- * distintas, que es exactamente lo que pasó entre `VenueDetail.tsx` y
- * `isFichaLocked` en la web.
- *
- * Patrones nativos:
- *  - Sin botón "atrás" propio sobre la portada como único camino: el back del
- *    sistema y el gesto predictivo funcionan, y el botón flotante es un extra.
- *  - El mapa grande va en `ModalBottomSheet`, no en un overlay propio.
- *  - "Cómo llegar" lanza `geo:` y deja el selector al sistema.
+ * Venue detail. [VenueDetailState] owns section order, visibility, Pro gating and opening
+ * status so both platforms agree. Support system and predictive back alongside the floating
+ * button, show the full-size map in a `ModalBottomSheet`, and let Android handle `geo:`
+ * directions.
  */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -109,10 +100,8 @@ fun VenueDetailScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    // `.toArgb()`, no `.value.toInt()`: `Color.value` es la representación
-    // empaquetada en 64 bits (componentes en coma flotante + id de espacio de
-    // color), así que truncarla a Int daba un ARGB sin relación con el verde y
-    // la barra de Custom Tabs salía de un color arbitrario.
+    // Use `.toArgb()` for Custom Tabs. Truncating the packed 64-bit `Color.value` to an Int
+    // drops color-space and component information and produces the wrong toolbar color.
     val toolbarColor = MaterialTheme.colorScheme.primary.toArgb()
     var showMapSheet by remember { mutableStateOf(false) }
     var selectedPhoto by remember(state.name) { mutableStateOf<Int?>(null) }
@@ -125,10 +114,9 @@ fun VenueDetailScreen(
         onDeliveryOpen(platform)?.let { ExternalActions.openLink(context, it, toolbarColor) }
     }
 
-    // La portada llega hasta arriba de todo, debajo de la barra de estado. Con
-    // los iconos oscuros del tema claro, la hora queda ilegible sobre una foto
-    // oscura. Mientras la ficha está visible se fuerzan iconos claros, que es lo
-    // que funciona contra el velo oscuro de la portada, y al salir se restaura.
+    // The cover extends behind the status bar. Use light status icons while the detail is
+    // visible so they contrast with the dark cover overlay, then restore the previous
+    // setting.
     val activity = context as? android.app.Activity
     androidx.compose.runtime.DisposableEffect(activity) {
         val controller = activity?.let {
@@ -178,7 +166,7 @@ fun VenueDetailScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            // ── Portada ──────────────────────────────────────────────────────
+            // ── Cover ────────────────────────────────────────────────────────
             item(key = "portada") {
                 CoverHeader(
                     imageUrl = state.coverUrl,
@@ -194,7 +182,7 @@ fun VenueDetailScreen(
                 )
             }
 
-            // ── Identidad ────────────────────────────────────────────────────
+            // ── Identity ─────────────────────────────────────────────────────
             item(key = "identidad") {
                 SectionCard(topPadding = 0.dp, bottomPadding = 10.dp) {
                     state.categoryLabel?.let {
@@ -210,7 +198,7 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Descripción, etiquetas e Instagram ───────────────────────────
+            // ── Description, tags and Instagram ──────────────────────────────
             if (state.description != null || state.tags.isNotEmpty() || state.instagramUrl != null) {
                 item(key = "acerca") {
                     SectionCard(topPadding = 10.dp, bottomPadding = 10.dp) {
@@ -267,7 +255,7 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Plaza ────────────────────────────────────────────────────────
+            // ── Shopping center ──────────────────────────────────────────────
             state.plaza?.let { plaza ->
                 item(key = "plaza") {
                     PlazaBanner(
@@ -278,7 +266,7 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Horario ──────────────────────────────────────────────────────
+            // ── Hours ────────────────────────────────────────────────────────
             if (state.showHours) {
                 item(key = "horario") {
                     HoursTable(
@@ -288,7 +276,7 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Ubicación, mapa y cómo llegar ────────────────────────────────
+            // ── Location, map and directions ─────────────────────────────────
             item(key = "ubicacion") {
                 SectionCard {
                     SectionHeading("Ubicación")
@@ -359,7 +347,7 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Bloque de candados (ficha capada) ────────────────────────────
+            // ── Locked sections ──────────────────────────────────────────────
             if (state.showLockedBlock) {
                 item(key = "candados") {
                     LockedFeaturesBlock(
@@ -368,12 +356,13 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Fotos ────────────────────────────────────────────────────────
+            // ── Photos ───────────────────────────────────────────────────────
             if (state.photos.isNotEmpty()) {
                 item(key = "fotos") {
                     SectionCard {
                         SectionHeading("Fotos")
-                        // Galería acotada a 10 fotos; comparte el scroll de la ficha.
+                        // Limit the gallery to 10 photos and let it scroll with venue
+                        // detail.
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             state.photos.chunked(3).forEachIndexed { rowIndex, row ->
                                 Row(
@@ -407,7 +396,7 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Ofertas ──────────────────────────────────────────────────────
+            // ── Offers ───────────────────────────────────────────────────────
             if (state.promotions.isNotEmpty()) {
                 item(key = "ofertas-h") {
                     Text(
@@ -439,7 +428,7 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Actualización del día ────────────────────────────────────────
+            // ── Daily update ─────────────────────────────────────────────────
             state.dailyUpdate?.let { update ->
                 item(key = "dia") {
                     Card(
@@ -491,7 +480,7 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Catálogo PDF ─────────────────────────────────────────────────
+            // ── PDF catalog ──────────────────────────────────────────────────
             state.catalogUrl?.let { url ->
                 item(key = "catalogo") {
                     SectionCard {
@@ -520,15 +509,14 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Menú / Productos ─────────────────────────────────────────────
+            // ── Menu and products ────────────────────────────────────────────
             if (state.menuItems.isNotEmpty()) {
                 item(key = "menu") {
                     SectionCard {
                         SectionHeading(state.menuTitle)
-                        // El agrupado y el precio ya vienen resueltos del núcleo:
-                        // antes se agrupaba aquí con `groupBy` y en SwiftUI con un
-                        // bucle a mano, y el precio se formateaba por separado en
-                        // cada plataforma con tres resultados distintos.
+                        // The shared layer groups menu rows and formats prices. The old
+                        // Kotlin and Swift grouping and formatting paths produced
+                        // inconsistent results.
                         state.menuGroups.forEach { group ->
                             if (group.category.isNotBlank()) {
                                 Text(
@@ -545,7 +533,7 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Servicios ────────────────────────────────────────────────────
+            // ── Services ─────────────────────────────────────────────────────
             if (state.services.isNotEmpty()) {
                 item(key = "servicios") {
                     SectionCard {
@@ -555,7 +543,7 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Reclamo ──────────────────────────────────────────────────────
+            // ── Claim the listing ────────────────────────────────────────────
             if (state.showClaimBanner) {
                 item(key = "reclamo") {
                     SectionCard {
@@ -584,13 +572,12 @@ fun VenueDetailScreen(
                 }
             }
 
-            // ── Reportar ─────────────────────────────────────────────────────
+            // ── Report ───────────────────────────────────────────────────────
             state.reportWhatsAppUrl?.let { url ->
                 item(key = "reportar") {
                     Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) {
-                        // `TextButton` y no un `Text` con `clickable`: el botón ya
-                        // trae el rol de botón para TalkBack, el ripple y el
-                        // tamaño mínimo. Un `Text` clicable se anuncia como texto.
+                        // Use `TextButton` for the TalkBack button role, ripple and minimum
+                        // touch target. Clickable `Text` is announced as text.
                         TextButton(
                             onClick = { ExternalActions.openLink(context, url, toolbarColor) },
                             modifier = Modifier.heightIn(min = MinTouchTarget),
@@ -606,7 +593,7 @@ fun VenueDetailScreen(
             }
         }
 
-        // ── Botón fijo inferior (zona del pulgar) ────────────────────────────
+        // ── Bottom action within thumb reach ─────────────────────────────────
         if (state.primaryAction !is PrimaryAction.None || deliveryLinks.isNotEmpty()) {
             BottomActionBar(Modifier.align(Alignment.BottomCenter).onSizeChanged {
                 footerHeight = with(density) { it.height.toDp() }
@@ -645,7 +632,7 @@ fun VenueDetailScreen(
         }
     }
 
-    // Mapa grande en hoja modal, no en un overlay propio.
+    // Show the full-size map in a modal sheet.
     val sheetPin = state.mapPin
     if (showMapSheet && sheetPin != null) {
         ModalBottomSheet(
@@ -685,11 +672,8 @@ fun VenueDetailScreen(
 }
 
 /**
- * Barra fija inferior, en la zona del pulgar.
- *
- * Recibe el modifier desde el `BoxScope` del padre: sin `align(BottomCenter)`
- * un `Box` coloca a sus hijos arriba a la izquierda, y la barra terminaba
- * encima de la barra de estado en lugar de al alcance del pulgar.
+ * Fixed bottom action within thumb reach. Pass `align(BottomCenter)` from the parent's
+ * `BoxScope` so it sits at the bottom instead of the default top-left position.
  */
 @Composable
 private fun BottomActionBar(
@@ -804,8 +788,7 @@ private fun CoverHeader(
 }
 
 /**
- * Botón circular sobre la portada. 48 dp completos, con etiqueta accesible: un
- * icono sin texto tiene que decir qué hace.
+ * Round cover button with a full 48 dp target and an accessible action label.
  */
 @Composable
 private fun CircleIconButton(
@@ -886,12 +869,9 @@ private fun PlazaBanner(name: String, coverUrl: String?, modifier: Modifier = Mo
 }
 
 /**
- * Fila nombre ···· precio, estilo carta.
- *
- * El precio llega ya formateado en [MenuRow.priceLabel]: el formateador local
- * que vivía aquí truncaba los centavos con `toLong()` (un platillo de $129.50
- * se pintaba "$129") y no coincidía ni con iOS ni con la web. Ahora el texto lo
- * produce `Money` en el núcleo.
+ * Menu-style name and price row. [MenuRow.priceLabel] is formatted by `Money` in the shared
+ * layer. The old `toLong()` formatter dropped cents, so $129.50 appeared as "$129" and
+ * differed from iOS and the web.
  */
 @Composable
 private fun PriceRow(row: MenuRow) {

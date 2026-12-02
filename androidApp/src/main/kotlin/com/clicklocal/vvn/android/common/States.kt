@@ -29,12 +29,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.clicklocal.vvn.repository.VvnError
 
-/** Altura mínima de cualquier cosa tocable. Regla táctil no negociable. */
+/** Minimum height for a touch target. */
 val MinTouchTarget = 48.dp
 
 /**
- * Error con mensaje y reintento. **Nunca una pantalla muerta**: el texto ya
- * viene del núcleo en español y el botón solo aparece si el error es reintentable.
+ * Error message from the shared layer in Spanish. Show the retry button for recoverable
+ * errors.
  */
 @Composable
 fun ErrorState(
@@ -72,7 +72,7 @@ fun ErrorState(
     }
 }
 
-/** Estado vacío de la búsqueda, con salida. */
+/** Search empty state with a way to clear the query. */
 @Composable
 fun NoResultsState(
     query: String,
@@ -115,8 +115,8 @@ fun NoResultsState(
 }
 
 /**
- * Esqueleto de tarjeta. Es un bloque estático y no un spinner genérico: así se
- * ve la forma de lo que viene y respeta `prefers-reduced-motion` sin esfuerzo.
+ * Static card skeleton that previews the incoming layout and respects reduced-motion
+ * preferences.
  */
 @Composable
 fun VenueCardSkeleton(modifier: Modifier = Modifier, aspectRatio: Float = 4f / 3f) {

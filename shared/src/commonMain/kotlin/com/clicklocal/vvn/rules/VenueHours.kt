@@ -10,37 +10,28 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * Horario de atención y estado automático abierto/cerrado.
- * Puerto de `src/lib/venue-hours.ts` del repo web.
- *
- * Las trampas, todas reales y todas cubiertas por tests:
- *
- *  - El índice 0 del arreglo es **LUNES**, no domingo.
- *  - "Ahora" se calcula **siempre** en `America/Mexico_City`, nunca con el reloj
- *    del dispositivo ni en UTC. Un vecino de viaje debe ver el estado correcto.
- *  - El cierre es **exclusivo**: abierto si `open <= ahora < close`.
- *  - `close < open` significa que **cruza medianoche**. No hay bandera: se infiere.
- *  - `close == open` significa **CERRADO**, no 24 horas.
- *  - Hay **spillover** del día anterior: si ayer cruzaba medianoche y ahora es
- *    antes de su `close`, el negocio sigue abierto.
+ * Opening hours and computed business status, ported from `src/lib/venue-hours.ts`. Monday
+ * is index 0. Evaluate hours in `America/Mexico_City`. Opening is inclusive and closing
+ * exclusive. `close < open` crosses midnight; equal times mean closed. A range that crossed
+ * midnight yesterday remains open until its closing time.
  */
 object VenueHours {
 
-    /** Zona del negocio. Fija: el horario está capturado en hora de Guadalajara. */
+    /** Venue hours are recorded in Guadalajara time. */
     val ZONE: TimeZone = TimeZone.of("America/Mexico_City")
 
-    /** Etiquetas de los días, índice 0=Lunes … 6=Domingo (orden del arreglo). */
+    /** Day labels indexed Monday (0) through Sunday (6). */
     val DAY_LABELS: List<String> = listOf(
         "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo",
     )
 
     private val HHMM = Regex("""^(\d{1,2}):(\d{2})$""")
 
-    /** Horario por defecto al activarlo: todos los días 9–20. */
+    /** Default schedule when enabled: 09:00 to 20:00 every day. */
     fun defaultOpeningHours(): OpeningHours =
         List(7) { DayHours(closed = false, open = "09:00", close = "20:00") }
 
-    /** "HH:mm" → minutos desde medianoche. `null` si el formato es inválido. */
+    /** Convert "HH:mm" to minutes since midnight. Return `null` for invalid input. */
     fun toMinutes(hhmm: String?): Int? {
         val match = HHMM.matchEntire(hhmm?.trim().orEmpty()) ?: return null
         val hour = match.groupValues[1].toIntOrNull() ?: return null
@@ -49,20 +40,19 @@ object VenueHours {
         return hour * 60 + minute
     }
 
-    /** Momento actual en Guadalajara. */
+    /** Current time in Guadalajara. */
     data class Moment(
-        /** 0=Lunes … 6=Domingo, el mismo índice que el arreglo de horarios. */
+        /** Monday (0) through Sunday (6), matching the hours array. */
         val day: Int,
-        /** Minutos transcurridos del día. */
+        /** Minutes elapsed since midnight. */
         val minutes: Int,
         val seconds: Int,
     )
 
     fun nowInGuadalajara(now: Instant = Clock.System.now()): Moment {
         val local = now.toLocalDateTime(ZONE)
-        // DayOfWeek es un enum que arranca en MONDAY, así que `ordinal` ya es el
-        // índice del arreglo (0=lunes). En Swift habría que remapear a mano
-        // porque Calendar devuelve 1=domingo; aquí no, y por eso vive en el núcleo.
+        // DayOfWeek starts at MONDAY, so `ordinal` matches the array index. Swift Calendar
+        // uses Sunday as 1 and would need conversion.
         return Moment(
             day = local.dayOfWeek.ordinal,
             minutes = local.hour * 60 + local.minute,
@@ -70,12 +60,12 @@ object VenueHours {
         )
     }
 
-    /** Un día del arreglo. `null` si el índice no existe. */
+    /** One day of the schedule, or `null` for an out-of-range index. */
     private fun dayAt(hours: OpeningHours, index: Int): DayHours? = hours.getOrNull(index)
 
     /**
-     * ¿El negocio está abierto según su horario en el instante `now`?
-     * Contempla rangos que cruzan medianoche y el spillover del día anterior.
+     * Check if the venue is open at `now`, including overnight ranges and spillover from
+     * the previous day.
      */
     fun isOpenByHours(hours: OpeningHours?, now: Instant = Clock.System.now()): Boolean {
         if (hours.isNullOrEmpty()) return false
@@ -96,10 +86,9 @@ object VenueHours {
     }
 
     /**
-     * Estado efectivo del negocio. La precedencia importa:
-     *  1. Sin horario → gana la columna `status` cruda (lo mueve el bot a mano).
-     *  2. Con horario y override **vigente** → gana el override.
-     *  3. En otro caso → se calcula del horario y la hora de Guadalajara.
+     * Effective status precedence: use the raw `status` without a schedule, use an active
+     * override when a schedule exists, or compute status from the schedule in Guadalajara
+     * time.
      */
     fun effectiveStatus(venue: Venue, now: Instant = Clock.System.now()): VenueStatus {
         if (venue.openingHours.isNullOrEmpty()) return venue.status
@@ -110,7 +99,7 @@ object VenueHours {
         return if (isOpenByHours(venue.openingHours, now)) VenueStatus.OPEN else VenueStatus.CLOSED
     }
 
-    /** ¿El override manual sigue vigente? El corte es **exclusivo**: `until > ahora`. */
+    /** A manual override is active while `until` is strictly greater than the current time. */
     fun hasActiveOverride(venue: Venue, now: Instant = Clock.System.now()): Boolean =
         venue.statusOverride != null && isOverrideLive(venue.statusOverrideUntil, now)
 
@@ -120,9 +109,8 @@ object VenueHours {
     }
 
     /**
-     * Sanea un horario que llega de la red: rellena a 7 días y descarta formas
-     * inválidas. Vacío → `null` (= sin horario, estado manual).
-     * Puerto de `parseOpeningHours`.
+     * Sanitize incoming hours by padding to seven days and discarding invalid values. An
+     * empty input returns `null` and leaves status manual. Ports `parseOpeningHours`.
      */
     fun sanitize(raw: OpeningHours?): OpeningHours? {
         if (raw.isNullOrEmpty()) return null
@@ -141,7 +129,7 @@ object VenueHours {
         }
     }
 
-    /** Texto corto del horario de hoy: "Hoy 9:00–18:00" o "Cerrado hoy". */
+    /** Short hours label for today: "Hoy 9:00–18:00" or "Cerrado hoy". */
     fun todayHoursLabel(hours: OpeningHours?, now: Instant = Clock.System.now()): String {
         if (hours.isNullOrEmpty()) return "Cerrado hoy"
         val day = dayAt(hours, nowInGuadalajara(now).day)
@@ -150,9 +138,8 @@ object VenueHours {
     }
 
     /**
-     * Cuántos milisegundos faltan para que el estado **pueda** cambiar: el inicio
-     * del próximo minuto en Guadalajara. Es lo que usa el ticker de la UI para
-     * recalcular en el borde del minuto en vez de cada 60 s a la deriva.
+     * Milliseconds until the next minute boundary in Guadalajara. The ticker uses this to
+     * update status on time without drifting.
      */
     fun millisUntilNextMinute(now: Instant = Clock.System.now()): Long {
         val seconds = nowInGuadalajara(now).seconds
@@ -160,7 +147,7 @@ object VenueHours {
     }
 }
 
-/** Parseo tolerante de una marca de tiempo ISO. `null` si no se puede. */
+/** Tolerant ISO timestamp parser. Returns `null` if parsing fails. */
 internal fun parseInstantOrNull(iso: String?): Instant? {
     val value = iso?.trim()
     if (value.isNullOrEmpty()) return null

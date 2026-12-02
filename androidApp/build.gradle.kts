@@ -4,16 +4,14 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    // Navigation Compose usa rutas tipadas: cada `Route` es @Serializable y sin
-    // este plugin no se genera su serializador (falla en tiempo de ejecución, no
-    // de compilación — exactamente el tipo de bug que las rutas tipadas evitan
-    // en los argumentos pero no en su propio setup).
+    // Navigation Compose uses typed routes. Each `Route` is @Serializable and needs this
+    // plugin to generate its serializer. Omitting it causes a runtime failure.
     alias(libs.plugins.kotlin.serialization)
 }
 
 /**
- * El WhatsApp del admin sale de `local.properties` (que no se versiona) para no
- * dejar un número en el repo. Falta leerlo desde `GET /api/v1/config`.
+ * Read the admin WhatsApp number from the untracked `local.properties`. Reading it from
+ * `GET /api/v1/config` is still pending.
  */
 val adminWhatsApp: String = Properties().apply {
     val file = rootProject.file("local.properties")

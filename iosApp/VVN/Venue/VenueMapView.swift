@@ -2,8 +2,8 @@ import MapKit
 import SwiftUI
 import VvnKit
 
-/// Mapa de la ficha, con **MapKit**: es lo nativo en iOS y no necesita llave.
-/// En Android el equivalente es MapLibre con tiles de OpenStreetMap.
+/// Venue map uses MapKit without an API key. Android uses MapLibre with OpenStreetMap
+/// tiles.
 struct VenueMapView: View {
     let pin: VenueDetailState.MapPin
     var interactive: Bool = false
@@ -29,12 +29,10 @@ struct VenueMapView: View {
     }
 }
 
-/// Acciones de navegación hacia el negocio.
+/// Directions actions for the venue.
 ///
-/// En iOS se abre **Apple Maps directo** con `MKMapItem.openInMaps`, y Google
-/// Maps queda en un menú secundario. Preguntar primero no es nativo aquí: el
-/// diálogo de la web no se porta. En Android es al revés — allá el selector del
-/// sistema **sí** es lo nativo.
+/// Use `MKMapItem.openInMaps` to open Apple Maps directly and offer Google Maps in a
+/// secondary menu. Android uses its system app chooser.
 enum DirectionsLauncher {
     static func openAppleMaps(pin: VenueDetailState.MapPin) {
         let coordinate = CLLocationCoordinate2D(latitude: pin.lat, longitude: pin.lng)

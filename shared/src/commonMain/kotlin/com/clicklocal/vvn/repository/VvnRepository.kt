@@ -19,23 +19,16 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 
 /**
- * Única puerta de entrada a los datos para las dos apps.
- *
- * Su trabajo es traducir cualquier fallo a un [VvnError] que ya traiga el texto
- * en español, para que ninguna pantalla tenga que inventar un mensaje de error.
- *
- * TODO (fuera de esta tarea): caché offline con SQLDelight detrás de esta misma
- * clase, para que Explorar abra con datos del disco mientras la red responde.
+ * Shared entry point for app data. Translate failures into a [VvnError] with a Spanish
+ * message so screens can display it directly. TODO: Add a SQLDelight offline cache here so
+ * Explore can show disk data while the network responds.
  */
 class VvnRepository(
     private val dataSource: VvnDataSource,
     /**
-     * Dónde corre el trabajo de datos. `Dispatchers.Default` es lo correcto en
-     * las dos plataformas —en Kotlin/Native es un pool de hilos de trabajo, así
-     * que nunca toca el hilo principal de iOS— y se inyecta **solo** para poder
-     * testear: con el dispatcher clavado, el reloj virtual de
-     * `kotlinx-coroutines-test` no alcanza al `withContext` y cualquier test del
-     * ViewModel se cuelga esperando trabajo real.
+     * Run data work on `Dispatchers.Default` on both platforms, including the Kotlin/Native
+     * worker pool off the iOS main thread. Inject the dispatcher so
+     * `kotlinx-coroutines-test` can advance virtual time through `withContext`.
      */
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     analyticsEnabled: Boolean = true,
@@ -108,12 +101,8 @@ class VvnRepository(
     private object NotFound : Exception("not_found")
 
     /**
-     * Todo el trabajo de datos corre fuera del hilo principal.
-     *
-     * Importa más de lo que parece: los fixtures son ~400 KB de JSON y
-     * parsearlos en Main costaba 200 frames perdidos al arrancar. Con la API
-     * real el problema no desaparece, solo cambia de forma (red + parseo). Los
-     * ViewModel siguen en Main, que es donde deben estar para actualizar estado.
+     * Run network and JSON parsing off the main thread. Parsing roughly 400 KB of fixtures
+     * on Main dropped 200 startup frames. View models stay on Main to publish state.
      */
     private suspend fun <T> guard(
         notFoundLabel: String = "Esto",
@@ -121,7 +110,7 @@ class VvnRepository(
     ): Outcome<T> = try {
         Outcome.Success(withContext(dispatcher) { block() })
     } catch (cancellation: CancellationException) {
-        // Nunca tragarse una cancelación: es cómo la UI apaga una carga al salir.
+        // Propagate cancellation so leaving the screen stops the request.
         throw cancellation
     } catch (notFound: Exception) {
         Outcome.Failure(classify(notFound, notFoundLabel))
@@ -148,8 +137,8 @@ class VvnRepository(
             else -> VvnError(VvnError.Kind.SERVER, "El servidor tuvo un problema.")
         }
         error is SerializationException -> VvnError.decoding()
-        // Ktor envuelve los fallos de red en tipos propios de cada motor, así que
-        // se clasifica por nombre en vez de atarse a una jerarquía concreta.
+        // Ktor wraps network failures in engine-specific types. Classify by name to avoid
+        // coupling to one exception hierarchy.
         error::class.simpleName?.contains("IO", ignoreCase = true) == true -> VvnError.network()
         error::class.simpleName?.contains("Socket", ignoreCase = true) == true -> VvnError.network()
         error::class.simpleName?.contains("Timeout", ignoreCase = true) == true -> VvnError.network()

@@ -13,8 +13,8 @@ class VenueRatingTest {
 
         val dos = VenueRating.build(sum = 10, count = 2)
         assertFalse(dos.show)
-        assertEquals(2, dos.count)      // el conteo sí se expone
-        assertEquals(5.0, dos.avg)      // el promedio existe, pero no se muestra
+        assertEquals(2, dos.count)      // Expose the count.
+        assertEquals(5.0, dos.avg)      // The average exists but is hidden.
 
         val tres = VenueRating.build(sum = 12, count = 3)
         assertTrue(tres.show)

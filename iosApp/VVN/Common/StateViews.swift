@@ -1,11 +1,10 @@
 import SwiftUI
 import VvnKit
 
-/// Tamaño táctil mínimo en iOS. Regla no negociable.
+/// Minimum iOS touch target size.
 let minTouchTarget: CGFloat = 44
 
-/// Error con mensaje y reintento. **Nunca una pantalla muerta**: el texto ya
-/// viene del núcleo en español y el botón solo aparece si tiene sentido.
+/// Show the Spanish error message from the shared layer and offer retry when appropriate.
 struct ErrorStateView: View {
     let error: VvnError
     let onRetry: () -> Void
@@ -26,7 +25,7 @@ struct ErrorStateView: View {
     }
 }
 
-/// Estado vacío de la búsqueda, con salida.
+/// Search empty state with a way to clear the query.
 struct NoResultsView<Suggestions: View>: View {
     let query: String
     let onClearQuery: () -> Void
@@ -51,11 +50,10 @@ struct NoResultsView<Suggestions: View>: View {
     }
 }
 
-/// Esqueleto de carga.
+/// Loading skeleton.
 ///
-/// Se usa `.redacted(reason: .placeholder)` sobre contenido falso en vez de un
-/// spinner: se ve la forma de lo que viene, y el sistema ya respeta "reducir
-/// movimiento" sin que haya que preguntárselo.
+/// Use `.redacted(reason: .placeholder)` to preview the incoming layout while respecting
+/// the system's Reduce Motion setting.
 struct ExploreSkeleton: View {
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -92,13 +90,11 @@ struct DetailSkeleton: View {
     }
 }
 
-/// Imagen remota con marcador mientras carga y respaldo si falla.
+/// Remote image with a loading placeholder and a fallback on failure.
 ///
-/// Clave: se dibuja dentro de un `Color.clear` en `overlay`, no directamente.
-/// Una `Image` con `scaledToFill()` propone su tamaño intrínseco y **arrastra
-/// el layout**: dentro de una cuadrícula hace que la celda crezca más ancha que
-/// la columna y las tarjetas se salen de la pantalla. Así la imagen solo rellena
-/// el espacio que el padre ya decidió, y lo que sobra se recorta.
+/// Draw inside a `Color.clear` overlay so the parent sets the size. A standalone `Image`
+/// with `scaledToFill()` can use its intrinsic width and push a grid cell beyond its
+/// column. The overlay fills and clips to the assigned bounds.
 struct RemoteImage<Placeholder: View>: View {
     let url: String?
     @ViewBuilder var placeholder: Placeholder

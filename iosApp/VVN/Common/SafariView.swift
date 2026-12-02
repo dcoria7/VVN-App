@@ -1,11 +1,10 @@
 import SafariServices
 import SwiftUI
 
-/// Abre un enlace **dentro** de la app con `SFSafariViewController`.
+/// Opens links inside the app with `SFSafariViewController`.
 ///
-/// No se usa `openURL`: sacar al vecino a Safari para ver un catálogo en PDF o
-/// un Instagram y obligarlo a volver con el conmutador de apps es perder la
-/// sesión. Safari embebido regresa con un botón y conserva el contexto.
+/// Embedded Safari gives users a direct return from a PDF catalog or Instagram and
+/// preserves their place in the app.
 struct SafariView: UIViewControllerRepresentable {
     let url: URL
     var tintColor: UIColor = UIColor(Brand.greenLight)
@@ -22,7 +21,8 @@ struct SafariView: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
 
-/// Enlace que se puede presentar en hoja. `URL` no es `Identifiable` de fábrica.
+/// Link that can be presented in a sheet. `URL` does not conform to `Identifiable` by
+/// default.
 struct SafariLink: Identifiable {
     let url: URL
     var id: String { url.absoluteString }

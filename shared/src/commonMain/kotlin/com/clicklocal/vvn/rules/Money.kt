@@ -4,26 +4,15 @@ import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /**
- * Precios en pesos. Puerto de `formatPrice` (`VenueDetail.tsx:194`), que es
- * `` `$${Number(v).toLocaleString("es-MX")}` ``.
- *
- * Vive en el núcleo porque las tres implementaciones habían divergido y daban
- * **tres precios distintos para el mismo platillo**: la web `$129.5`, iOS
- * `$129.50` (un `NumberFormatter` de moneda con `maximumFractionDigits`
- * forzado) y Android `$129` (un `toLong()` que se comía los centavos). Un
- * precio mal pintado es de los pocos errores que le cuestan dinero al negocio,
- * así que la decisión no puede vivir en dos capas de vista.
- *
- * Se replica el default de `toLocaleString("es-MX")` para números: agrupación de
- * miles con coma, punto decimal, mínimo 0 y **máximo 3** decimales, sin ceros de
- * relleno. No se usa un formateador de la plataforma a propósito: `NumberFormat`
- * de Java y `NumberFormatter` de Foundation no coinciden entre sí ni con el de
- * JavaScript, y además dependen del locale del dispositivo — un vecino con el
- * teléfono en inglés leería el precio con los separadores al revés.
+ * Format prices in pesos like the web's `formatPrice` in VenueDetail.tsx. Match
+ * `toLocaleString("es-MX")`: comma grouping, decimal point, zero to three decimal places
+ * and no trailing zeros. The previous web, iOS and Android formatters displayed the same
+ * 129.50 price as $129.5, $129.50 and $129. Keep formatting in the shared layer so platform
+ * locale and formatter differences do not affect prices.
  */
 object Money {
 
-    /** Máximo que emite `toLocaleString` por default para un número. */
+    /** Default maximum fraction digits for a number in `toLocaleString`. */
     private const val MAX_FRACTION_DIGITS = 3
 
     /** "$1,234.5" · "$129" · "$0.99". */
@@ -31,14 +20,13 @@ object Money {
         val negative = value < 0
         val magnitude = abs(value)
 
-        // Se redondea a milésimas sobre entero para no arrastrar el error de
-        // coma flotante: 129.5 en Double es 129.49999…, y un truncado ingenuo
-        // lo pinta como 129.499.
+        // Round in integer thousandths to avoid exposing floating-point representation
+        // errors when truncating.
         var scaled = (magnitude * 1_000.0).roundToLong()
         var fraction = scaled % 1_000L
         val whole = scaled / 1_000L
 
-        // Sin ceros de relleno: 129.500 → "129.5", 129.000 → "129".
+        // Drop trailing zeros: 129.500 becomes "129.5" and 129.000 becomes "129".
         var digits = MAX_FRACTION_DIGITS
         while (digits > 0 && fraction % 10L == 0L) {
             fraction /= 10L
@@ -56,7 +44,7 @@ object Money {
         }
     }
 
-    /** Agrupa de tres en tres desde la derecha: 1234567 → "1,234,567". */
+    /** Group digits in threes from the right: 1234567 becomes "1,234,567". */
     private fun group(whole: Long): String {
         val text = whole.toString()
         if (text.length <= 3) return text

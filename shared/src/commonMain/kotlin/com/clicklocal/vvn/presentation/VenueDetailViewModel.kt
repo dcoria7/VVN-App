@@ -39,15 +39,15 @@ import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** Acción principal del botón fijo inferior. */
+/** Primary action for the fixed bottom button. */
 sealed class PrimaryAction {
     data class WhatsApp(val chatUrl: String, val deepLink: String) : PrimaryAction()
     data class Website(val url: String) : PrimaryAction()
-    /** Sin acción: no es Pro, o el dato capturado no sirve. */
+    /** No action if the venue is outside Pro or its contact data is unusable. */
     data object None : PrimaryAction()
 }
 
-/** Fila de "Horario" ya resuelta, con el día de hoy marcado. */
+/** Prepared hours row with today marked. */
 data class HoursRow(
     val dayLabel: String,
     val valueLabel: String,
@@ -55,31 +55,27 @@ data class HoursRow(
 )
 
 /**
- * Un bloque del menú: la categoría y sus platillos, con el precio ya formateado.
- *
- * Existe porque el agrupado estaba escrito **dos veces en las dos capas de UI**
- * (un `groupBy` en Compose y un bucle a mano en SwiftUI) y el precio estaba
- * escrito **tres** veces, con tres resultados distintos. Agrupar y formatear son
- * decisiones, no pintura: van aquí. `category` vacía = el negocio no clasificó
- * sus platillos y el bloque va sin encabezado.
+ * Menu category and dishes with formatted prices. Grouping and formatting used to disagree
+ * across Compose, SwiftUI and the web. An empty `category` means the section has no
+ * heading.
  */
 data class MenuGroup(
     val category: String,
     val rows: List<MenuRow>,
 )
 
-/** Una fila del menú o de servicios, con el precio ya resuelto a texto. */
+/** Menu or service row with a formatted price. */
 data class MenuRow(
     val id: String,
     val name: String,
     val description: String?,
-    /** `null` = sin precio capturado; la UI pinta "A consultar" atenuado. */
+    /** If there is no price, the UI shows the muted "A consultar" label. */
     val priceLabel: String?,
-    /** Duración del servicio ("45 min"); `null` en un platillo. */
+    /** Service duration, such as "45 min". Dishes have `null`. */
     val meta: String?,
 )
 
-/** Una promoción lista para pintar, con la vigencia ya en texto. */
+/** Promotion ready for display, including its formatted validity period. */
 data class PromotionCard(
     val id: String,
     val title: String,
@@ -115,14 +111,14 @@ data class VenueVotingState(
     val isLoading: Boolean = false,
     val hasLoaded: Boolean = false,
     val isSaving: Boolean = false,
-    /** Cero significa que el visitante aún no ha emitido un voto. */
+    /** Zero means the visitor has not voted yet. */
     val myStars: Int = 0,
     val error: VvnError? = null,
 ) {
     val canSubmit: Boolean get() = hasLoaded && !isSaving && error?.isRetryable != false
 }
 
-/** Estado de la ficha, con visibilidad y acceso Pro ya resueltos. */
+/** Detail state with visibility and Pro access already resolved. */
 data class VenueDetailState(
     val isLoading: Boolean = true,
     val error: VvnError? = null,
@@ -130,7 +126,7 @@ data class VenueDetailState(
     val venue: Venue? = null,
     val plaza: VenuePlazaCard? = null,
 
-    // ── Siempre visible: le sirve al vecino, no es beneficio de pago ──────────
+    // ── Always-visible information for residents ──────────────────────────────
     val coverUrl: String? = null,
     val name: String = "",
     val categoryLabel: String? = null,
@@ -151,7 +147,7 @@ data class VenueDetailState(
     val showClaimBanner: Boolean = false,
     val reportWhatsAppUrl: String? = null,
 
-    // ── Bajo el gate Pro ─────────────────────────────────────────────────────
+    // ── Pro-only content ─────────────────────────────────────────────────────
     val isPro: Boolean = false,
     val tags: List<String> = emptyList(),
     val instagramUrl: String? = null,
@@ -165,7 +161,7 @@ data class VenueDetailState(
     val services: List<Service> = emptyList(),
     val primaryAction: PrimaryAction = PrimaryAction.None,
 
-    /** Secciones que tendrá la ficha al activarse (rejilla de candados). */
+    /** Features that will appear after activation, shown in the locked grid. */
     val lockedFeatures: List<String> = emptyList(),
 ) {
     val deliveryLinks: List<com.clicklocal.vvn.rules.DeliveryLink> by lazy {
@@ -179,16 +175,13 @@ data class VenueDetailState(
     val hasSecondaryContent: Boolean get() = menuItems.isNotEmpty() || services.isNotEmpty()
 
     /**
-     * El menú agrupado por categoría, **conservando el orden** que ya fijó
-     * `sortOrder`: la primera aparición de cada categoría define su posición.
-     *
-     * Es `by lazy` y no un parámetro del constructor para no alargar el
-     * inicializador que Objective-C expone a Swift, y para que agrupar cueste
-     * una sola vez por estado en vez de una por recomposición.
+     * Group menu items by category while preserving `sortOrder`. The first occurrence sets
+     * category order. `by lazy` keeps the Objective-C initializer short and groups once per
+     * state instead of per render.
      */
     val menuGroups: List<MenuGroup> by lazy {
-        // `groupBy` conserva el orden de inserción (LinkedHashMap), que es justo
-        // lo que se necesita: no se reordenan las categorías.
+        // `groupBy` preserves insertion order in a LinkedHashMap, keeping the category
+        // order intact.
         menuItems.groupBy { it.category }
             .map { (category, items) ->
                 MenuGroup(
@@ -206,7 +199,7 @@ data class VenueDetailState(
             }
     }
 
-    /** Servicios en un solo bloque: no se clasifican por categoría. */
+    /** Put all services in one uncategorized section. */
     val serviceRows: List<MenuRow> by lazy {
         services.map { service ->
             MenuRow(
@@ -230,9 +223,8 @@ data class VenueDetailState(
 }
 
 /**
- * Ficha de negocio. Igual que Explorar, recalcula el estado abierto/cerrado y la
- * vigencia de las promociones **cada minuto** mientras la pantalla está visible:
- * una promo que termina en una hora tiene que ir bajando sola.
+ * Recompute open or closed status and promotion validity every minute while venue detail is
+ * visible, matching Explore.
  */
 class VenueDetailViewModel(
     private val repository: VvnRepository,
@@ -261,9 +253,8 @@ class VenueDetailViewModel(
     private var tickerJob: Job? = null
 
     /**
-     * La carga en vuelo. Dos `load` concurrentes se pisan: `retry()` sobre una
-     * carga lenta, o reentrar a la pantalla antes de que la anterior responda,
-     * dejaban que la respuesta vieja escribiera el estado después de la nueva.
+     * Keep track of the in-flight load. Retrying or re-entering the screen during a slow
+     * request could let a stale response overwrite newer state.
      */
     private var loadJob: Job? = null
 
@@ -374,13 +365,9 @@ class VenueDetailViewModel(
     }
 
     /**
-     * Vuelve a encender el recálculo por minuto al reaparecer la pantalla.
-     *
-     * Hace falta porque [onDisappear] apaga el ticker y el único sitio que lo
-     * encendía era el camino feliz de [load]: después de un ciclo de fondo →
-     * frente, la ficha se quedaba con el estado abierto/cerrado **congelado**,
-     * que es exactamente el defecto de la web que este proyecto existe para
-     * arreglar. Idempotente, y no recarga de red: los datos ya están en memoria.
+     * Restart the minute ticker when the screen reappears. [onDisappear] stops it, so
+     * restarting only from [load] left opening status frozen after foregrounding. This
+     * operation is idempotent and uses data already in memory.
      */
     fun onAppear() {
         isVisible = true
@@ -429,11 +416,8 @@ class VenueDetailViewModel(
 
         val liveDaily = DailyUpdateFreshness.liveUpdateOf(venue, now)
         val livePromos = Promotions.live(payloadPromotions, now)
-        // El catálogo es una URL capturada a mano en el admin y acaba abriendo un
-        // navegador, así que pasa por la misma normalización que el sitio web en
-        // vez de irse cruda: sin esquema no abre, y con un esquema que no sea
-        // http(s) no tiene nada que hacer en un SFSafariViewController ni en
-        // Custom Tabs. Es la única salida a navegador que iba sin validar.
+        // Normalize the admin-entered catalog URL like website links.
+        // SFSafariViewController and Custom Tabs need a usable HTTP or HTTPS URL.
         val catalog = if (isPro) ExternalLinks.websiteUrl(venue.catalogPdfUrl) else null
 
         val phone = venue.contact.phone?.trim()
@@ -493,7 +477,7 @@ class VenueDetailViewModel(
                     null
                 },
                 shareUrl = VenuePath.shareUrl(venue.id, venue.name),
-                // Un negocio Pro ya está gestionado por su dueño: no se le ofrece reclamarlo.
+                // A Pro venue is already managed by its owner, so hide the claim action.
                 showClaimBanner = !venue.isPremium,
                 reportWhatsAppUrl = adminWhatsApp?.let { admin ->
                     val text = "Hola, quiero reportar algo sobre el negocio " +
@@ -539,9 +523,8 @@ class VenueDetailViewModel(
     }
 
     /**
-     * Lo que tendrá la ficha al activarse. Mismo contenido que
-     * `VenueLockedSections.tsx`: comunica el alcance del plan sin dejar la
-     * pantalla vacía, que es lo que hace pensar que el negocio no sirve.
+     * Preview the features available after activation. Match `VenueLockedSections.tsx` so a
+     * limited listing communicates what the plan includes.
      */
     private fun lockedFeatures(type: VenueType): List<String> = buildList {
         add("Fotos")

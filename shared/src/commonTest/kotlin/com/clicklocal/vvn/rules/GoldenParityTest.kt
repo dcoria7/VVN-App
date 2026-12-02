@@ -25,22 +25,12 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
- * Paridad con el repo web.
- *
- * `fixtures/rules.json` lo genera `scripts/export-rule-fixtures.ts` **ejecutando
- * las implementaciones de TypeScript que usa el sitio**. Aquí se corre el puerto
- * de Kotlin contra esos mismos pares entrada→salida.
- *
- * Es la pieza que más vale de todo el núcleo: si alguien cambia una regla en la
- * web y regenera el JSON, estos tests se caen y las apps no se quedan viejas en
- * silencio. Si el JSON no existe todavía, los tests se saltan en vez de fallar,
- * para que un clon nuevo del repo no esté roto de entrada.
- *
- * Fuera de alcance a propósito: `formatPromoValidity` y `normalizeWhatsAppPhone`
- * viven dentro de `VenueDetail.tsx` (componente cliente con imports de CSS) y no
- * se pueden importar desde un script de Node sin extraerlas antes a `src/lib/`.
- * Su paridad depende de los tests a mano de [PromotionsTest] y
- * [WhatsAppPhoneTest]. Extraerlas en la web cerraría ese hueco.
+ * Verify parity with the web repository. `scripts/export-rule-fixtures.ts` generates
+ * `fixtures/rules.json` by running the TypeScript implementations. Run the Kotlin ports
+ * against the same input/output pairs and skip if the export is absent.
+ * `formatPromoValidity` and `normalizeWhatsAppPhone` live in `VenueDetail.tsx`; its CSS
+ * imports prevent direct use from Node. [PromotionsTest] and [WhatsAppPhoneTest] cover them
+ * until they can be moved to `src/lib/`.
  */
 class GoldenParityTest {
 
@@ -56,7 +46,7 @@ class GoldenParityTest {
             .jsonObject["constants"]?.jsonObject
     }
 
-    /** Corre un bloque por cada caso; si no hay fixtures, no hace nada. */
+    /** Run once per fixture case. Do nothing if fixtures are absent. */
     private fun forEachCase(rule: String, block: (JsonObject) -> Unit) {
         val list = cases?.get(rule)?.jsonArray ?: return
         assertTrue(list.isNotEmpty(), "El golden de '$rule' está vacío")
@@ -78,7 +68,7 @@ class GoldenParityTest {
     private fun JsonElement.toDayHours(): List<DayHours>? {
         if (this !is JsonArray) return null
         return map { day ->
-            // El jsonb de la web puede traer huecos: [día, null, {closed:true}].
+            // The web's jsonb may contain gaps, such as [day, null, {closed:true}].
             if (day is JsonNull) return@map DayHours(closed = true)
             val obj = day.jsonObject
             DayHours(
@@ -89,7 +79,7 @@ class GoldenParityTest {
         }
     }
 
-    // ── Constantes ───────────────────────────────────────────────────────────
+    // ── Constants ────────────────────────────────────────────────────────────
 
     @Test
     fun constantes() {
@@ -110,7 +100,7 @@ class GoldenParityTest {
             source.getValue("SUGGESTION_THRESHOLD").jsonPrimitive.double,
             VenueSearch.SUGGESTION_THRESHOLD,
         )
-        // El orden del arreglo de giros define el orden de los chips del filtro.
+        // Category array order sets the filter chip order.
         assertEquals(
             source.getValue("VENUE_CATEGORY_VALUES").jsonArray.map { it.jsonPrimitive.content },
             VenueCategory.ALL.map { it.value },
@@ -119,7 +109,7 @@ class GoldenParityTest {
 
     private fun JsonPrimitive.long(): Long = content.toLong()
 
-    // ── Horarios ─────────────────────────────────────────────────────────────
+    // ── Opening hours ────────────────────────────────────────────────────────
 
     @Test
     fun nowInGuadalajara() = forEachCase("nowInGuadalajara") { case ->
@@ -180,9 +170,9 @@ class GoldenParityTest {
     @Test
     fun parseOpeningHours() = forEachCase("parseOpeningHours") { case ->
         val raw = case.getValue("raw")
-        // La web recibe `unknown` del jsonb y tolera basura (un string, un número
-        // en `open`). Aquí eso no puede llegar: kotlinx-serialization ya falló o
-        // ya saneó antes. Solo se comparan los casos que sí son representables.
+        // The web receives `unknown` jsonb values and tolerates malformed input such as
+        // numeric `open`. Kotlin serialization has already rejected or sanitized those
+        // inputs, so compare only representable cases.
         if (raw !is JsonArray && raw !is JsonNull) return@forEachCase
         val input = raw.toDayHours()
         val actual = VenueHours.sanitize(input)
@@ -192,8 +182,8 @@ class GoldenParityTest {
         } else {
             val expectedDays = expected.toDayHours()!!
             assertEquals(expectedDays.size, actual?.size, "cantidad de días")
-            // Solo se comparan los días que la web no rellenó con su propio
-            // default por dato inválido (un `open` numérico, p. ej.).
+            // Compare only days that the web did not replace with its own default after
+            // invalid input, such as numeric `open`.
             expectedDays.forEachIndexed { index, day ->
                 if (input?.getOrNull(index) != null) {
                     assertEquals(day.closed, actual!![index].closed, "día $index closed")
@@ -202,7 +192,7 @@ class GoldenParityTest {
         }
     }
 
-    // ── Promociones ──────────────────────────────────────────────────────────
+    // ── Promotions ───────────────────────────────────────────────────────────
 
     @Test
     fun isPromotionLive() = forEachCase("isPromotionLive") { case ->
@@ -216,7 +206,7 @@ class GoldenParityTest {
         )
     }
 
-    // ── Calificaciones ───────────────────────────────────────────────────────
+    // ── Ratings ──────────────────────────────────────────────────────────────
 
     @Test
     fun buildVenueRating() = forEachCase("buildVenueRating") { case ->
@@ -234,7 +224,7 @@ class GoldenParityTest {
         assertEquals(expected.getValue("show").jsonPrimitive.boolean, actual.show, "show")
     }
 
-    // ── Frescura del día ─────────────────────────────────────────────────────
+    // ── Daily update freshness ───────────────────────────────────────────────
 
     @Test
     fun isDailyUpdateFresh() = forEachCase("isDailyUpdateFresh") { case ->
@@ -244,13 +234,13 @@ class GoldenParityTest {
         )
     }
 
-    // ── Slug y rutas ─────────────────────────────────────────────────────────
+    // ── Slugs and routes ─────────────────────────────────────────────────────
 
     @Test
     fun slugifyName() = forEachCase("slugifyName") { case ->
         assertEquals(
             case.getValue("expected").jsonPrimitive.content,
-            // La web hace trim antes de slugificar (normalizeVenueNameSlug).
+            // The web trims before generating the slug in normalizeVenueNameSlug.
             VenuePath.slugify(case.getValue("input").jsonPrimitive.content.trim()),
         )
     }
@@ -271,7 +261,7 @@ class GoldenParityTest {
         )
     }
 
-    // ── Búsqueda ─────────────────────────────────────────────────────────────
+    // ── Search ───────────────────────────────────────────────────────────────
 
     @Test
     fun normalizeSearchText() = forEachCase("normalizeSearchText") { case ->
@@ -323,7 +313,7 @@ class GoldenParityTest {
         )
     }
 
-    // ── Giros ────────────────────────────────────────────────────────────────
+    // ── Categories ───────────────────────────────────────────────────────────
 
     @Test
     fun venueCategoryLabel() = forEachCase("venueCategoryLabel") { case ->

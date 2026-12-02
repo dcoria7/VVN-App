@@ -1,9 +1,8 @@
 import SwiftUI
 import VvnKit
 
-/// Tarjeta de negocio: foto 4:3 como el home web, con el texto encima.
-/// Un negocio cerrado va atenuado y en escala de grises: el color se reserva
-/// para lo que el vecino puede visitar ahora.
+/// Venue card with the website's 4:3 photo and text overlay. Dim closed venues and use
+/// grayscale to reserve color for places users can visit now.
 struct VenueCardView: View {
     let card: VenueCard
 
@@ -28,7 +27,7 @@ struct VenueCardView: View {
             .saturation(card.isOpen ? 1 : 0)
             .opacity(card.isOpen ? 1 : 0.55)
 
-            // Sin este degradado el texto blanco se pierde en fotos claras.
+            // The gradient keeps white text readable on light photos.
             LinearGradient(
                 stops: [
                     .init(color: .clear, location: 0),
@@ -68,7 +67,7 @@ struct VenueCardView: View {
     }
 }
 
-/// Tarjeta de parque. Sin estado abierto/cerrado: un parque no cierra.
+/// Park card without a business status badge.
 struct ParqueCardView: View {
     let name: String
     let imageUrl: String?

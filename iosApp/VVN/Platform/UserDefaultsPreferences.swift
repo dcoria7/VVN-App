@@ -1,10 +1,10 @@
 import Foundation
 import VvnKit
 
-/// El fraccionamiento elegido, persistido en `UserDefaults`.
+/// Persist the selected neighborhood in `UserDefaults`.
 ///
-/// En la web el selector es un control que navega; aquí es preferencia, porque
-/// un vecino vive en un solo coto y no debería re-elegirlo cada vez que abre.
+/// The web selector navigates. The app remembers the selected neighborhood so residents can
+/// keep their choice between launches.
 final class UserDefaultsPreferences: NSObject, VvnPreferences {
     private let defaults: UserDefaults
     private let key = "vvn.fraccionamientoSlug"

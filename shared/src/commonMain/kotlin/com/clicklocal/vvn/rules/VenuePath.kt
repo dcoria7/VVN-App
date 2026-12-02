@@ -6,10 +6,8 @@ import io.ktor.http.Url
 import io.ktor.http.encodedPath
 
 /**
- * Slug y rutas de negocio. Puerto de `src/lib/venue-path.ts`.
- *
- * Sirve para dos cosas: compartir la ficha (la URL web canónica) y resolver un
- * deep link entrante hacia el id del negocio.
+ * Venue slugs and routes from `src/lib/venue-path.ts`. Provides the canonical web share URL
+ * and resolves incoming links to venue IDs.
  */
 object VenuePath {
 
@@ -28,7 +26,7 @@ object VenuePath {
 
     fun isUuid(value: String): Boolean = UUID.matches(value.trim())
 
-    /** Ruta web canónica de la ficha: por slug si hay nombre, si no por id. */
+    /** Canonical web route uses the slug when available and the ID otherwise. */
     fun webPath(id: String, name: String? = null): String {
         val trimmedId = id.trim()
         if (name.isNullOrBlank()) return "/venue/$trimmedId"
@@ -36,11 +34,11 @@ object VenuePath {
         return if (slug.isEmpty()) "/venue/$trimmedId" else "/venue/$slug"
     }
 
-    /** URL absoluta para compartir. */
+    /** Absolute share URL. */
     fun shareUrl(id: String, name: String? = null, origin: String = DEFAULT_ORIGIN): String =
         origin.trimEnd('/') + webPath(id, name)
 
-    /** Etiqueta el enlace al compartirlo desde una app, conservando la ruta canónica. */
+    /** Tag an app share link while preserving the canonical path. */
     fun attributedShareUrl(url: String, platform: String, staging: Boolean, promotion: Boolean): String {
         val builder = runCatching { URLBuilder(url) }.getOrNull() ?: return url
         val link: Url = builder.build()
@@ -56,7 +54,7 @@ object VenuePath {
         }.buildString()
     }
 
-    /** Sufijo corto de un segmento de ruta, cuando el slug lo trae. */
+    /** Short suffix from the route segment, when present in the slug. */
     fun parseShortId(segment: String): String? =
         segment.trim().substringAfterLast('-').takeIf { SHORT_ID.matches(it) }?.lowercase()
 

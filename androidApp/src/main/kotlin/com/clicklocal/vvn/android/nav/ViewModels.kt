@@ -12,12 +12,8 @@ import com.clicklocal.vvn.repository.VvnPreferences
 import com.clicklocal.vvn.repository.VvnRepository
 
 /**
- * Envoltorios de androidx sobre los ViewModel del núcleo.
- *
- * Lo único que agregan es el ciclo de vida: el `viewModelScope` de androidx se
- * cancela solo al salir, así que la carga no sobrevive a una rotación de
- * pantalla ni a un `onCleared`. La lógica no se duplica: vive en `:shared` y
- * esto solo la hospeda, que es la mitad del punto de tener un núcleo compartido.
+ * AndroidX wrappers for shared view models. The AndroidX `viewModelScope` manages
+ * cancellation and the logic stays in `:shared`.
  */
 class AndroidExploreViewModel(
     repository: VvnRepository,
