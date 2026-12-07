@@ -52,7 +52,7 @@ struct CouponsView: View {
                         .buttonStyle(.plain)
 
                         ForEach(venue.promotions, id: \.id) { promo in
-                            PromotionTicket(promo: promo, venueName: venue.name, shareUrl: venue.shareUrl) {
+                            PromotionTicket(promo: promo, venueName: venue.name) {
                                 AppContainer.shared.repository.analytics.promotionCopied(id: promo.id)
                             }
                         }

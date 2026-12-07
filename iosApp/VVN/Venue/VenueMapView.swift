@@ -31,8 +31,8 @@ struct VenueMapView: View {
 
 /// Directions actions for the venue.
 ///
-/// Use `MKMapItem.openInMaps` to open Apple Maps directly and offer Google Maps in a
-/// secondary menu. Android uses its system app chooser.
+/// Use `MKMapItem.openInMaps` for Apple Maps and a separate action for Google Maps.
+/// Android delegates to the system's map app handler.
 enum DirectionsLauncher {
     static func openAppleMaps(pin: VenueDetailState.MapPin) {
         let coordinate = CLLocationCoordinate2D(latitude: pin.lat, longitude: pin.lng)

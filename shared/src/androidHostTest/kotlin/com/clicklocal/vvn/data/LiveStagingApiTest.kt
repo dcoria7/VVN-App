@@ -48,6 +48,5 @@ class LiveStagingApiTest {
         assertEquals(4, api.submitRating(id("venue"), 4).mine)
         assertEquals(4, api.rating(id("venue"))?.mine)
         api.track("app_open", mapOf("test" to "mobile-staging"))
-        assertEquals("unavailable", assertFailsWith<VvnApiException> { api.registerDevice("synthetic", emptyList()) }.code)
     }
 }

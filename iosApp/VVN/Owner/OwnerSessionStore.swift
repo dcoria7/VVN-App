@@ -9,13 +9,14 @@ struct OwnerCredentials: Codable {
 
 @MainActor
 final class OwnerSessionStore {
-    private let service = (Bundle.main.bundleIdentifier ?? "vvn") + ".owner.v1"
+    private let service: String
     private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: "owner"]
     }
-    init() {
+    init(namespace: String = "owner", directory: String = "OwnerAccess") {
+        service = (Bundle.main.bundleIdentifier ?? "vvn") + "." + namespace + ".v1"
         // Keychain survives uninstall; the unbacked installation marker does not.
-        let dir = URL.applicationSupportDirectory.appending(path: "OwnerAccess", directoryHint: .isDirectory)
+        let dir = URL.applicationSupportDirectory.appending(path: directory, directoryHint: .isDirectory)
         let marker = dir.appending(path: "installation")
         if !FileManager.default.fileExists(atPath: marker.path) {
             SecItemDelete(query as CFDictionary)
@@ -27,11 +28,16 @@ final class OwnerSessionStore {
             } catch { /* A failed marker cannot grant an old installation access. */ }
         }
     }
-    func read() -> OwnerCredentials? {
+    func read() -> OwnerCredentials? { try? readPreservingCredential() }
+    func readPreservingCredential() throws -> OwnerCredentials? {
         var q = query; q[kSecReturnData as String] = true; q[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
-        return try? JSONDecoder().decode(OwnerCredentials.self, from: data)
+        let status = SecItemCopyMatching(q as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data else {
+            throw CocoaError(.fileReadUnknown)
+        }
+        return try JSONDecoder().decode(OwnerCredentials.self, from: data)
     }
     func create(payload: String) throws -> OwnerCredentials {
         func secret() throws -> String {

@@ -247,6 +247,7 @@ fun VvnApp(
                     onDispose { viewModel.core.onDisappear() }
                 }
                 VenueDetailScreen(
+                    venueId = route.id,
                     state = state,
                     onOpenRating = viewModel.core::openRating,
                     onSubmitRating = viewModel.core::submitRating,

@@ -335,7 +335,6 @@ class ExploreViewModelTest {
             override suspend fun recordPromotionStats(ids: List<String>, kind: String) = error("No es una búsqueda")
             override suspend fun rating(venueId: String): RatingSummary? = error("No es una búsqueda")
             override suspend fun submitRating(venueId: String, stars: Int) = error("No es una búsqueda")
-            override suspend fun registerDevice(token: String, topics: List<String>) = error("No es una búsqueda")
         }
         val viewModel = fixture(source, InMemoryPreferences("primero"))
 

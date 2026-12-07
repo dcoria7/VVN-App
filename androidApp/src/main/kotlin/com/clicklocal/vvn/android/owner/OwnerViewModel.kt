@@ -13,11 +13,15 @@ import kotlinx.coroutines.launch
 class OwnerViewModel(app: Application): AndroidViewModel(app) {
     private val api=(app as VvnApplication).api
     private val store=OwnerSessionStore(app)
-    private var session=store.read()
+    private var session by mutableStateOf(store.read())
+    val linkedSession get() = session.takeIf { document != null }
+    val canRetryAccess get() = session != null && api != null
+    val canScanAccess get() = session == null
     var document by mutableStateOf<OwnerDocument?>(null); private set
     var preview by mutableStateOf<OwnerPreview?>(null); private set
     var busy by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null)
+    var relinkMessage by mutableStateOf<String?>(null); private set
     var message by mutableStateOf<String?>(null)
     private var payload=""
     init { if(session!=null) load() }
@@ -28,8 +32,21 @@ class OwnerViewModel(app: Application): AndroidViewModel(app) {
             try { check(api!=null){"El acceso no está disponible en esta versión de prueba."};block() }
             catch(e:CancellationException){throw e}
             catch(e:Exception){
-                if(e is VvnApiException && (e.code in listOf("unauthorized","pro_required") || session?.pendingPayload?.isNotBlank()==true && e.code in listOf("invitation_unavailable","device_linked","already_linked"))) { store.clear();session=null;document=null;preview=null }
-                error=if(e is VvnApiException) e.detail ?: OwnerForms.errorMessage(e.code) else e.message ?: "No se pudo completar la operación."
+                if (e is VvnApiException) {
+                    val lostAccess = session != null && e.code in listOf("unauthorized", "pro_required")
+                    val rejectedClaim = session?.pendingPayload?.isNotBlank() == true &&
+                        e.code in listOf("invitation_unavailable", "device_linked", "already_linked")
+                    if (lostAccess || rejectedClaim) {
+                        store.clear()
+                        session = null
+                        document = null
+                        preview = null
+                    }
+                    if (lostAccess) relinkMessage = OwnerForms.errorMessage(e.code)
+                    else error = e.detail ?: OwnerForms.errorMessage(e.code)
+                } else {
+                    error = e.message ?: "No se pudo completar la operación."
+                }
             } finally {busy=false}
         }
     }
@@ -42,6 +59,7 @@ class OwnerViewModel(app: Application): AndroidViewModel(app) {
     fun scan(value:String)=perform {
         if(session!=null) { error="Este dispositivo ya tiene una vinculación. Solicita su revocación al administrador.";return@perform }
         preview=api!!.ownerPreview(value);payload=value
+        relinkMessage = null
     }
     fun cancelPreview(){preview=null;payload=""}
     fun claim()=perform {

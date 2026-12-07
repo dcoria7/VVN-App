@@ -82,6 +82,7 @@ struct VenueDetailView: View {
                             .fill(Brand.surface).frame(height: 24).accessibilityHidden(true)
                     }
                 identity
+                PassportBusinessLink(venueID: venueId).padding(.horizontal, 16)
 
                 if state.description_ != nil || !state.tags.isEmpty || state.instagramUrl != nil {
                     about
@@ -265,28 +266,24 @@ struct VenueDetailView: View {
             }
 
             if let directions = state.directions, let pin = state.mapPin {
-                HStack(spacing: 8) {
+                VStack(spacing: 8) {
                     Button {
                         DirectionsLauncher.openAppleMaps(pin: pin)
                     } label: {
                         Label("Cómo llegar", systemImage: "arrow.triangle.turn.up.right.diamond")
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: .infinity, minHeight: 48)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(Brand.green)
-                    .frame(minHeight: minTouchTarget)
 
-                    // The primary action opens Apple Maps directly. Google Maps stays in
-                    // the secondary menu.
-                    Menu {
-                        Button("Abrir en Google Maps") {
-                            DirectionsLauncher.openGoogleMaps(url: directions.googleMaps)
-                        }
+                    Button {
+                        DirectionsLauncher.openGoogleMaps(url: directions.googleMaps)
                     } label: {
-                        Image(systemName: "ellipsis.circle")
-                            .frame(width: minTouchTarget, height: minTouchTarget)
+                        Label("Abrir en Google Maps", systemImage: "arrow.up.right.square")
+                            .frame(maxWidth: .infinity, minHeight: 48)
                     }
-                    .accessibilityLabel("Más opciones de navegación")
+                    .buttonStyle(.bordered)
+                    .tint(Brand.green)
                 }
             }
         }
@@ -320,7 +317,7 @@ struct VenueDetailView: View {
             .padding(.horizontal, 16)
             .padding(.top, 4)
         ForEach(state.promotions, id: \.id) { promo in
-            PromotionTicket(promo: promo, venueName: state.name, shareUrl: state.shareUrl) {
+            PromotionTicket(promo: promo, venueName: state.name, venueLogoUrl: state.venue?.media.logoUrl) {
                 AppContainer.shared.repository.analytics.promotionCopied(id: promo.id)
             }
         }
@@ -421,9 +418,7 @@ struct VenueDetailView: View {
             Text("¿Eres el dueño de este negocio? Reclámalo para gestionar tu ficha, horarios y ofertas.")
                 .font(.callout)
                 .foregroundStyle(Brand.secondaryText)
-            Button("Reclamar este negocio") {
-                safariLink = SafariLink("https://vivevallenorte.com/planes?marca=vvn")
-            }
+            BusinessWhatsAppButton(venueName: state.name) { Text("Reclamar este negocio") }
             .buttonStyle(.bordered)
             .tint(Brand.green)
             .frame(maxWidth: .infinity)

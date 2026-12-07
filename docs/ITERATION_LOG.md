@@ -1,5 +1,34 @@
 # Cierres de iteración de las apps VVN
 
+## 2026-12-02 — Búsqueda, visores y preparación para tiendas
+
+- En iOS y Android, Explorar usa el índice opcional de negocios y parques del
+  detalle del fraccionamiento. Filtra localmente y admite respuestas anteriores.
+  Se agregaron pruebas del núcleo para filtrar parques sin otra petición y
+  buscar por referencia con el índice ausente.
+- Visores nativos: zoom, gestos de cierre, cambio horizontal continuo de fotos
+  y aro gris persistido por publicación vista. Más presenta la versión del
+  build y el aviso de privacidad debajo de Preguntas frecuentes.
+- iOS fija `com.dc.vvn` en XcodeGen y empaqueta `PrivacyInfo.xcprivacy`.
+  `UserDefaults` declara `CA92.1` por selección del fraccionamiento, contexto
+  local de enlaces y migración al llavero del identificador anterior de votos.
+  Comentarios y documentación interna del código traducidos al inglés.
+- Evidencia: compilaciones parciales del ajuste de Más para ambas plataformas;
+  sintaxis Swift, plist, recursos generados por XcodeGen y `git diff --check`
+  aprobados. El APK de producción debug del 1 de diciembre es un artefacto
+  local. La verificación de gestos, accesibilidad y transiciones del PR sigue
+  pendiente en cada plataforma. Los intentos completos de distribución quedaron
+  bloqueados por permisos de Gradle.
+- [PR #2](https://github.com/dcoria7/VVN-App/pull/2) abierto hacia `main` al
+  cierre, con commit remoto `65b1298`. La referencia local quedó sin sincronizar
+  por permisos de `.git`. El cierre documenta la entrega, sin despliegues ni
+  cambios de datos de producción.
+- Distribución pendiente: archive iOS firmado, AAB Android firmado y chequeo
+  de 16 KB, verificar enlaces de privacidad y completar las declaraciones de
+  tienda. Confirmar si Play Console exige prueba cerrada. Definir e implementar
+  acceso de revisión por QR para Mi negocio. Los analíticos móviles siguen
+  pausados.
+
 ## 2026-12-01 — Cierre de apps: Descubre, cards y Mi negocio
 
 Cierre solicitado explícitamente por el usuario, con reglas de negocio en el

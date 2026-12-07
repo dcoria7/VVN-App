@@ -20,9 +20,10 @@ struct TodayStoriesRow: View {
                             VStack(spacing: 8) {
                                 RemoteImage(url: story.imageUrl) { Brand.surfaceMuted }
                                     .frame(width: 72, height: 72).clipShape(.circle)
-                                    .padding(4).overlay(Circle().stroke(viewed ? Color.secondary : Brand.green, lineWidth: 2))
+                                    .padding(4).overlay(Circle().strokeBorder(viewed ? Color.secondary : Brand.green, lineWidth: 2))
                                 Text(story.venueName).font(.caption).foregroundStyle(Brand.charcoal)
-                                    .lineLimit(2).multilineTextAlignment(.center)
+                                    .lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }.frame(width: 88)
                         }
                         .buttonStyle(.plain)
@@ -30,7 +31,7 @@ struct TodayStoriesRow: View {
                         .accessibilityValue(viewed ? "Vista" : "Sin ver")
                         .accessibilityIdentifier("today-story-\(story.venueId)")
                     }
-                }.padding(.horizontal, 16)
+                }.padding(.horizontal, 16).padding(.vertical, 4)
             }.scrollIndicators(.hidden)
         }
     }

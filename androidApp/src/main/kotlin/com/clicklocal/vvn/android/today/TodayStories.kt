@@ -44,7 +44,7 @@ internal data class TodayStorySelection(val stories: List<TodayStory>, val initi
 @Composable
 internal fun TodayStoriesRow(stories: List<TodayStory>, seen: Set<String>, onSelect: (TodayStory) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             items(stories, key = { it.id }) { story ->
                 val viewed = story.id in seen
                 val ring = if (viewed) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
@@ -59,7 +59,7 @@ internal fun TodayStoriesRow(stories: List<TodayStory>, seen: Set<String>, onSel
                             modifier = Modifier.size(80.dp).border(2.dp, ring, CircleShape).padding(5.dp).clip(CircleShape),
                             loading = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) },
                             error = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) })
-                        Text(story.venueName, style = MaterialTheme.typography.labelMedium, maxLines = 2,
+                        Text(story.venueName, style = MaterialTheme.typography.labelMedium, minLines = 2, maxLines = 2,
                             textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                     }
                 }

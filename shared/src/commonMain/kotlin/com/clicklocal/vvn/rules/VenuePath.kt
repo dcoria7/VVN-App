@@ -42,12 +42,13 @@ object VenuePath {
     fun attributedShareUrl(url: String, platform: String, staging: Boolean, promotion: Boolean): String {
         val builder = runCatching { URLBuilder(url) }.getOrNull() ?: return url
         val link: Url = builder.build()
-        if (link.protocol != URLProtocol.HTTPS || link.host != "vivevallenorte.com" ||
+        if (link.protocol != URLProtocol.HTTPS || !isVvnHost(link.host) ||
             link.port != URLProtocol.HTTPS.defaultPort || link.user != null || link.password != null ||
             !link.encodedPath.startsWith("/venue/")
         ) return url
 
         return builder.apply {
+            host = CANONICAL_HOST
             parameters["utm_source"] = if (staging) "vvn_${platform}_staging" else "vvn_$platform"
             parameters["utm_medium"] = "share"
             parameters["utm_content"] = if (promotion) "promotion" else "venue"
@@ -58,5 +59,10 @@ object VenuePath {
     fun parseShortId(segment: String): String? =
         segment.trim().substringAfterLast('-').takeIf { SHORT_ID.matches(it) }?.lowercase()
 
-    const val DEFAULT_ORIGIN: String = "https://vivevallenorte.com"
+    const val CANONICAL_HOST: String = "www.vivevallenorte.com"
+    const val DEFAULT_ORIGIN: String = "https://www.vivevallenorte.com"
+
+    /** Exact allowlist: both the canonical host and previously shared links. */
+    fun isVvnHost(host: String): Boolean =
+        host.lowercase() == CANONICAL_HOST || host.lowercase() == "vivevallenorte.com"
 }

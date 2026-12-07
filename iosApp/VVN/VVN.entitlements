@@ -2,7 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>aps-environment</key>
+    <string>$(VVN_APS_ENVIRONMENT)</string>
     <key>com.apple.developer.associated-domains</key>
-    <array><string>applinks:vivevallenorte.com</string></array>
+    <array>
+        <string>applinks:www.vivevallenorte.com</string>
+        <string>applinks:vivevallenorte.com</string>
+    </array>
 </dict>
 </plist>

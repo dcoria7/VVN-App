@@ -1,0 +1,382 @@
+--- a/src/app/vvn/privacidad/page.tsx
++++ b/src/app/vvn/privacidad/page.tsx
+@@ -7,7 +7,7 @@
+ export const metadata: Metadata = {
+   title: "Política de privacidad — Vive Valle Norte",
+   description:
+-    "Cómo Vive Valle Norte trata los datos personales de visitantes, negocios y contacto por WhatsApp o correo.",
++    "Cómo Vive Valle Norte trata datos en su sitio web y apps iOS y Android: directorio, negocios, notificaciones y Pasaporte.",
+   alternates: { canonical: "/privacidad" },
+   robots: { index: true, follow: true },
+   openGraph: {
+@@ -17,7 +17,7 @@
+     siteName: "Vive Valle Norte",
+     title: "Política de privacidad — Vive Valle Norte",
+     description:
+-      "Cómo Vive Valle Norte trata los datos personales de visitantes, negocios y contacto por WhatsApp o correo.",
++      "Cómo Vive Valle Norte trata datos en su sitio web y apps iOS y Android: directorio, negocios, notificaciones y Pasaporte.",
+   },
+ };
+ 
+@@ -25,7 +25,7 @@
+   return (
+     <VvnShell>
+       <article className="mx-auto max-w-2xl text-[#2d3130] vvn-dark:text-[#e6dcdc]">
+-        <p className="mb-2 text-xs text-gray-500 vvn-dark:text-[#a89aa6]">Última actualización: 26 de septiembre de 2026</p>
++        <p className="mb-2 text-xs text-gray-500 vvn-dark:text-[#a89aa6]">Última actualización: 7 de diciembre de 2026</p>
+         <h1 className="mb-6 text-2xl font-extrabold tracking-tight text-[#1a7a1a] vvn-dark:text-[#9ee29e]">
+           Política de privacidad
+         </h1>
+@@ -34,7 +34,8 @@
+           Vive Valle Norte es un directorio de plazas, parques y negocios del corredor norte de
+           Zapopan (Valle Imperial, Capital Norte y la zona que los rodea): ayuda a las personas a
+           descubrir negocios cercanos, ver si están abiertos y su &quot;actualización del día&quot;,
+-          y contactarlos por WhatsApp. Los negocios pueden mantener su ficha y publicaciones vía
++          y contactarlos por WhatsApp. Este aviso cubre el sitio web y las aplicaciones para iOS y Android.
++          Los negocios pueden mantener su ficha y publicaciones desde Mi negocio o vía
+           integraciones (por ejemplo Telegram). Vive Valle Norte es un proyecto
+           de ClickLocal. Este aviso describe qué datos tratamos y con qué fines.
+         </p>
+@@ -94,7 +95,7 @@
+           </ul>
+ 
+           <h2 className="pt-2 text-base font-semibold text-[#1a7a1a] vvn-dark:text-[#9ee29e]">3. Datos que podemos tratar</h2>
+-          <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">Según cómo uses el sitio:</p>
++          <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">Según cómo uses el sitio web o las aplicaciones:</p>
+           <ul className="list-disc space-y-1 pl-5 text-gray-700 vvn-dark:text-[#e6dcdc]">
+             <li>
+               <strong>Visitantes del sitio:</strong> datos técnicos habituales de conexión (p. ej.
+@@ -111,16 +112,18 @@
+               VVN guarda un identificador técnico de la instalación, un token de entrega de Firebase,
+               la plataforma y la fecha de la última sincronización. Google Firebase entrega los avisos,
+               con Apple Push Notification service en iOS. Puedes retirar tu consentimiento en Más,
+-              en cualquier momento, mediante «Desactivar». La app sincroniza la baja al recuperar
++              en cualquier momento, apagando «Novedades de la zona». La app sincroniza la baja al recuperar
+               conexión. También puedes bloquear la entrega desde los ajustes del teléfono.
+-              Si activas por separado «Compartir aperturas de avisos», registramos qué aviso
+-              abres al tocarlo, una referencia seudónima de instalación, la plataforma,
+-              la fecha y la versión de VVN para medir el uso de nuestros avisos. No
+-              recopilamos el nombre ni el modelo del teléfono o su versión de sistema
+-              para esta medición. Puedes desactivarla en Más sin dejar de recibir avisos;
+-              las aperturas pendientes de sincronización se eliminan del dispositivo.
+-              Estos datos no se combinan con información de otras empresas para rastreo
+-              publicitario ni se comparten con intermediarios de datos.
++              Si eliges «Activar notificaciones y medir aperturas» o habilitas por separado
++              «Medir aperturas de notificaciones» en Más → Privacidad y datos, registramos qué
++              aviso abres al tocarlo, una referencia seudónima de instalación, la plataforma,
++              la fecha y la versión de VVN. Recibir notificaciones no obliga a compartir aperturas.
++              Puedes desactivar la medición en Privacidad y datos sin dejar de recibir avisos.
++              No recabamos el nombre ni el modelo del teléfono o su versión de sistema para
++              esta medición. Desactivar elimina los pendientes locales; los registros ya enviados
++              no se borran automáticamente y una solicitud en curso puede completarse.
++              No combinamos estos registros con datos de otras empresas para seguimiento
++              publicitario ni los compartimos con intermediarios de datos.
+             </li>
+             <li>
+               <strong>Contacto por WhatsApp:</strong> si nos escribes por los enlaces de WhatsApp
+@@ -129,24 +132,55 @@
+               default; el número desde el que escribes lo ves y controlas tú en WhatsApp.
+             </li>
+             <li>
+-              <strong>Cuentas de administración o dueños:</strong> si el sitio ofrece inicio de
+-              sesión para quienes administran negocios, se tratarán el identificador de cuenta, correo
+-              u otros datos que ese flujo de acceso requiera, según la configuración del servicio.
+-            </li>
+-            <li>
+-              <strong>Calificaciones de negocios:</strong> si calificas un negocio con estrellas,
+-              guardamos la calificación (del 1 al 5), un identificador anónimo de tu navegador y un
+-              valor cifrado (hash) derivado de tu dirección IP y la fecha. No conservamos la IP ni
+-              ningún dato que te identifique, y ese valor sirve únicamente para evitar votos
+-              repetidos. Las calificaciones se publican solo como promedio del negocio, nunca
+-              individualmente.
+-            </li>
+-            <li>
+-              <strong>Visitas al sitio:</strong> para saber cuántas páginas se ven y cuántos
+-              visitantes llegan, guardamos en tu navegador (localStorage) un identificador anónimo
+-              y aleatorio. No contiene datos personales ni se cruza con tu identidad; sirve solo
+-              para no contar dos veces al mismo visitante. Las páginas del panel de administración
+-              no se cuentan.
++              <strong>Administración y Mi negocio:</strong> los accesos administrativos de la web
++              pueden tratar datos de cuenta según su configuración. En la app, Mi negocio vincula
++              un dispositivo autorizado con una ficha mediante un QR privado, sin pedir nombre de
++              usuario ni contraseña. Tratamos las referencias de sesión y dispositivo necesarias
++              para validar el acceso, y la información, imágenes y documentos que el propietario
++              decide enviar. Las credenciales locales se protegen mediante Keychain en iOS y
++              almacenamiento cifrado con Android Keystore. El contenido de la ficha se publica
++              al guardar según las opciones y permisos disponibles; las credenciales no son públicas.
++            </li>
++            <li>
++              <strong>Calificaciones de negocios:</strong> guardamos la calificación de 1 a 5,
++              una referencia seudónima del visitante y un hash derivado de la IP y la fecha para
++              limitar votos repetidos. En la web se usa un identificador del navegador. En iOS,
++              la app guarda un identificador aleatorio en Keychain que puede persistir tras
++              reinstalar; en Android deriva una referencia del identificador técnico del sistema
++              sin enviar ese identificador original. La referencia permite recuperar y modificar
++              el voto; no equivale necesariamente a una persona. Las calificaciones se muestran
++              públicamente como promedio y conteo, sin publicar la referencia del votante.
++              La tabla de votos conserva el hash, no la IP en texto; los registros de conexión
++              de nuestros proveedores pueden tratar la IP según sus propias políticas.
++            </li>
++            <li>
++              <strong>Uso de la web y las apps:</strong> usamos referencias seudónimas de
++              navegador o dispositivo para medir visitas e interacciones. En las apps se miden
++              aperturas de la aplicación, cambios de pestaña, búsquedas y sus términos, vistas
++              de fichas, contactos, enlaces de pedidos, promociones, destacados y patrocinados,
++              según las funciones instrumentadas en la versión instalada. Los registros pueden
++              incluir fecha, plataforma, negocio, zona o campaña relacionados con la acción.
++              La referencia puede reconocer el mismo dispositivo en distintas interacciones;
++              no debe entenderse como información completamente anónima. Los clics de contacto
++              o pedido no nos permiten leer la conversación ni confirmar una compra.
++              La medición de aperturas de notificaciones requiere la elección separada descrita
++              arriba. En la web también usamos servicios de medición y diagnóstico como Vercel
++              Analytics y Sentry, según la configuración activa.
++            </li>
++            <li>
++              <strong>Pasaporte VVN:</strong> tratamos una referencia técnica del participante,
++              los retos en los que participa, sellos, fechas, negocios participantes y
++              validaciones de compras o canjes. Los QR temporales permiten al negocio comprobar
++              y confirmar la operación; el negocio puede consultar la información necesaria para
++              esa validación y su historial autorizado. No se solicitan datos de tarjeta ni se
++              procesa el pago de la compra mediante Pasaporte. La app conserva la credencial de
++              acceso local y el servicio guarda el progreso asociado a ella.
++            </li>
++            <li>
++              <strong>Cámara y archivos:</strong> solicitamos cámara al usar el escáner de QR
++              de Mi negocio o Pasaporte. El servicio recibe el contenido necesario del QR, no
++              una grabación de la cámara. Para publicar imágenes o documentos, recibimos solo
++              los archivos que eliges enviar, sin acceso general a tu fototeca.
+             </li>
+             <li>
+               <strong>Bot (Telegram):</strong> contenido de mensajes e imágenes que el
+@@ -201,7 +235,9 @@
+             <li>Operar el directorio, el feed y las fichas de negocio por plaza y fraccionamiento.</li>
+             <li>Facilitar el contacto del visitante con el negocio (p. ej. enlace a WhatsApp).</li>
+             <li>Permitir que los negocios actualicen su información por los canales habilitados.</li>
+-            <li>Medir uso y mejorar el producto (estadísticas agregadas, seguridad, depuración).</li>
++            <li>Medir uso y mejorar el producto, elaborar reportes agregados y proteger el servicio contra abuso.</li>
++            <li>Entregar avisos y ofertas autorizados; medir sus aperturas solo cuando lo eliges por separado.</li>
++            <li>Validar accesos de propietarios y operar sellos, retos y canjes de Pasaporte.</li>
+             <li>Responder solicitudes de altas o soporte que nos envíes por WhatsApp o correo.</li>
+             <li>Cumplir obligaciones legales aplicables.</li>
+           </ul>
+@@ -211,13 +247,35 @@
+             Podemos utilizar encargados que traten datos en nuestro nombre (por ejemplo proveedores de
+             alojamiento del sitio, almacenamiento de datos, autenticación de cuentas y servicios de
+             mensajería). Esos encargados pueden estar fuera de México; sus prácticas se rigen por sus
+-            propios avisos y por los acuerdos que los vinculen con nosotros.
++            propios avisos y por los acuerdos que los vinculen con nosotros. Entre los proveedores
++            utilizados están Supabase para base de datos y archivos, Vercel para alojamiento y
++            servicios web, y Google Firebase junto con Apple Push Notification service para
++            notificaciones en iOS. Compartimos con cada proveedor la información necesaria para
++            su función; los enlaces de contacto y mapas abren servicios con sus propios avisos.
++          </p>
++
++          <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
++            Además de los datos que registra VVN, los SDK de notificación pueden tratar
++            identificadores de instalación y metadatos técnicos de aplicación, dispositivo
++            y sistema para entregar mensajes, mantener el servicio y medir su calidad.
++            En Android, Google Play services realiza el escaneo de códigos en el dispositivo;
++            las imágenes no se envían a Google para leer el QR. Estos componentes pueden
++            comunicar métricas técnicas de uso y rendimiento. Esto es distinto de la medición
++            opcional de aperturas de VVN, para la que no solicitamos modelo ni versión del sistema.
++            Consulta también la <a className="underline underline-offset-2" href="https://firebase.google.com/support/privacy">información de privacidad de Firebase</a>{" "}
++            y las <a className="underline underline-offset-2" href="https://developers.google.com/ml-kit/terms">condiciones de privacidad de ML Kit</a>.
+           </p>
+ 
+           <h2 className="pt-2 text-base font-semibold text-[#1a7a1a] vvn-dark:text-[#9ee29e]">7. Conservación</h2>
+           <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
+             Conservamos la información el tiempo necesario para las finalidades anteriores, salvo que
+-            la ley exija otro plazo o solicites supresión cuando proceda.
++            la ley exija otro plazo o solicites supresión cuando proceda. Los votos, métricas,
++            publicaciones y registros de Pasaporte guardados en el servidor no se borran
++            automáticamente al desinstalar la app o desactivar las notificaciones.
++            La cola local de aperturas de notificaciones admite hasta 64 pendientes durante
++            un máximo de 30 días, y se elimina al desactivar su medición o las notificaciones.
++            Este límite corresponde a pendientes del dispositivo, no a la conservación del
++            historial del servidor. La baja de la suscripción se sincroniza al recuperar conexión.
+           </p>
+ 
+           <h2 className="pt-2 text-base font-semibold text-[#1a7a1a] vvn-dark:text-[#9ee29e]">8. Derechos (ARCO y otros)</h2>
+@@ -227,8 +285,14 @@
+             <a className="text-[#1a7a1a] vvn-dark:text-[#9ee29e] underline underline-offset-2" href={`mailto:${CONTACT_EMAIL}`}>
+               {CONTACT_EMAIL}
+             </a>{" "}
+-            con tu identificación razonable y la descripción de tu solicitud. Responderemos según los
+-            plazos legales aplicables.
++            con la descripción de tu solicitud. También puedes solicitar eliminación de datos,
++            corrección de una ficha o revocación del acceso de Mi negocio. Te indicaremos la
++            información mínima necesaria para verificar la solicitud y localizar los registros;
++            no envíes QR privados, credenciales ni documentos de identidad sin que sean necesarios
++            y se acuerde un canal adecuado. Responderemos según los plazos legales aplicables.
++            Algunos datos podrán conservarse cuando exista una obligación legal o una necesidad
++            justificada de seguridad o atención de reclamaciones. Desinstalar no sustituye esta
++            solicitud y puede impedir recuperar el acceso a ciertos registros de Pasaporte.
+           </p>
+ 
+           <h2 className="pt-2 text-base font-semibold text-[#1a7a1a] vvn-dark:text-[#9ee29e]">9. Menores de edad</h2>
+@@ -240,8 +304,9 @@
+           <h2 className="pt-2 text-base font-semibold text-[#1a7a1a] vvn-dark:text-[#9ee29e]">10. Cambios</h2>
+           <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
+             Podemos actualizar esta política. Publicaremos la versión vigente en esta página e
+-            indicaremos la fecha de actualización. El uso continuado del sitio tras cambios relevantes
+-            puede implicar tu aceptación, según la ley aplicable.
++            indicaremos la fecha de actualización. Cuando un cambio requiera un nuevo consentimiento,
++            lo solicitaremos antes de aplicar ese tratamiento; usar el servicio no sustituye una
++            elección expresa, como la medición de aperturas de notificaciones.
+           </p>
+         </section>
+       </article>
+--- a/src/app/vvn/terminos/page.tsx
++++ b/src/app/vvn/terminos/page.tsx
+@@ -6,7 +6,7 @@
+ export const metadata: Metadata = {
+   title: "Términos del servicio — Vive Valle Norte",
+   description:
+-    "Condiciones de uso del sitio y del directorio Vive Valle Norte para visitantes y negocios.",
++    "Condiciones de uso de Vive Valle Norte en web, iOS y Android: directorio, Mi negocio, notificaciones y Pasaporte.",
+   alternates: { canonical: "/terminos" },
+   robots: { index: true, follow: true },
+   openGraph: {
+@@ -16,7 +16,7 @@
+     siteName: "Vive Valle Norte",
+     title: "Términos del servicio — Vive Valle Norte",
+     description:
+-      "Condiciones de uso del sitio y del directorio Vive Valle Norte para visitantes y negocios.",
++      "Condiciones de uso de Vive Valle Norte en web, iOS y Android: directorio, Mi negocio, notificaciones y Pasaporte.",
+   },
+ };
+ 
+@@ -24,14 +24,14 @@
+   return (
+     <VvnShell>
+       <article className="mx-auto max-w-2xl text-[#2d3130] vvn-dark:text-[#e6dcdc]">
+-        <p className="mb-2 text-xs text-gray-500 vvn-dark:text-[#a89aa6]">Última actualización: 26 de septiembre de 2026</p>
++        <p className="mb-2 text-xs text-gray-500 vvn-dark:text-[#a89aa6]">Última actualización: 7 de diciembre de 2026</p>
+         <h1 className="mb-6 text-2xl font-extrabold tracking-tight text-[#1a7a1a] vvn-dark:text-[#9ee29e]">
+           Términos del servicio
+         </h1>
+ 
+         <p className="mb-6 text-sm leading-relaxed text-gray-600 vvn-dark:text-[#cbbfc4]">
+-          Al usar el sitio y los servicios de Vive Valle Norte aceptas estos términos. Si no estás de
+-          acuerdo, no uses el sitio. Vive Valle Norte —un proyecto de ClickLocal— ofrece un directorio
++          Estos términos rigen el sitio web y las aplicaciones iOS y Android de Vive Valle Norte.
++          Al usar estos servicios aceptas sus condiciones. Si no estás de acuerdo, no los uses. Vive Valle Norte —un proyecto de ClickLocal— ofrece un directorio
+           y feed de negocios del corredor norte de Zapopan, con información de contacto y
+           actualizaciones publicadas por los propios negocios o por quienes operan la plataforma.
+         </p>
+@@ -65,7 +65,7 @@
+ 
+           <h2 className="pt-2 text-base font-semibold text-[#1a7a1a] vvn-dark:text-[#9ee29e]">2. Uso permitido</h2>
+           <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
+-            Debes usar el sitio de forma lícita. Queda prohibido intentar acceder a áreas no
++            Debes usar el sitio y las apps de forma lícita. Queda prohibido intentar acceder a áreas no
+             autorizadas, sobrecargar sistemas, extraer datos de forma masiva automatizada sin permiso,
+             suplantar identidad o publicar contenido ilegal. Podemos suspender el acceso ante usos
+             abusivos.
+@@ -99,7 +99,7 @@
+               contacto con negocios).
+             </li>
+             <li>
+-              Usar los canales habilitados (sitio, bots, etc.) de forma <strong>razonable</strong>,
++              Usar los canales habilitados (sitio, apps, bots, etc.) de forma <strong>razonable</strong>,
+               sin abuso técnico que afecte el servicio o a otros usuarios.
+             </li>
+             <li>
+@@ -160,6 +160,12 @@
+             no somos responsables de lo que acuerdes con ellos.
+           </p>
+ 
++          <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
++            Los botones de consulta o reclamación pueden abrir WhatsApp con un mensaje preparado.
++            Tú decides si lo envías. Abrir una conversación no contrata ni activa automáticamente
++            un plan o el acceso a un negocio.
++          </p>
++
+           <h2 className="pt-2 text-base font-semibold text-[#1a7a1a] vvn-dark:text-[#9ee29e]">7. Propiedad intelectual</h2>
+           <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
+             La marca, diseño y código de Vive Valle Norte y de ClickLocal nos pertenecen o tenemos
+@@ -202,6 +208,56 @@
+             país, pueden aplicarte además las disposiciones de protección al consumidor que no puedan
+             excluirse por contrato en tu lugar de residencia.
+           </p>
++          <h2 className="pt-2 text-base font-semibold text-[#1a7a1a] vvn-dark:text-[#9ee29e]">12. Mi negocio y acceso por QR</h2>
++          <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
++            Mi negocio permite a un propietario o representante autorizado administrar una ficha
++            desde un dispositivo vinculado, sujeto a los permisos y vigencia del plan aplicable.
++            El administrador entrega un QR privado de acceso, temporal y de un solo uso. El QR
++            autentica la vinculación; no es un comprobante de pago. No lo compartas ni publiques.
++            Solo debes vincular fichas que estés autorizado a gestionar. Una ficha admite un
++            dispositivo vinculado; cambiar de teléfono o perder el acceso puede requerir revocación
++            y un nuevo QR. Vencer el plan o revocar el acceso puede impedir futuras ediciones.
++            Renovar el plan no restaura automáticamente un acceso revocado.
++          </p>
++          <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
++            Revisa antes de guardar: los cambios autorizados se publican al confirmar el guardado.
++            Protege el teléfono vinculado y avísanos si se pierde o detectas acceso no autorizado.
++            Puedes solicitar corrección, baja de la ficha o revocación mediante el contacto indicado
++            en estos términos. Estas solicitudes se verifican antes de ejecutarlas.
++          </p>
++
++          <h2 className="pt-2 text-base font-semibold text-[#1a7a1a] vvn-dark:text-[#9ee29e]">13. Pasaporte, sellos y beneficios</h2>
++          <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
++            Los retos disponibles indican negocios participantes, compra elegible, meta, beneficio,
++            lugar de canje y vigencia. Para sumar un sello o canjear, muestra el QR temporal
++            correspondiente y permite que el negocio valide y confirme la operación. Generar o
++            escanear un QR no acredita por sí solo una compra ni garantiza un sello. El negocio
++            participante es responsable de comprobar las condiciones y entregar el beneficio
++            ofrecido; VVN proporciona el registro y las herramientas de validación.
++          </p>
++          <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
++            No se permiten compras simuladas, validaciones duplicadas, reutilización indebida
++            de QR ni manipulación del progreso. Pasaporte no procesa pagos y sus sellos no son
++            dinero ni saldo retirable. El progreso depende de la credencial guardada en el
++            dispositivo: cambiar de equipo, reinstalar o perderla puede impedir recuperarlo.
++            Consulta las condiciones del reto y contáctanos ante errores o controversias.
++          </p>
++
++          <h2 className="pt-2 text-base font-semibold text-[#1a7a1a] vvn-dark:text-[#9ee29e]">14. Notificaciones, medición y privacidad</h2>
++          <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
++            Las notificaciones de novedades y ofertas son voluntarias. Puedes usar el directorio
++            sin activarlas y desactivarlas desde Más o los ajustes del teléfono. Medir qué
++            notificaciones abres requiere una elección independiente y puede desactivarse sin
++            dejar de recibir avisos. La entrega y los permisos dependen también del sistema
++            operativo, la conectividad y los servicios de notificación.
++          </p>
++          <p className="text-gray-700 vvn-dark:text-[#e6dcdc]">
++            VVN registra métricas de uso y acciones instrumentadas del directorio. Las vistas,
++            clics y aperturas no equivalen a personas únicas, conversaciones, pedidos ni ventas
++            confirmadas. El tratamiento de identificadores, contenido y registros de uso se
++            explica en la <a className="underline underline-offset-2" href="/privacidad">Política de privacidad</a>.
++            Aceptar estos términos no activa la medición opcional de aperturas de notificaciones.
++          </p>
+         </section>
+       </article>
+     </VvnShell>
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -843,3 +843,25 @@
+ [docs/notificaciones-admin.md](docs/notificaciones-admin.md); aplicar migración,
+ API y admin antes de distribuir builds nuevas. Implementado localmente; sin SQL
+ remoto, despliegue ni envío de prueba de este analítico.
++
++
++## 2026-12-07 — Avisos legales de web y apps VVN
++
++Actualización de `/privacidad` y `/terminos` (fuentes en `src/app/vvn/`) para
++cubrir web/iOS/Android: referencias seudónimas, votos, métricas generales,
++notificaciones con consentimiento separado para aperturas, Mi negocio con QR,
++archivos y Pasaporte. La reactivación de analíticos generales en apps fue
++solicitada expresamente el 7 de diciembre; reemplaza su pausa anterior y no
++activa consentimiento de push ni añade eventos de apertura por enlace.
++
++No prometer borrado automático del servidor al desinstalar/desactivar ni plazos
++de conservación no implementados. Pendientes locales de push: máximo 64/30 días;
++esto no es un plazo de retención de servidor. Solicitudes por contacto existente,
++con verificación mínima, sin pedir que se compartan QR o secretos. No se modifica
++el modelo Pro ni se resuelve mediante estos textos el riesgo de contratación
++externa de App Review. App Privacy, manifiesto iOS y Data Safety deben revisarse
++con las builds y SDK finales; no se han actualizado en consolas.
++
++Parche preparado desde el proyecto apps porque esta sesión no permite escritura
++en la raíz web. Validar aplicación contra el árbol actual antes de aplicar.
++Sin publicación, migraciones ni datos remotos modificados.

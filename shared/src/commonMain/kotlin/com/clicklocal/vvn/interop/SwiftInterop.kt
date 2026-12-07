@@ -68,9 +68,10 @@ fun makeFixtureDataSource(
     devOverlay: Boolean,
 ): VvnDataSource = FakeVvnDataSource(reader = reader, devOverlay = devOverlay)
 
-// Analytics temporarily paused in BOTH apps while testing, including production
-// builds. No queue is created, so test events cannot be sent later on resume.
-// Restore analyticsEnabled here when the user requests collection again.
-fun makeRepository(dataSource: VvnDataSource): VvnRepository = VvnRepository(dataSource, analyticsEnabled = false)
+// General analytics were re-enabled for BOTH apps by the user on December 7, 2026.
+// Opt-in push-open reporting retains its separate consent and queue.
+fun makeRepository(dataSource: VvnDataSource): VvnRepository = VvnRepository(
+    dataSource, analyticsEnabled = true, venueViewsEnabled = true,
+)
 
 fun initialTodayState(): TodayState = TodayState()

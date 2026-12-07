@@ -10,7 +10,11 @@
 Mantener iOS y Android alineados al cambiar Descubre, cards o flujos compartidos;
 implementar la presentación de forma nativa en cada plataforma. No dar por
 validada una plataforma por haber compilado o probado la otra. Los analíticos
-móviles siguen pausados; solo el usuario puede solicitar su reactivación.
+móviles generales están reactivados por solicitud explícita del usuario del
+7 de diciembre de 2026, en ambas apps. Las vistas de ficha conservan el mismo
+conteo desde tap o enlace, sin evento adicional de apertura por link. Las
+aperturas de push mantienen consentimiento y cola separados;
+ver docs/PUSH_OPEN_ANALYTICS.md. Esta decisión reemplaza la pausa anterior.
 
 ## Preferencia permanente del usuario
 

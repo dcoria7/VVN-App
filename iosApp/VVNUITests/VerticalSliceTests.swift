@@ -1,6 +1,30 @@
 import XCTest
 import Foundation
 
+/// Read-only check on an already linked device; does not create or revoke access.
+final class LinkedOwnerPassportTests: XCTestCase {
+    func testPassportEntryOnLinkedDevice() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Más"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Más"].tap()
+        XCTAssertTrue(app.buttons["owner-entry"].waitForExistence(timeout: 10))
+        app.buttons["owner-entry"].tap()
+        let entry = app.buttons["owner-passport-entry"]
+        let appeared = entry.waitForExistence(timeout: 20)
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "linked-owner-passport-entry"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertTrue(appeared, "Pasaporte must remain visible for a linked owner")
+        XCTAssertTrue(entry.isHittable)
+        XCTAssertGreaterThanOrEqual(entry.frame.height, 80, "Passport must appear as a full section card")
+        entry.tap()
+        XCTAssertTrue(app.navigationBars["Pasaporte VVN"].waitForExistence(timeout: 10))
+    }
+}
+
 /// Smoke test for the Explore to venue detail flow.
 ///
 /// Verify that fixture data renders grouped results, opens a venue and displays the
@@ -457,7 +481,7 @@ final class VerticalSliceTests: XCTestCase {
         app.tabBars.buttons["Descubre"].tap()
         XCTAssertTrue(app.buttons["today-coupons"].waitForExistence(timeout: 8))
         app.tabBars.buttons["Más"].tap()
-        XCTAssertTrue(app.buttons["Preguntas frecuentes"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["owner-entry"].waitForExistence(timeout: 8))
         snap("05-pestana-mas")
         app.tabBars.buttons["Explorar"].tap()
         XCTAssertTrue(app.staticTexts["Abiertos ahora"].waitForExistence(timeout: 10))

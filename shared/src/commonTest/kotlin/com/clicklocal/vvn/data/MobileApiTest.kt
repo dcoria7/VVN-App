@@ -22,6 +22,9 @@ class MobileApiTest {
             assertFailsWith<IllegalArgumentException> { HttpVvnDataSource(it, "http://127.0.0.1/api/v1", environment = "production") }
             assertFailsWith<IllegalArgumentException> { HttpVvnDataSource(it, "http://example.test/api/v1", environment = "staging") }
             HttpVvnDataSource(it, "http://127.0.0.1:3123/api/v1", environment = "staging")
+            HttpVvnDataSource(it, "http://192.168.100.15:3126/api/v1", environment = "staging", platform = "ios")
+            assertFailsWith<IllegalArgumentException> { HttpVvnDataSource(it, "http://192.168.100.15:3126/api/v1", environment = "production", platform = "ios") }
+            assertFailsWith<IllegalArgumentException> { HttpVvnDataSource(it, "http://172.32.0.1:3126/api/v1", environment = "staging", platform = "ios") }
         }
     }
     @Test fun `ambiente ajeno o cabecera ausente bloquea lecturas y escrituras antes del POST`() = runBlocking {
@@ -151,9 +154,44 @@ class MobileApiTest {
             assertEquals("server_error", assertFailsWith<VvnApiException> { source(it).rating("v1") }.code)
         }
     }
-    @Test fun `push permanece bloqueado y no transmite tokens`() = runBlocking {
-        client { error("No debe transmitir el token") }.use {
-            assertEquals("unavailable", assertFailsWith<VvnApiException> { source(it).registerDevice("private-token", emptyList()) }.code)
+    @Test fun `push registra y desactiva sin enviar identidad de visitante`() = runBlocking {
+        var calls = 0
+        val key = "b927300f-930e-4bb4-9ab4-d01b9855a4de"
+        client { request ->
+            calls++
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals("/api/v1/devices", request.url.encodedPath)
+            assertEquals(null, request.headers["X-Visitor-Id"])
+            val body = Json.parseToJsonElement(
+                (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString(),
+            ).jsonObject
+            assertEquals(key, body["installationKey"]?.jsonPrimitive?.content)
+            assertEquals("android", body["platform"]?.jsonPrimitive?.content)
+            assertEquals(calls == 1, body["enabled"]?.jsonPrimitive?.boolean)
+            assertEquals(if (calls == 1) "test-push-token" else null, body["token"]?.jsonPrimitive?.content)
+            Reply(200, """{"registered":${calls == 1}}""")
+        }.use {
+            val api = HttpVvnDataSource(it, "https://staging.example.test/api/v1", visitorId = { "private-visitor" }, platform = "android")
+            api.setPushSubscription(key, "test-push-token")
+            api.setPushSubscription(key, null)
+        }
+        assertEquals(2, calls)
+    }
+
+    @Test fun `push open uses its capability and no visitor while transient failures remain retryable`() = runBlocking {
+        val event = com.clicklocal.vvn.push.PushOpenEvent("b927300f-930e-4bb4-9ab4-d01b9855a4de", "a".repeat(64), "0.1.0", 1_800_000_000_000)
+        for ((status, consumed) in listOf(200 to true, 400 to true, 404 to true, 429 to false, 500 to false)) {
+            client { request ->
+                if (request.url.encodedPath.endsWith("config")) Reply(200, config) else {
+                    assertEquals("/api/v1/push/open", request.url.encodedPath)
+                    assertEquals(null, request.headers["X-Visitor-Id"])
+                    assertEquals("staging", request.headers["X-Vvn-Push-Environment"])
+                    val body = Json.parseToJsonElement((request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()).jsonObject
+                    assertEquals(event.receipt, body["receipt"]?.jsonPrimitive?.content)
+                    assertEquals("android", body["platform"]?.jsonPrimitive?.content)
+                    Reply(status, if (status == 200) """{"recorded":true}""" else "server_error")
+                }
+            }.use { assertEquals(consumed, source(it).submitPushOpen(event)) }
         }
     }
 

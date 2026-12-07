@@ -28,7 +28,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.clicklocal.vvn.android.map.VenueMap
 import com.clicklocal.vvn.owner.*
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -38,6 +37,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 import java.io.ByteArrayOutputStream
+import com.clicklocal.vvn.android.passport.passportApi
+import com.clicklocal.vvn.android.passport.passportCredential
+import kotlinx.coroutines.CancellationException
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +64,15 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
     var initial by remember { mutableStateOf<Map<String,String>>(emptyMap()) }
     var discard by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var passport by remember { mutableStateOf(false) }
+    var passportAvailable by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        try {
+            val api = passportApi(context) ?: return@LaunchedEffect
+            passportAvailable = api.passportMember("catalog", passportCredential(context), null, null, null) != null
+        } catch (failure: CancellationException) { throw failure } catch (_: Exception) { }
+    }
+    if (passport) com.clicklocal.vvn.android.passport.PassportMerchantScreen(model.linkedSession) { passport = false }
     val doc=model.document
     LaunchedEffect(doc?.venue?.id) { section=null;editing=null;values=emptyMap();initial=emptyMap() }
     val dirty=editing!=null && values!=initial
@@ -94,8 +105,10 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
             if(model.busy)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
             model.error?.let { error->item{
                 Text(error,color=MaterialTheme.colorScheme.error)
-                if(error.contains("Recarga",true)) TextButton(onClick={editing=null;section=null;model.load()}){Text("Recargar ficha")}
-                else TextButton(onClick={model.load()},enabled=!model.busy){Text("Actualizar acceso")}
+                if (model.canRetryAccess) {
+                    if(error.contains("Recarga",true)) TextButton(onClick={editing=null;section=null;model.load()},enabled=!model.busy){Text("Recargar ficha")}
+                    else TextButton(onClick={model.load()},enabled=!model.busy){Text("Reintentar acceso")}
+                }
             }}
             model.message?.let { text->item{Text(text, style=MaterialTheme.typography.bodyMedium, color=MaterialTheme.colorScheme.onSurface)} }
             if(doc==null) {
@@ -106,12 +119,17 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
                             Text("Tu negocio, al día", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text("Actualiza tu ficha, fotos y promociones desde aquí.", style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("Pide al administrador tu QR privado de acceso Pro.", style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (model.canScanAccess && model.preview == null) {
+                                Text(model.relinkMessage ?: "Pide al administrador tu QR privado de acceso Pro.",
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
-                if(model.preview==null)item{Button(onClick={
+                if(model.preview==null && passportAvailable) item {
+                    TextButton(onClick = { passport = true }) { Text("Validar Pasaporte VVN") }
+                }
+                if(model.preview==null && model.canScanAccess)item{Button(onClick={
                     GmsBarcodeScanning.getClient(context,GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()).startScan()
                         .addOnSuccessListener{it.rawValue?.let(model::scan)}
                         .addOnFailureListener{model.error="No se pudo abrir el escáner. Revisa que Google Play Services esté actualizado e intenta de nuevo."}
@@ -124,12 +142,11 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
             } else if(editing!=null) {
                 val record=editing!!;val current=section!!
                 if(current.key=="hours")item{OwnerHoursEditor(values["opening_hours"].orEmpty()){values=values+("opening_hours" to it)}}
-                if(current.key=="location")item{
-                    Text("Toca el mapa para colocar el pin. También puedes editar las coordenadas.")
-                    VenueMap(values["lat"]?.toDoubleOrNull()?:20.78,values["lng"]?.toDoubleOrNull()?:-103.45,"Tu negocio",Modifier.fillMaxWidth().height(240.dp),onLocationSelected={lat,lng->values=values+mapOf("lat" to lat.toString(),"lng" to lng.toString())})
-                }
                 items(OwnerForms.fields(current.key),key={it.key}){field->
                     OwnerFieldView(field,values[field.key].orEmpty(),model.busy,onChange={values=values+(field.key to it)},onUpload={bytes,mime->model.upload(bytes,mime){url->values=values+(field.key to url)}})
+                    if (field.key == "daily_image_url") {
+                        Text(current.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 if(record.id.isNotBlank() && current.collection)item{TextButton(onClick={deleting=true},enabled=!model.busy){Text("Eliminar",color=MaterialTheme.colorScheme.error)}}
                 if(current.key=="daily")item{Text("Vista previa",style=MaterialTheme.typography.titleMedium);Text(values["daily_text"].orEmpty());values["daily_image_url"]?.takeIf{it.isNotBlank()}?.let{AsyncImage(it,"Foto del día",Modifier.fillMaxWidth().height(180.dp),contentScale=ContentScale.Crop)}}
@@ -157,6 +174,22 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
                             Text("Los cambios se publican al guardar.", style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             OutlinedButton(onClick = { onViewVenue(doc.venue.id) }) { Text("Ver ficha pública") }
+                        }
+                    }
+                }
+                item {
+                    OutlinedCard(onClick = { passport = true }, modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.padding(16.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("Pasaporte VVN", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text("Crea el pasaporte de tu negocio y valida compras y canjes.",
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

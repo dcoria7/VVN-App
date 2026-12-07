@@ -3,9 +3,14 @@ import SwiftUI
 
 @main
 struct VVNApp: App {
+    @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
+    @Environment(\.scenePhase) private var scenePhase
     var body: some Scene {
         WindowGroup {
             RootTabView()
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    if phase == .active { PushNotifications.shared.sync() }
+                }
         }
     }
 }

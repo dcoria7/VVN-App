@@ -1,9 +1,86 @@
 # Contexto vigente de las apps VVN
 
-Cierre: 1 de diciembre de 2026, America/Mexico_City. Leer primero al retomar,
+Actualizado: 6 de diciembre de 2026, America/Mexico_City. Leer primero al retomar,
 junto con [AGENTS.md](../AGENTS.md), [PRODUCT_RULES.md](PRODUCT_RULES.md) y
 [ITERATION_LOG.md](ITERATION_LOG.md). Este resumen expresa las decisiones
 vigentes; las evidencias antiguas conservan su fecha y alcance.
+
+## Primera versión para tiendas
+
+- **7 de diciembre, privacidad y términos:** el usuario autorizó actualizar las
+  páginas públicas de VVN para web/iOS/Android y analíticos generales reactivados.
+  La escritura en la raíz web fue rechazada por los permisos de esta sesión;
+  los originales no cambiaron. Parche completo en
+  `docs/patches/vvn-privacy-terms-2026-12-07.patch`, preparado contra el árbol local
+  actual, preservando los cambios previos de privacidad. Incluye dos páginas VVN
+  y nota en CLAUDE.md; no toca las páginas históricas de ClickLocal. `git apply
+  --check`, lint de ambos TSX y renderizado React aislado del contenido aprobados.
+  Falta aplicar desde la raíz web autorizada, validar en el proyecto y publicar.
+  El manifiesto iOS se actualizó localmente con identificadores de dispositivo y
+  usuario, teléfono, fotos, contenido aportado, historial de compra, búsquedas,
+  interacciones y datos de anuncios. Sin tracking; identificadores incluyen la
+  finalidad de marketing por ofertas push. Se conserva UserDefaults/CA92.1.
+  `plutil -lint` y diff aprobados; no se ha generado un archive nuevo ni informe
+  agregado. Respuestas preparadas en [STORE_PRIVACY.md](STORE_PRIVACY.md), con
+  distinción entre recogida propia y de SDK, y pendientes de clasificación final
+  de Android. El parche web incluye además el tratamiento técnico de Firebase
+  y Google code scanner/ML Kit; apply-check y lint de privacidad aprobados.
+  App Store Connect y Play Console no se han consultado ni modificado; falta
+  completar formularios con las builds finales. No se modificaron datos remotos.
+
+- **7 de diciembre, destinos comerciales:** el usuario confirmó conservar
+  «Impulsa tu presencia» y «Reclamar este negocio», abriendo WhatsApp directamente
+  en lugar de `/planes`. Cambio local en SwiftUI y Compose con el contacto público
+  de `/config`, mensaje contextual y alternativa `wa.me` sin WhatsApp instalado.
+  No cambia Pro ni el acceso QR y no resuelve por sí mismo el riesgo de pagos de
+  App Review. Sintaxis Swift y diff comprobados; compilación Android bloqueada por
+  permisos de caché Gradle y comprobación de tipos iOS por sandbox del servidor
+  de macros SwiftUI. Falta compilar y probar aperturas en cada plataforma.
+
+- **Actualización del 6 de diciembre:** PR API #12 y web #125 fusionados, comprobado
+  al iniciar las pruebas. El usuario confirmó recepción real en TestFlight con
+  app abierta, segundo plano y cerrada, y apertura de VVN al tocar. Supera el
+  diagnóstico histórico de 404 de abajo; no valida Android.
+- **Aperturas de push:** el usuario autorizó este analítico y
+  eligió detalle seudónimo básico, sin modelo ni sistema. Implementación local
+  preparada con ajuste separado en Más → Privacidad y datos. Al activar
+  notificaciones se elige recibir con medición o solo recibir; sin elección
+  explícita, la medición permanece apagada; los demás analíticos, excepto vistas de ficha,
+  se reactivaron el 7 de diciembre por solicitud del usuario. [Contrato y validación](PUSH_OPEN_ANALYTICS.md). Requiere
+  migración adicional y nuevas versiones de ambas apps; no hay prueba de apertura
+  atribuida real todavía.
+
+- Preparar la versión con las funciones existentes, conservar Mi negocio y su
+  acceso por QR para App Review, e integrar **notificaciones push** para la
+  primera versión. La implementación local usa FCM en SwiftUI y Compose, con
+  consentimiento en Más. API y admin tienen integración local preparada en sus repositorios. Consultar
+  [configuración y validación](NOTIFICACIONES_FIREBASE.md). Pendientes la migración
+  por marca, credenciales por ambiente, compilaciones y entrega real.
+- **Notificaciones en producción, verificación del 5 de diciembre:** el admin
+  general y VVN-API responden. El panel `/admin/notificaciones` y el endpoint
+  `/api/v1/admin/push` devuelven HTTP 404. Integrar ambos parches, aplicar la
+  migración de suscripciones y campañas, configurar Firebase y el secreto de
+  enlace entre el admin y VVN-API, y desplegar primero la API y luego el admin.
+  Queda pendiente el primer envío de control desde el panel.
+- **Integración local del admin, 5 de diciembre:** panel con creación, revisión,
+  confirmación, selector iOS/Android y últimos 20 envíos; API con FCM HTTP v1,
+  consentimiento y reserva idempotente por campaña. Una migración canónica
+  `VVN-API/supabase/migrations/20261204190000_vvn_push.sql`, aún sin aplicar
+  remotamente en esta tarea. El usuario confirmó Firebase, apps y certificados;
+  falta verificar las credenciales de envío de servidor y el enlace privado
+  admin–API al publicar. Guía en `../ClickLocalWebApp/docs/notificaciones-admin.md`.
+  Pruebas locales no acreditan despliegue ni recepción en teléfonos.
+- En Más, la versión se integra en Acerca de VVN y privacidad/condiciones se
+  agrupan en Información y confianza (reorganización local del 6 de diciembre).
+  iOS usa `com.dc.vvn` e incluye
+  `PrivacyInfo.xcprivacy`. Los analíticos generales están reactivados; push conserva consentimiento separado.
+- Pasaporte VVN conserva su entrada en Mi negocio. No se acordó que el piloto
+  bloquee la primera versión. El check-in se retoma después de Pasaporte.
+- Para el envío faltan el archive firmado de iOS, la prueba de la build final
+  en iPhone y el AAB firmado y la validación de Android. Completar las fichas
+  y declaraciones de tienda. En las notas de App Review, incluir la URL
+  privada del generador y la ruta **Más → Mi negocio → Escanear QR de acceso**.
+  El revisor abre el enlace en otra pantalla, genera un QR nuevo y escanea.
 
 ## Alcance y fuentes de verdad
 
@@ -17,20 +94,51 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
   recuperación silenciosa ante errores. JSON capturados y overlays sintéticos
   son herramientas locales de prueba, no contenido para publicar.
 - Conservar identificador, firma y datos al instalar sobre el iPhone existente:
-  bundle de producción `com.dc.vvn`. No borrar la vinculación del propietario.
-- **Analíticos móviles pausados**, sin transmitir ni acumular eventos. La fábrica
-  `makeRepository` en `SwiftInterop.kt` usa `analyticsEnabled = false`. Reactivar
-  únicamente por solicitud explícita del usuario; recordar la pausa al retomar
-  y cerrar pruebas. Votos y publicaciones voluntarias siguen siendo acciones de
-  producto; no son eventos analíticos que deba suprimir la pausa.
+  bundle de producción `com.dc.vvn`, declarado en `iosApp/project.yml`.
+  No borrar la vinculación del propietario.
+- **Analíticos móviles generales reactivados el 7 de diciembre de 2026**, por
+  solicitud explícita del usuario en iOS y Android. La fábrica común
+  `makeRepository` usa `analyticsEnabled = true, venueViewsEnabled = true`:
+  vuelve a habilitar los eventos ya instrumentados de apertura de app, tabs,
+  búsquedas, contactos, delivery, promociones, destacados y patrocinados. No se
+  reconstruyen eventos descartados durante la pausa ni se añaden eventos nuevos.
+  Vistas de ficha conservan deduplicación y mismo conteo desde tap o enlace;
+  resolver el enlace no envía un evento adicional. Push conserva consentimiento
+  y cola separados. El cambio requiere nuevas builds de las apps; no acredita
+  instalación o envío real. Actualización del aviso de privacidad y declaraciones
+  de tiendas sigue pendiente dentro de la revisión para Apple.
+  Validación del ajuste de vistas: cinco pruebas seleccionadas aprobadas y
+  builds ProductionDebug Android/iOS compiladas y firmas verificadas. Actualización
+  instalada en iPhone DC16 sin desinstalar. Prueba real: el usuario abrió Súper
+  Cantera por enlace; producción registró `venue_view` con plataforma `ios` el
+  6 de diciembre a las 23:41:54 CDMX. No hubo evento adicional por link en sus
+  eventos recientes. Android físico pendiente por falta de dispositivo conectado.
 
 ## Navegación y diseño
 
+- Iconos de instalación actualizados con los archivos del usuario del 2 de
+  diciembre: imagen de iOS en `AppIcon.appiconset` y paquete Android por
+  densidad con composición adaptativa normal/redonda. Recurso de Google Play
+  en `store-assets/android/VVN-GooglePlay.png`. No confundir integración local
+  con instalación en dispositivos ni publicación en tiendas. Validación de
+  recursos aprobada: catálogo iOS con `actool` y
+  `:androidApp:processProductionDebugResources`; revisión en launcher pendiente.
 - Tabs: Descubre, Explorar, Más. Cupones se abre desde “Ver todas” en ofertas.
 - Explorar conserva buscador y selector Capital Norte / Valle Imperial,
   persistencia de selección y separación entre respuestas de cada zona.
-  Más ya no incluye selector: Mi negocio, ayuda y versión de la app al pie.
-  En Ayuda, Aviso de privacidad va inmediatamente debajo de Preguntas frecuentes.
+- Explorar filtra localmente al escribir. Consume `search_index.venues` y
+  `search_index.parques` del detalle de fraccionamiento. Si falta una entrada,
+  usa campos públicos de esa entidad. Parques se filtra en su propio chip.
+- Más agrupa Notificaciones, Para tu negocio, Acerca de VVN, Estamos para ayudarte
+  e Información y confianza. Sin flechas en filas web/ayuda/legal; se conserva el
+  acceso de propietario, los consentimientos existentes y el contacto de API.
+  La versión real va en Acerca de VVN. El selector sigue en Explorar.
+  Reorganización local del 6 de diciembre: APK Android y build iOS ProductionDebug
+  para simulador aprobados. Build iOS ProductionDebug de producción firmada,
+  instalada sobre la app existente y abierta en el iPhone 16 del usuario, sin
+  desinstalar. Revisión visual/navegación del usuario pendiente. Android no pudo
+  iniciar el emulador por falta de disco; instalación en teléfono Android pendiente.
+  Analíticos sin cambios.
 - Logo oficial compartido por los encabezados y fichas, usando los recursos de
   imagen existentes. No reconstruirlo con tipografías ni tintarlo por completo.
 - Contenido con textos neutros, jerarquía consistente y adaptación claro/oscuro.
@@ -65,21 +173,69 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
 - Historias y avisos proceden del feed; al volver a Descubre refrescar historias
   para incorporar novedades de Mi negocio, conservando las anteriores si falla.
   No recargar ofertas/blog como efecto de ese ajuste específico de historias.
+- Carrusel de historias: aro dibujado dentro de sus límites, margen vertical de
+  4 pt/dp y nombres con dos líneas reservadas para evitar recortes. Compilaciones
+  iOS/Android aprobadas y corrección instalada sobre VVN existente en iPhone 16;
+  revisión SwiftUI aislada en oscuro con placeholders aprobada. Validación del
+  usuario con fotos reales y visual Android pendientes.
 - El visor de historias usa toque lateral para navegar, pellizco o doble toque
   para ampliar y arrastre hacia abajo para cerrar. El aro gris identifica una
   historia vista y se conserva localmente por publicación.
 - Avisos y blogs abren lectura completa nativa. Cerrar preserva el carrusel.
   Planes conserva su estado provisional a la espera de una agenda estructurada.
 
-## Próxima iteración: Pasaporte VVN
+## Pasaporte VVN: implementación local del piloto
 
-- Plan aprobado, pendiente de diseño e implementación. Descubre muestra el
-  pasaporte general. Los retos personalizados de negocios Pro tendrán su propia
-  lista y acceso desde la ficha. El placeholder actual sigue vigente en las apps.
-- Empezar por el diseño en iOS y Android y la validación de compra y canje desde
-  el dispositivo autorizado en Mi negocio. Ver [reglas del Pasaporte](PRODUCT_RULES.md#pasaporte-vvn-plan-aprobado).
-- Empezar check-in después de terminar Pasaporte. La primera etapa usará
-  ubicación y la segunda usará QR en vivo desde la app.
+- Diseño de libreta integrado en SwiftUI y Compose el 6 de diciembre: tarjeta de
+  Descubre y detalle, encabezado PASAPORTE, instrucciones y compra elegible claras,
+  sellos pequeños con nombres dentro: fila horizontal desplazable solo para
+  sellos en la mitad derecha de Descubre (68 pt/dp), detalle en tres columnas con filas adicionales
+  sin scroll horizontal (una columna con texto de accesibilidad), sin
+  Pendiente ni números decorativos. Sin rayas/costura lateral tras revisar captura
+  del usuario: capas de papel, grano sutil y cubierta verde, tarjeta con nombre,
+  premio y progreso a la izquierda, sellos a la derecha y
+  progreso en cápsula verde oficial #1A7A1A con texto blanco. Ver pasaporte abajo a la derecha. Con texto de accesibilidad
+  se apilan resumen y sellos para conservar lectura. Carga centrada en detalle,
+  títulos reforzados y premio sin icono.
+  Claro cálido y oscuro grafito con texto neutro. Acceso Pasaportes de negocios
+  debajo como tira compacta con el mismo papel beige y textura de la libreta, sin cubierta verde ni línea fina interior,
+  solo título y chevrón (descartada la fila verde con icono y subtítulo); toda la fila abre la misma lista. El usuario confirmó que la composición
+  del pasaporte general en Descubre ya se ve bien.
+  Compilaciones iOS dispositivo y Android aprobadas. Actualización instalada en
+  iPhone 16 sobre la app existente, con firma verificada. Componentes SwiftUI
+  revisados en previsualización aislada con muestras (tarjeta clara lateral según referencia, detalle oscuro en filas de tres y carga centrada),
+  sin validar API/QR; revisión del usuario en iPhone y visual Android pendientes.
+
+- Corrección vigente por inspección remota del error SQL 42723: la base compartida
+  ClickLocal sí contiene seis tablas privadas y las RPC `vvn_passport_admin` y
+  `vvn_passport_api`; su ausencia del checkout local no prueba ausencia remota.
+  Se retiró la migración incompatible `20261203040552_vvn_passport_admin.sql`.
+  El admin usa ahora `p_op: list|save`, `participants` y versiones MD5 del contrato
+  existente. Guardar publica según fechas; sin borrador ni pausa. Una ruta iniciada
+  solo permite nombre y ampliación de vigencia. Esta corrección supera las notas
+  administrativas posteriores de esta sección. 40 pruebas y compilación local
+  aprobadas; sin DDL/DML remoto ni despliegue. Staging no tenía la función admin:
+  recuperar fuentes/migraciones reales y comprobar el servicio HTTP por separado.
+- Descubre y las fichas consultan los retos activos en la API. Mi negocio
+  permite escanear, confirmar compras/canjes, ver el historial y publicar un
+  reto si el dispositivo está vinculado a un negocio Pro vigente.
+- El catálogo aparece al habilitar Pasaporte en VVN-API y cargar el piloto.
+  La migración y el endpoint se prepararon por separado de las apps.
+  Consultar [diseño y alcance](PASAPORTE_VVN.md).
+- Acceso de propietario corregido el 2 de diciembre: Mi negocio vinculado
+  muestra Pasaporte sin depender de la disponibilidad del catálogo público.
+  Crear sigue sujeto a `can_configure` de API. iOS/Android compilaron e iOS se
+  actualizó en el iPhone. Endpoint de producción `/pasaporte` respondió 404;
+  publicación/activación del servicio y prueba real de creación pendientes.
+- El check-in se retoma después de terminar y validar el Pasaporte.
+- Revisión e implementación posterior del admin: se añadió `/admin/pasaporte`
+  a ClickLocalWebApp con creación/edición de borradores, publicación explícita,
+  pausa y reanudación. Una ruta general activa/programada por marca; reglas
+  fijas tras publicar. Migración nueva `20261203040552_vvn_passport_admin.sql`,
+  aún sin aplicar remotamente. Las ramas revisadas de VVN-API no incluyen el
+  endpoint ni la migración base previamente documentados. La configuración
+  del admin no acredita operación móvil ni emisión de accesos de caja. Ver
+  `../ClickLocalWebApp/docs/pasaporte-admin.md` desde la raíz de apps.
 
 ## Cards y detalles
 
@@ -141,11 +297,19 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
 
 ## Ficha pública y pedidos
 
+- En Ubicación de iOS, «Cómo llegar» abre Apple Maps y «Abrir en Google Maps»
+  es un botón secundario visible de ancho completo. Android delega «Cómo
+  llegar» a las apps de mapas del sistema.
+- Compartir desde un ticket de promoción exporta un PNG de 1080 × 1080 y lo
+  adjunta en el menú nativo, siguiendo la web. Si falla la exportación, comparte
+  título, código disponible y negocio en texto. Aplica también en Cupones.
 - Ficha continua con portada original, unión curva al cuerpo y separadores
   discretos; no envolver cada sección en cápsulas independientes.
 - Palabras clave completas, en filas adaptables sin scroll horizontal ni límite
-  artificial de seis. Galería de tres columnas y previsualización completa con
-  gestos documentados. No simular imágenes, horarios, estrellas ni votos.
+  artificial de seis. Galería de tres columnas con visor a pantalla completa,
+  deslizamiento horizontal continuo, zoom hasta 3× y cierre hacia abajo a
+  escala normal. Sin controles visibles de navegación y cierre. Conservar
+  acciones accesibles y Atrás en Android.
 - WhatsApp usa CTA de ancho disponible, márgenes 16, altura base 48 adaptable,
   icono 20 y texto 16 semibold. Conservar atribución y destinos seguros.
 - Horario efectivo considera zona horaria y overrides; núcleo compartido es la
@@ -154,8 +318,16 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
 - Pedidos a domicilio usan enlaces configurados y validación de destinos.
   Conservar la detección/selección de alternativas y fallback por plataforma;
   no inventar enlaces de delivery ni activar acciones por tener solo un nombre.
-- Universal links/deep links de dominio y distribución en tiendas siguen
-  pendientes; no confundir rutas internas implementadas con asociación verificada.
+- Enlaces universales, 6 de diciembre: publicación y actualizaciones autorizadas.
+  PR web #126 fusionado; AASA www público y CDN Apple HTTP 200. Nueva build iOS
+  firmada correctamente e instalada sobre VVN existente en el iPhone DC16;
+  el usuario confirmó apertura del enlace compartido.
+  Android APK directa compilada y firma verificada; assetlinks publicado con PR
+  #127 y HTTP 200 JSON público, sin redirect y certificado correcto. Prueba
+  física Android pendiente por falta de dispositivo conectado. Android
+  asocia solo www por compatibilidad con <=11; parser acepta www/apex y comparte
+  www. Apex antiguo sigue pendiente de excepción al redirect. No cambia API,
+  DNS, datos ni analíticos. [Guía y evidencia](deep-links/README.md).
 
 ## Mi negocio: acceso y edición privados
 
@@ -172,17 +344,51 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
 - Guardar publica cambios explícitos; edición conserva borrador y avisa antes de
   descartar. Respetar revisión/conflictos, recarga, errores y límites de archivos.
   No cambiar endpoints, validadores ni permisos por un ajuste visual.
-- Secciones: información, contacto, ubicación, horarios, logo/portada, galería,
-  menú/productos, servicios, catálogo PDF, promociones/cupones y novedad del día.
-  Filtrar menú/servicios según tipo. Galería máximo 10; novedad vigente 24 h.
-  Admin conserva plan, pagos, plaza/zona, destacados, patrocinados y QR/revocación.
+- El propietario edita nombre, categoría, descripción, etiquetas, WhatsApp,
+  Instagram, sitio web, botón de contacto y enlaces de Rappi, DiDi Food y Uber
+  Eats. También edita horarios semanales e intervalos, logo/portada,
+  menú/productos, servicios, catálogo PDF, galería, promociones/cupones y
+  novedad del día. Menú y servicios dependen del tipo, la galería admite hasta
+  10 fotos y la novedad dura 24 h. El campo de foto aclara que aparece en la
+  historia de Descubre.
+- Ubicación, tipo de negocio, estado manual, plan, pagos, plaza/zona, destacados,
+  patrocinados y gestión de QR y revocación corresponden al admin. El servidor
+  deriva la fecha del catálogo PDF. [API #11](https://github.com/dcoria7/VVN-Api/pull/11)
+  está fusionado. Falta verificar estas restricciones con la build final.
+- Tras revocar el acceso, la app descarta la vinculación local al comprobarla y
+  orienta a solicitar y escanear otro QR. **Reintentar acceso** aparece cuando
+  la app conserva una credencial y puede consultar el servidor. El formulario
+  y este mensaje requieren una build nueva. Android compiló y pasaron las
+  pruebas del formulario y la verificación de tipos de iOS. Falta comprobar
+  estos cambios en los dispositivos.
 - Diseño actual: cabecera de ficha y tarjetas con título/explicación. Textos,
   enlaces, edición y confirmaciones neutros, **sin verde**; botones primarios
   neutros de alto contraste. Errores/destructivas conservan rojo. Aplicar al área
   del propietario, formularios y sheets; no cambiar globalmente el tema público.
 
+### QR de App Review en producción
+
+- El generador vive en `/review/owner`. Cada QR crea una ficha demo aislada y
+  dura 24 h, con un solo canje. Se comprobó en producción desde el iPhone:
+  emisión, vinculación y guardado de un cambio en la descripción.
+- Si no hay otra demo visible, emitir un QR activa la nueva en el carrusel
+  **Negocios destacados**. Se puede apagar desde el admin y la tarjeta vence.
+  La demo queda inactiva y sin fraccionamiento en la base. Se comprobó que el
+  DTO de Destacados la entrega activa en producción tras
+  [API #10](https://github.com/dcoria7/VVN-Api/pull/10).
+- Para repetir la prueba, revocar desde la ficha demo del admin, volver a
+  entrar a Mi negocio y generar otro QR desde el enlace privado.
+
 ## Estado comprobado y pendientes
 
+- Actualización del 2 de diciembre: código local actual compilado con
+  `VVN-Production` / `ProductionDebug`, instalado y abierto en el iPhone del
+  usuario sobre `com.dc.vvn`, sin desinstalar ni borrar datos. Ambiente y URL
+  de producción comprobados en el bundle. Analíticos pausados. Esta instalación
+  no valida los gestos, flujos privados ni Android; revisión manual pendiente.
+  El primer build falló por KLIB duplicadas de rutas Kotlin/Native anteriores;
+  regenerar `:shared:clean :shared:assembleVvnKitReleaseXCFramework` resolvió el
+  fallo y la siguiente compilación firmada fue aprobada.
 - Consulta de cierre del 1 de diciembre: `/descubre` respondió 200/`ok:true`, nueve
   secciones, `hidden_sections` y contenido en destacados, patrocinados y
   emprendedores. El 500 del 30 de noviembre por columna faltante es histórico;
@@ -195,15 +401,25 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
   `20261130054508_discover_section_visibility.sql`, `20261130055601_entrepreneurs_discover.sql`.
   Publicar API compatible antes de admin que guarde nueve; no revertir luego
   a una API estricta de ocho. El cierre de apps no despliega esos repositorios.
-- Últimos builds de iOS dispositivo y Android aprobados e instalados en el iPhone
-  y emulador. Pruebas nativas iOS: promociones compactas sin recorte, emprendedores
-  con sheet/exclusión de Explorar, Más sin selector/entrada a Mi negocio.
+- En el cierre del 1 de diciembre, los builds de iOS y Android se instalaron en
+  el iPhone y emulador. Pruebas nativas iOS de ese cierre: promociones compactas
+  sin recorte, emprendedores con sheet y exclusión de Explorar, Más sin selector
+  y entrada a Mi negocio.
   Capturas y resultados locales ignorados por Git. No repetir ni ampliar la
   evidencia más allá del alcance registrado en ITERATION_LOG.md.
 - Pendiente manual: dashboard y formularios de Mi negocio con vinculación real,
   revisión del usuario en iPhone y cobertura visual completa Android. No fabricar
   sesiones privadas ni contenido de producción para validar apariencia.
-- Mantener pausados los analíticos, sin activar recolección ni cola al cerrar.
+- [PR de apps #2](https://github.com/dcoria7/VVN-App/pull/2) abierto al cierre.
+  Incluye búsqueda, visores nativos, Más, manifiesto iOS y comentarios en inglés.
+  Pasaron comprobaciones estáticas. Revisar la matriz de gestos en cada plataforma
+  y validar el archive firmado de iOS y el AAB firmado de Android con 16 KB.
+- iOS incluye `PrivacyInfo.xcprivacy` con motivo `CA92.1` para `UserDefaults`.
+  Queda comprobar el aviso público, completar las declaraciones de tienda y
+  resolver el acceso reutilizable de revisión para Mi negocio. El QR con
+  comercio de prueba aislado sigue como propuesta.
+- Analíticos generales reactivados por solicitud del 7 de diciembre. Push conserva
+  su consentimiento y cola separados.
   Distribución App Store/Play Store y reporte por campaña siguen pendientes.
 
 ## Reproducir y continuar
@@ -215,5 +431,3 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
 - iOS: `VVN-Production` / `ProductionDebug`, derivación `build-ios-device` ignorada.
   No regenerar identificador/firma por rutina. Compilar dispositivo/simulador
   secuencialmente si ambos regeneran VvnKit y aparecen conflictos SKIE.
-- Este cierre crea una rama y publica un commit; no fusiona main, no despliega
-  API/admin, no ejecuta migraciones y no cambia datos de usuarios.

@@ -17,7 +17,14 @@ class OwnerFormsTest {
     @Test fun noAdminFieldsAreAvailable() {
         val all=OwnerForms.sections.flatMap { OwnerForms.fields(it.key) }.map { it.key }
         assertFalse(OwnerForms.fields("info").any { it.key == "is_active" })
-        for(key in listOf("is_premium","paid_until","brand_id","plaza_id","owner_id","bot_phone")) assertFalse(key in all)
+        assertFalse(OwnerForms.sections.any { it.key == "location" })
+        for(key in listOf("is_premium","paid_until","brand_id","plaza_id","owner_id","bot_phone","type","status",
+            "address","lat","lng","catalog_updated_on")) assertFalse(key in all)
+        assertEquals(setOf("name", "category", "description", "tags"), OwnerForms.fields("info").map { it.key }.toSet())
+        assertEquals(
+            setOf("phone", "instagram", "contact_cta", "website_url", "rappi_url", "didi_url", "uber_eats_url"),
+            OwnerForms.fields("contact").map { it.key }.toSet(),
+        )
     }
     @Test fun numbersAndBooleansKeepTheirTypes() {
         val old=OwnerForms.defaults("services")

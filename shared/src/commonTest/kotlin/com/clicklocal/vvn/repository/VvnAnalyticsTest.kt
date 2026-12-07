@@ -28,7 +28,6 @@ class VvnAnalyticsTest {
             }
             override suspend fun rating(venueId: String): RatingSummary? = error("No es un evento")
             override suspend fun submitRating(venueId: String, stars: Int): RatingSummary = error("No es un evento")
-            override suspend fun registerDevice(token: String, topics: List<String>) = error("No es un evento")
         }
         val source = object : VvnDataSource by FakeVvnDataSource(FixtureReader { null }), VvnWriteDataSource by writer {}
         val repository = VvnRepository(source, StandardTestDispatcher(testScheduler), analyticsEnabled = false)
@@ -67,7 +66,6 @@ class VvnAnalyticsTest {
 
             override suspend fun rating(venueId: String): RatingSummary? = error("No es una métrica")
             override suspend fun submitRating(venueId: String, stars: Int): RatingSummary = error("No es una métrica")
-            override suspend fun registerDevice(token: String, topics: List<String>) = error("No es una métrica")
         }
         val analytics = VvnAnalytics(writer, backgroundScope)
 

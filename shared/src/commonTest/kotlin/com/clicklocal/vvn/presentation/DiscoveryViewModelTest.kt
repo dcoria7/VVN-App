@@ -42,7 +42,6 @@ class DiscoveryViewModelTest {
         override suspend fun track(event: String, meta: Map<String, String>, fraccionamientoId: String?) {}
         override suspend fun rating(venueId: String): RatingSummary? = null
         override suspend fun submitRating(venueId: String, stars: Int): RatingSummary = error("No es parte del recorrido")
-        override suspend fun registerDevice(token: String, topics: List<String>) {}
     }
 
     @Test fun ocultarConservaOrdenYContenidoSinDejarSeccionesVisibles() {

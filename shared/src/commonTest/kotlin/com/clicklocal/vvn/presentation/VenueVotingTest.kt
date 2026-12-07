@@ -93,6 +93,5 @@ class VenueVotingTest {
         override suspend fun recordPromotionStats(ids: List<String>, kind: String) =
             PromotionStatsResult(0, 0, 0, 100)
         override suspend fun track(event: String, meta: Map<String, String>, fraccionamientoId: String?) = Unit
-        override suspend fun registerDevice(token: String, topics: List<String>) = Unit
     }
 }
