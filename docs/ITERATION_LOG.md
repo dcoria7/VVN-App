@@ -2,6 +2,20 @@
 
 ## 2026-12-07 — Revisión para Apple, analíticos y privacidad
 
+### Corrección posterior: contacto nulo en la API
+
+El usuario reportó el error al tocar «Reclamar este negocio» y confirmó el número
+público de VVN `3314050169`. GET `/api/v1/config` de producción devolvió `ok:true`
+con `contact.whatsapp:null`. El endpoint lee `NEXT_PUBLIC_ADMIN_WHATSAPP` en su
+propio despliegue; el valor de la web no se comparte automáticamente con la API.
+Se añadió en SwiftUI/Compose un respaldo al número confirmado, normalizado a
+`523314050169`, para reclamar e impulsar presencia, conservando prioridad de
+cualquier contacto válido de API. No hubo cambios de entorno ni despliegue API.
+Diff y sintaxis Swift aprobados; build completo ProductionDebug en Xcode aprobado
+con cinco advertencias. Falta comprobar la conversación desde los botones y
+compilar Android; no afirmar validación interactiva por compilar iOS.
+
+
 ### Validación posterior al cierre: instalación solicitada en iPhone
 
 - El usuario pidió compilar en su iPhone. Por terminal CoreDevice y cachés de

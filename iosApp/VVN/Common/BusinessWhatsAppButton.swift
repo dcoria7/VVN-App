@@ -16,7 +16,9 @@ struct BusinessWhatsAppButton<Label: View>: View {
                 defer { busy = false }
                 do {
                     let config = try await AppContainer.shared.repository.config().valueOrNull()
-                    guard let phone = WhatsAppPhone.shared.normalize(raw: config?.contact.whatsapp) else {
+                    // Official VVN contact confirmed by the owner; API configuration may be absent.
+                    guard let phone = WhatsAppPhone.shared.normalize(raw: config?.contact.whatsapp)
+                        ?? WhatsAppPhone.shared.normalize(raw: "3314050169") else {
                         failed = true
                         return
                     }

@@ -153,7 +153,11 @@ publicación en producción.
      «Reclamar este negocio» por WhatsApp, incluyendo el nombre de la ficha en el
      mensaje. Preferir la app instalada y usar `wa.me` como alternativa. Si falla
      la consulta o falta contacto válido, avisar y permitir otro intento; nunca
-     volver a `/planes` ni inventar un teléfono. Implementado localmente en ambas
+     volver a `/planes` ni inventar un teléfono. Corrección posterior del 7 de
+     diciembre: `/config` de producción devolvió WhatsApp nulo y el usuario
+     confirmó `3314050169` como contacto de VVN. SwiftUI/Compose conservan prioridad
+     del número válido de API y usan ese contacto autorizado como respaldo,
+     normalizado a `523314050169`, para ambos botones. Implementado en ambas
      plataformas; validación de apertura real pendiente. No modifica Pro, QR ni
      reportes. El riesgo de revisión sobre contratación externa sigue pendiente.
   3. Acerca de VVN: nombre, descripción de la zona, versión real del bundle/variante

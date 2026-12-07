@@ -7,6 +7,17 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
 
 ## Primera versión para tiendas
 
+- **Contacto de WhatsApp, corrección del 7 de diciembre:** el usuario reportó
+  fallo real en «Reclamar este negocio». GET de producción `/config` devolvió
+  `ok:true` y `contact.whatsapp:null`; la API lee su propia variable
+  `NEXT_PUBLIC_ADMIN_WHATSAPP`, independiente de la web. El usuario confirmó el
+  contacto público `3314050169`: ambos botones en SwiftUI/Compose usan ese número
+  como respaldo si falta un contacto válido de API, normalizado a `523314050169`.
+  Una API con contacto válido sigue teniendo prioridad. Sustituye la regla
+  anterior de fallar cuando falta el número: el respaldo está autorizado, no
+  inventado. No se modificó ni desplegó la API. Build iOS completo aprobado;
+  validación de interacción WhatsApp y compilación Android pendientes.
+
 - **Validación posterior del 7 de diciembre, iOS:** compilación completa
   `VVN-Production` / `ProductionDebug` aprobada en Xcode, firmada con el mismo
   equipo de la app existente y ejecutándose en el iPhone DC 16 (confirmado por

@@ -32,7 +32,9 @@ fun BusinessWhatsAppAction(
             scope.launch {
                 try {
                     val config = (context.applicationContext as VvnApplication).repository.config().valueOrNull()
+                    // Official VVN contact confirmed by the owner; API configuration may be absent.
                     val phone = WhatsAppPhone.normalize(config?.contact?.whatsapp)
+                        ?: WhatsAppPhone.normalize("3314050169")
                     if (phone == null) {
                         failed = true
                     } else {
