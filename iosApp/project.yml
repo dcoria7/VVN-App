@@ -78,7 +78,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         VVNEnvironment: $(VVN_ENVIRONMENT)
         VVNAPIBaseURL: $(VVN_API_BASE_URL)
-        NSCameraUsageDescription: Escanea el QR privado para vincular tu negocio con este teléfono.
+        NSCameraUsageDescription: Usa la cámara para escanear el QR de acceso a tu negocio y validar compras o canjes de Pasaporte VVN.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     settings:

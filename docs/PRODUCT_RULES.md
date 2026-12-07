@@ -19,8 +19,9 @@ El usuario confirmó que no hay botón visible de reporte en ficha y pidió no
 reparar funciones no visibles: no conectar el código de reporte ni añadir un
 botón dentro de este alcance. Una eventual exigencia de moderación de la tienda
 requiere propuesta separada. Mantener Pro/QR; el riesgo de contratación externa
-no se considera resuelto al abrir WhatsApp. No se corrigió aún el retorno del
-escáner desde Ajustes ni la explicación del permiso de cámara para Pasaporte.
+no se considera resuelto al abrir WhatsApp. El escáner debe recuperar el permiso al volver de Ajustes y detener la cámara
+al salir. El texto del permiso incluye Mi negocio y Pasaporte; ajustado el
+7 de diciembre, pendiente prueba interactiva del ciclo de permisos y QR.
 
 Privacidad: manifiesto aplicado localmente, matriz preparada en STORE_PRIVACY.md
 y textos web en parche. No declarar el punto completo hasta publicación web,

@@ -43,8 +43,10 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
 - **Alcance de revisión:** no reparar código de reporte que no sea visible ni
   añadir un botón sin decisión de producto. El usuario mantiene los botones
   comerciales y el acceso Pro/QR. Riesgo de contratación externa pendiente;
-  WhatsApp no lo resuelve por sí solo. También pendientes el retorno del escáner
-  desde Ajustes y la explicación de cámara para Pasaporte (sin corregir aquí).
+  WhatsApp no lo resuelve por sí solo. Paso 4 ajustado: el escáner reevalúa permisos al volver de Ajustes, pausa
+  la captura al salir y serializa configuración/inicio/parada. El permiso de
+  cámara explica Mi negocio y validaciones/canjes de Pasaporte. Pendiente
+  prueba física de denegar → Ajustes → regresar y lectura real de QR.
 
 - **7 de diciembre, privacidad y términos:** el usuario autorizó actualizar las
   páginas públicas de VVN para web/iOS/Android y analíticos generales reactivados.
