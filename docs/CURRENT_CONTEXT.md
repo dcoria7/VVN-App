@@ -1,11 +1,24 @@
 # Contexto vigente de las apps VVN
 
-Actualizado: 6 de diciembre de 2026, America/Mexico_City. Leer primero al retomar,
+Actualizado: 7 de diciembre de 2026, America/Mexico_City. Leer primero al retomar,
 junto con [AGENTS.md](../AGENTS.md), [PRODUCT_RULES.md](PRODUCT_RULES.md) y
 [ITERATION_LOG.md](ITERATION_LOG.md). Este resumen expresa las decisiones
 vigentes; las evidencias antiguas conservan su fecha y alcance.
 
 ## Primera versión para tiendas
+
+- **Cierre de apps del 7 de diciembre:** [PR #3](https://github.com/dcoria7/VVN-App/pull/3)
+  abierto en borrador, sin merge ni conflictos al comprobarlo. Rama
+  `codex/app-review-readiness-2026-12-07`, implementación `34fc4ca` preparada en
+  una copia aislada; el árbol original conserva los cambios locales. Incluye la
+  versión local pendiente con push/Pasaporte y los ajustes de esta revisión.
+  [Evidencia y pendientes del cierre](ITERATION_LOG.md). Sin nuevos builds finales,
+  instalaciones, SQL, cambios de consolas ni publicación web por este cierre.
+- **Alcance de revisión:** no reparar código de reporte que no sea visible ni
+  añadir un botón sin decisión de producto. El usuario mantiene los botones
+  comerciales y el acceso Pro/QR. Riesgo de contratación externa pendiente;
+  WhatsApp no lo resuelve por sí solo. También pendientes el retorno del escáner
+  desde Ajustes y la explicación de cámara para Pasaporte (sin corregir aquí).
 
 - **7 de diciembre, privacidad y términos:** el usuario autorizó actualizar las
   páginas públicas de VVN para web/iOS/Android y analíticos generales reactivados.
@@ -410,14 +423,14 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
 - Pendiente manual: dashboard y formularios de Mi negocio con vinculación real,
   revisión del usuario en iPhone y cobertura visual completa Android. No fabricar
   sesiones privadas ni contenido de producción para validar apariencia.
-- [PR de apps #2](https://github.com/dcoria7/VVN-App/pull/2) abierto al cierre.
-  Incluye búsqueda, visores nativos, Más, manifiesto iOS y comentarios en inglés.
-  Pasaron comprobaciones estáticas. Revisar la matriz de gestos en cada plataforma
-  y validar el archive firmado de iOS y el AAB firmado de Android con 16 KB.
+- [PR de apps #2](https://github.com/dcoria7/VVN-App/pull/2) ya fusionado:
+  el main remoto comprobado contiene su merge `7267bb9`. La entrega actual es
+  PR #3, en borrador. Revisar la matriz de gestos en cada plataforma y validar
+  el archive firmado de iOS y el AAB firmado de Android con 16 KB.
 - iOS incluye `PrivacyInfo.xcprivacy` con motivo `CA92.1` para `UserDefaults`.
-  Queda comprobar el aviso público, completar las declaraciones de tienda y
-  resolver el acceso reutilizable de revisión para Mi negocio. El QR con
-  comercio de prueba aislado sigue como propuesta.
+  Queda publicar el aviso actualizado y completar las declaraciones de tienda.
+  El generador reutilizable de QR con ficha demo ya cuenta con la evidencia de
+  producción descrita arriba; falta repetir el recorrido con la build final.
 - Analíticos generales reactivados por solicitud del 7 de diciembre. Push conserva
   su consentimiento y cola separados.
   Distribución App Store/Play Store y reporte por campaña siguen pendientes.

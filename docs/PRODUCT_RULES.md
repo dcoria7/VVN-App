@@ -1,10 +1,31 @@
 # VVN: reglas de producto y memoria de aplicaciones
 
-Última actualización: 5 de diciembre de 2026, hora de Ciudad de México.
+Última actualización: 7 de diciembre de 2026, hora de Ciudad de México.
 
 Estado vigente resumido: [CURRENT_CONTEXT.md](CURRENT_CONTEXT.md). Los apartados
 de validación con fechas anteriores son evidencia histórica; el estado actual
 de publicación se registra en el último cierre y no se infiere de esos informes.
+
+## Cierre vigente: revisión para Apple del 7 de diciembre
+
+Entrega en [PR #3](https://github.com/dcoria7/VVN-App/pull/3), borrador hacia
+main; sin merge ni despliegue. Evidencia y pendientes en ITERATION_LOG.md.
+Este cierre reemplaza la pausa de analíticos de notas anteriores: envío general
+activo en código para ambas apps, push con consentimiento separado. Las notas
+antiguas de pruebas con pausa conservan su alcance histórico, no son una orden
+vigente de desactivación. No añadir evento extra por link ni reenviar históricos.
+
+El usuario confirmó que no hay botón visible de reporte en ficha y pidió no
+reparar funciones no visibles: no conectar el código de reporte ni añadir un
+botón dentro de este alcance. Una eventual exigencia de moderación de la tienda
+requiere propuesta separada. Mantener Pro/QR; el riesgo de contratación externa
+no se considera resuelto al abrir WhatsApp. No se corrigió aún el retorno del
+escáner desde Ajustes ni la explicación del permiso de cámara para Pasaporte.
+
+Privacidad: manifiesto aplicado localmente, matriz preparada en STORE_PRIVACY.md
+y textos web en parche. No declarar el punto completo hasta publicación web,
+comprobación del archive/SDK/AAB y formularios de consolas. No cambiar permisos,
+credenciales, base ni beneficios Pro mediante una actualización documental.
 
 ## Protocolo de mantenimiento
 
@@ -342,7 +363,8 @@ publicación en producción.
   La imagen conserva datos de la oferta y usa su foto cuando está disponible.
   En la ficha, a falta de foto usa el logo del negocio o su inicial.
   Si falla la exportación, el menú nativo recibe título, código si existe y
-  negocio como texto. La acción respeta la pausa de analíticos móviles.
+  negocio como texto. La acción conserva la instrumentación existente; analíticos
+  generales reactivados el 7 de diciembre.
 - Cards de ofertas (jerarquía confirmada el 1 de diciembre): conservar el fondo
   y colores originales del tema (`surface`, texto principal/secundario y borde
   verde tenue). Sin flecha, divisor ni texto “Ver promoción”. Orden del contenido:
@@ -650,9 +672,9 @@ compras elegibles, la vigencia y el progreso del vecino.
   incluidas reaperturas; no por cerrar o recomponer. Independiente de impresión
   y clic al destino. Rechazar campañas ajenas, ausentes, inactivas o vencidas.
   Servirá para un reporte futuro por campaña; ese reporte aún no se construye.
-  Mantener la pausa global de analíticos: no transmitir ni acumular este evento
-  hasta que el usuario pida reactivar el envío. Publicar antes la API con el
-  evento nuevo; no inferir ni rellenar aperturas históricas desde los clics.
+  Envío reactivado por solicitud del 7 de diciembre junto a los analíticos
+  generales. Requiere API compatible con el evento nuevo; no inferir ni rellenar
+  aperturas históricas desde los clics.
 - Admin define selección/contenido, orden, activación y vigencia. No hardcodear
   selecciones, campañas ni destinos en las apps.
 - Si no hay contenido activo y vigente, omitir TODO el swimlane: sin título,
@@ -824,8 +846,8 @@ en este documento. Consultar CURRENT_CONTEXT.md para el estado de implementació
   Puede coexistir con WhatsApp/website o mostrarse solo si no hay contacto.
   Con texto accesible, las acciones pueden apilarse verticalmente.
 - Evento `delivery_tap` con entidad venue y `meta.delivery_platform`; reservar
-  `meta.platform` para iOS/Android. La cola respeta la pausa global de analíticos,
-  sin acumulación ni envío de eventos durante pruebas.
+  `meta.platform` para iOS/Android. Su envío vuelve a habilitarse con la
+  reactivación general autorizada el 7 de diciembre; sin reconstrucción histórica.
 - Diagnóstico: la web pública de Dany Pizza incluye Rappi y DiDi; la API pública
   los omitía tanto en rowToVenue como en toApiVenue. Corrección API en rama
   local `codex/delivery-cta`, commit `2f4cd37`, sin migraciones ni cambios de datos.

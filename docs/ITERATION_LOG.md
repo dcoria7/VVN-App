@@ -1,5 +1,83 @@
 # Cierres de iteración de las apps VVN
 
+## 2026-12-07 — Revisión para Apple, analíticos y privacidad
+
+Cierre de **apps** solicitado por el usuario. Documenta y entrega el estado local;
+no autoriza merge, despliegues, SQL, publicación en tiendas ni cambios remotos de
+API/admin. No se han cambiado las declaraciones en consolas.
+
+### Decisiones y cambios
+
+- Conservar «Impulsa tu presencia» y «Reclamar este negocio»; ambos abren WhatsApp
+  directamente usando el contacto de `/config`, con alternativa `wa.me` y mensaje
+  contextual (incluye el nombre al reclamar). Avisar cuando falla la consulta o
+  no hay contacto válido; no inventar un teléfono ni volver a `/planes`.
+- Analíticos generales reactivados en iOS/Android por instrucción explícita del
+  7 de diciembre: `makeRepository` fija `analyticsEnabled = true` y
+  `venueViewsEnabled = true`. Reactiva únicamente eventos ya instrumentados;
+  no reconstruye los descartados durante la pausa. La vista de ficha conserva
+  deduplicación y equivalencia entre tap/enlace, sin evento extra por link/UTM.
+  Aperturas push conservan su consentimiento y cola separados.
+- Manifiesto iOS ampliado a nueve tipos: Device ID, User ID, Phone Number,
+  Photos or Videos, Other User Content, Purchase History, Search History,
+  Product Interaction y Advertising Data. Sin tracking, vinculados a referencias
+  técnicas. Device ID incluye marketing por ofertas push. UserDefaults/CA92.1
+  se conserva. No se añadieron permisos ni eventos por cambiar el manifiesto.
+- `docs/STORE_PRIVACY.md` prepara App Privacy y Data safety, distingue datos
+  propios/SDK y explica publicación voluntaria, seudonimización, conservación y
+  eliminación. Los manifiestos de SDK no se alteraron; falta informe agregado
+  del archive y revisión final de dependencias Android.
+- Aviso/condiciones de web preparados en
+  `docs/patches/vvn-privacy-terms-2026-12-07.patch` para web/iOS/Android, incluyendo
+  Firebase y Google code scanner/ML Kit. La escritura en la raíz web fue rechazada
+  por permisos: originales intactos. Aplicar desde una sesión autorizada del
+  proyecto web, revisar contra su árbol vigente y publicar. No se creó PR web.
+- El usuario pidió no reparar funciones que no estén visibles. El enlace de
+  reporte existente en código está desconectado y no se modificó ni se agregó
+  un botón. Si se requiere reporte/moderación por políticas de tienda, presentarlo
+  como decisión de producto aparte, no como reparación autorizada.
+
+### Entrega y comprobaciones
+
+- [PR #3](https://github.com/dcoria7/VVN-App/pull/3), rama
+  `codex/app-review-readiness-2026-12-07`, abierto **en borrador** hacia `main`.
+  Estado comprobado: sin merge y sin conflictos. Commit de implementación
+  `34fc4caed71a4aec00602a29c0d1ff405acbe4b7`.
+- El PR incluye también funciones locales necesarias pendientes de integrar a
+  main: notificaciones, Pasaporte, ajustes de Mi negocio, enlaces, iconos y
+  compartición de promociones. 99 archivos antes del cierre documental. Se
+  preparó en una copia aislada para preservar el árbol e índice originales.
+  Se excluyeron configuración local Firebase y fotos generadas; no publicar
+  secretos ni capturas/fixtures locales.
+- Comprobaciones propias: `git diff --check`, `plutil -lint` del manifiesto,
+  integridad de tipos declarados, parseo Swift de los archivos de WhatsApp/Más/
+  detalle y generación del proyecto con XcodeGen. Parche web: `git apply --check`,
+  lint de ambos TSX y renderizado React aislado de contenido. La ampliación final
+  de texto de SDK pasó de nuevo apply-check y lint de privacidad.
+- No equivalen a compilación completa ni prueba funcional. Los intentos Gradle
+  de compilación Android y pruebas de analíticos quedaron bloqueados al escribir
+  el lock de caché; el typecheck Swift por el sandbox del servidor de macros.
+  CoreSimulator no estuvo disponible. No se ejecutaron nuevos tests en dispositivo
+  ni archive final; las evidencias anteriores conservan su fecha y alcance.
+
+### Pendientes al retomar
+
+1. Compilar y probar por separado iOS/Android: ambos accesos a WhatsApp,
+   contacto ausente/error, alternativa sin app, consentimientos push y métricas
+   generales reales con las nuevas builds. No borrar vínculos al actualizar.
+2. Resolver el riesgo de contratación externa/Pro de App Review. El usuario
+   conserva Pro y QR; cambiar el destino a WhatsApp no prueba cumplimiento.
+3. Revisar/corregir el retorno del escáner desde Ajustes y ampliar la explicación
+   de cámara para Mi negocio/Pasaporte. Hallazgos estáticos, no corregidos aquí.
+4. Aplicar/publicar textos web; archive firmado, Privacy Report agregado, AAB
+   final, SDK/16 KB y formularios de privacidad de ambas tiendas. El punto 2 de
+   privacidad sigue pendiente de estas acciones, aunque manifiesto y textos estén
+   preparados. Las consolas no se han consultado ni modificado.
+5. Repetir acceso de App Review con QR nuevo e instrucciones reproducibles. El
+   flujo ya tiene evidencia anterior de vinculación/guardado en iPhone; este
+   cierre no la repite ni acredita la build final.
+
+
 ## 2026-12-02 — Búsqueda, visores y preparación para tiendas
 
 - En iOS y Android, Explorar usa el índice opcional de negocios y parques del
