@@ -7,6 +7,21 @@ vigentes; las evidencias antiguas conservan su fecha y alcance.
 
 ## Primera versión para tiendas
 
+- **Validación posterior del 7 de diciembre, iOS:** compilación completa
+  `VVN-Production` / `ProductionDebug` aprobada en Xcode, firmada con el mismo
+  equipo de la app existente y ejecutándose en el iPhone DC 16 (confirmado por
+  Xcode). Se instaló como actualización, sin desinstalar. Bundle `com.dc.vvn`,
+  ambiente production y API `https://api.vivevallenorte.com/api/v1` comprobados;
+  manifiesto de nueve tipos y configuración Firebase presentes en el bundle.
+  Se restauró únicamente el equipo de firma local tras regenerar XcodeGen y
+  se corrigió BusinessWhatsAppButton con `@preconcurrency import VvnKit`, siguiendo
+  el patrón de interoperabilidad existente, retirando un downcast innecesario.
+  La compilación terminó con cinco advertencias, sin errores. Esta evidencia
+  supera el bloqueo previo de compilación iOS, no valida Android ni acredita
+  prueba interactiva de botones, consentimiento, QR o todos los flujos. No es
+  archive de distribución ni Privacy Report agregado. La firma del proyecto
+  generado es configuración local: revisarla después de regenerar XcodeGen.
+
 - **Cierre de apps del 7 de diciembre:** [PR #3](https://github.com/dcoria7/VVN-App/pull/3)
   abierto en borrador, sin merge ni conflictos al comprobarlo. Rama
   `codex/app-review-readiness-2026-12-07`, implementación `34fc4ca` preparada en

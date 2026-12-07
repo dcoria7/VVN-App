@@ -1,5 +1,5 @@
 import SwiftUI
-import VvnKit
+@preconcurrency import VvnKit
 
 /// Resolves the brand contact from the API, then opens WhatsApp outside the app.
 struct BusinessWhatsAppButton<Label: View>: View {
@@ -15,7 +15,7 @@ struct BusinessWhatsAppButton<Label: View>: View {
             Task { @MainActor in
                 defer { busy = false }
                 do {
-                    let config = try await AppContainer.shared.repository.config().valueOrNull() as? MobileConfig
+                    let config = try await AppContainer.shared.repository.config().valueOrNull()
                     guard let phone = WhatsAppPhone.shared.normalize(raw: config?.contact.whatsapp) else {
                         failed = true
                         return

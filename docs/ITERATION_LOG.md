@@ -2,6 +2,28 @@
 
 ## 2026-12-07 — Revisión para Apple, analíticos y privacidad
 
+### Validación posterior al cierre: instalación solicitada en iPhone
+
+- El usuario pidió compilar en su iPhone. Por terminal CoreDevice y cachés de
+  Xcode quedaron bloqueados; se continuó mediante la interfaz nativa de Xcode,
+  que reconoció iPhone DC 16 y el esquema VVN-Production.
+- Primera compilación detenida por equipo de firma vacío después de XcodeGen.
+  Se seleccionó el mismo equipo de la app ya firmada, conservando `com.dc.vvn`.
+  No se cambió identidad, no se desinstaló la app ni se revocaron credenciales.
+- El build completo encontró un error Swift de concurrencia al llamar a
+  VvnRepository desde BusinessWhatsAppButton. Corregido con la importación
+  `@preconcurrency` ya usada para VvnKit en otros flujos y eliminado el downcast
+  redundante de MobileConfig. Parseo y diff aprobados.
+- Framework KMP regenerado correctamente; build completo ProductionDebug para
+  dispositivo aprobado en Xcode (cinco advertencias, cero errores). Xcode confirmó
+  **Running VVN on iPhone DC 16**. Firma/identificador, ambiente production, URL
+  de API, nueve tipos del manifiesto y plist Firebase comprobados en el bundle.
+- Actualización instalada y abierta; no se probaron aún los dos botones de
+  WhatsApp ni los demás flujos de negocio. Android, archive final y declaraciones
+  de tiendas permanecen pendientes. Esta evidencia supera solamente el bloqueo
+  previo de compilación iOS. No hubo merge ni cambios remotos de API/web.
+
+
 Cierre de **apps** solicitado por el usuario. Documenta y entrega el estado local;
 no autoriza merge, despliegues, SQL, publicación en tiendas ni cambios remotos de
 API/admin. No se han cambiado las declaraciones en consolas.
