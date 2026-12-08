@@ -29,8 +29,9 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     ARCHS: arm64
-    DEVELOPMENT_TEAM: ""
-    CODE_SIGN_STYLE: Automatic
+    # Signing lives in Config/Signing-*.xcconfig (VVN target). Do not declare
+    # CODE_SIGN_STYLE, DEVELOPMENT_TEAM or PROVISIONING_PROFILE_SPECIFIER here: settings
+    # in this file override those xcconfig files.
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     SWIFT_STRICT_CONCURRENCY: complete
 
@@ -43,6 +44,12 @@ targets:
   VVN:
     type: application
     platform: iOS
+    # Target-level signing so the UI test bundle keeps its own settings.
+    configFiles:
+      StagingDebug: Config/Signing-Staging.xcconfig
+      StagingRelease: Config/Signing-Staging.xcconfig
+      ProductionDebug: Config/Signing-Production.xcconfig
+      ProductionRelease: Config/Signing-Production.xcconfig
     dependencies:
       - package: Firebase
         product: FirebaseMessaging
@@ -85,12 +92,12 @@ targets:
       configs:
         StagingDebug:
           VVN_APS_ENVIRONMENT: development
-          PRODUCT_BUNDLE_IDENTIFIER: com.clicklocal.vvn.staging
+          PRODUCT_BUNDLE_IDENTIFIER: com.dc.vvn.staging
           INFOPLIST_KEY_CFBundleDisplayName: VVN Staging
           INFOPLIST_KEY_NSLocalNetworkUsageDescription: Conecta con la API de pruebas de VVN en tu red local.
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG"
         StagingRelease:
-          PRODUCT_BUNDLE_IDENTIFIER: com.clicklocal.vvn.staging
+          PRODUCT_BUNDLE_IDENTIFIER: com.dc.vvn.staging
           INFOPLIST_KEY_CFBundleDisplayName: VVN Staging
         ProductionDebug:
           VVN_APS_ENVIRONMENT: development

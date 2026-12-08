@@ -17,6 +17,16 @@ conteo desde tap o enlace, sin evento adicional de apertura por link. Las
 aperturas de push mantienen consentimiento y cola separados;
 ver docs/PUSH_OPEN_ANALYTICS.md. Esta decisión reemplaza la pausa anterior.
 
+## Firma de iOS (regla del usuario, 8 de diciembre de 2026)
+
+`iosApp/VVN.xcodeproj` se genera con XcodeGen y no se versiona. La firma del target
+VVN vive únicamente en `iosApp/Config/Signing-Production.xcconfig` y
+`iosApp/Config/Signing-Staging.xcconfig`. Ningún cambio o PR debe declarar
+`CODE_SIGN_STYLE`, `DEVELOPMENT_TEAM`, `PROVISIONING_PROFILE_SPECIFIER` ni
+`CODE_SIGN_IDENTITY` en `iosApp/project.yml`, ni modificar esos xcconfig de firma,
+salvo que el usuario lo pida explícitamente. Compilar en la nube con
+`CODE_SIGNING_ALLOWED=NO` en lugar de ajustar la firma.
+
 ## Preferencia permanente del usuario
 
 Antes de implementar o revisar cambios en las aplicaciones, consultar las skills
