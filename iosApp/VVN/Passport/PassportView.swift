@@ -147,18 +147,11 @@ struct PassportView: View {
                             .frame(maxWidth: .infinity).multilineTextAlignment(.center)
                     }
                 } else if destination == .businesses {
-                    ForEach(challenges.filter { $0.venueId != nil }, id: \.id) { item in
-                        if let venue = item.venueId {
-                            NavigationLink {
-                                PassportView(destination: .business(venue))
-                            } label: {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(item.rewardVenue).font(.headline)
-                                    Text(item.reward)
-                                    Text(item.progressLabel).font(.subheadline)
-                                }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                            }.buttonStyle(.plain)
-                            Divider()
+                    LazyVStack(spacing: 10) {
+                        ForEach(challenges.filter { $0.venueId != nil }, id: \.id) { item in
+                            if let venue = item.venueId {
+                                PassportCoverCard(challenge: item, destination: .business(venue))
+                            }
                         }
                     }
                 }
@@ -257,13 +250,19 @@ private struct PassportSectionHeading: View {
     }
 }
 
+/// Portada compacta de la libreta. Descubre la usa para el pasaporte general y
+/// la lista de negocios para cada reto; `destination` decide qué abre «Ver pasaporte».
 private struct PassportCoverCard: View {
     let challenge: PassportChallenge
+    var destination: PassportDestination = .general
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(challenge.title).font(.title.bold())
+            if challenge.venueId != nil {
+                Text(challenge.rewardVenue).font(.subheadline).foregroundStyle(Brand.secondaryText)
+            }
             Text(challenge.reward).font(.subheadline.bold())
             PassportProgress(challenge: challenge, compact: true)
         }.frame(maxWidth: .infinity, alignment: .leading)
@@ -281,7 +280,7 @@ private struct PassportCoverCard: View {
                     PassportStampStrip(challenge: challenge).frame(maxWidth: .infinity)
                 }
             }
-            NavigationLink(value: PassportDestination.general) {
+            NavigationLink(value: destination) {
                 HStack(spacing: 8) {
                     Text("Ver pasaporte").font(.subheadline.bold())
                     Image(systemName: "chevron.right").font(.caption.bold()).accessibilityHidden(true)
@@ -366,7 +365,7 @@ private struct PassportStampStrip: View {
     var body: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 10) {
-                ForEach(challenge.venues, id: \.id) { venue in
+                ForEach(challenge.coverStamps, id: \.id) { venue in
                     PassportStampFace(venue: venue, compact: true)
                         .frame(width: stampSize, height: stampSize)
                         .accessibilityElement(children: .ignore)
