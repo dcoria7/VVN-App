@@ -1,6 +1,6 @@
 # Contexto vigente de las apps VVN
 
-Actualizado: 7 de diciembre de 2026, America/Mexico_City. Leer primero al retomar,
+Actualizado: 8 de diciembre de 2026, America/Mexico_City. Leer primero al retomar,
 junto con [AGENTS.md](../AGENTS.md), [PRODUCT_RULES.md](PRODUCT_RULES.md) y
 [ITERATION_LOG.md](ITERATION_LOG.md). Este resumen expresa las decisiones
 vigentes; las evidencias antiguas conservan su fecha y alcance.
@@ -12,8 +12,12 @@ Fotos reales de Dany Pizza/Bubbles Pets y libreta basada en el papel existente.
 Permiso al llegar al paso 3; si Omitir salta ese paso, petición en Descubre.
 Sin repetir una negativa ni habilitar medición de aperturas. Preferencia local
 para no repetir el onboarding y enlaces pendientes conservados. Detalles y
-validaciones en PRODUCT_RULES.md. Falta build integrado y prueba visual/física
-en ambas plataformas; no se instaló ni publicó esta implementación.
+validaciones en PRODUCT_RULES.md. Entrega en
+[PR #4](https://github.com/dcoria7/VVN-App/pull/4), abierto desde `main` después
+de mergear el PR #3. Builds integrados aprobados el 8 de diciembre (Android
+staging, simulador iOS) y pruebas compartidas en verde. Falta prueba visual e
+interactiva en ambas plataformas y en dispositivo físico; no se instaló ni
+publicó esta implementación.
 
 ## Primera versión para tiendas
 

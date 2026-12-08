@@ -36,16 +36,15 @@ la introducción y Empezar abre Descubre. Ahora no en el paso 3 avanza a Pasapor
   En Más sigue disponible el consentimiento separado para medir aperturas.
 - Los enlaces entrantes esperan al fin del onboarding. Android conserva el enlace
   pendiente al recrear la Activity. No hay eventos nuevos, cambios de API ni despliegues.
-- Validación: parseo Swift y diff aprobados; comprobación aislada Kotlin/Compose
-  de las tres fuentes modificadas aprobada contra dependencias locales y símbolos
-  temporales de los cuatro recursos nuevos (no equivale a un APK). Build completo
-  Android bloqueado por locks/caché y sockets del sandbox; iOS por cachés de SwiftPM.
-  Comprobación aislada SwiftUI también bloqueada por el servidor de macros
-  (`sandbox_apply`), sin evidencia de compilación completa de iOS.
-  Referencias SwiftUI locales incompletas: se consultó documentación oficial de
-  Apple para onboarding/accesibilidad y Android para el pager nativo.
-- Pendiente: builds integrados, capturas nativas, texto grande/oscuro y prueba real
-  de permitir/denegar en paso 3, omitir desde paso 1 e inicio sin petición repetida.
+- Validación del 8 de diciembre: `:androidApp:compileStagingDebugKotlin`
+  aprobado; `:shared:allTests` aprobado (Android host y simulador iOS);
+  `xcodebuild -scheme VVN-Staging -configuration StagingDebug` para simulador
+  genérico terminó en BUILD SUCCEEDED. Production Android no se compiló porque
+  exige la URL local del ambiente. Las comprobaciones aisladas previas quedan
+  como evidencia histórica de la etapa anterior.
+- Pendiente: ejecución y prueba visual/interactiva en ambas plataformas, capturas,
+  texto grande/oscuro y prueba real de permitir/denegar en paso 3, omitir desde
+  paso 1 e inicio sin petición repetida, más instalación en dispositivo físico.
 
 
 ## Cierre vigente: revisión para Apple del 7 de diciembre

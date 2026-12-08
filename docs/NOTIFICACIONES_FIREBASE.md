@@ -10,7 +10,9 @@ El envío es inmediato y admite hasta 500 instalaciones activas por campaña.
 El admin elige iOS, Android o ambos. Son elegibles las instalaciones suscritas
 que sincronizaron en los últimos 30 días. El historial distingue lo aceptado por
 Firebase de fallos y resultados inciertos. La aceptación no confirma que el
-teléfono lo mostró. Tocar un aviso abre VVN. Los analíticos móviles siguen pausados.
+teléfono lo mostró. Tocar un aviso abre VVN. Los analíticos generales se reactivaron el 7 de
+diciembre de 2026; las aperturas de push conservan consentimiento y cola
+separados ([detalle](PUSH_OPEN_ANALYTICS.md)).
 
 ## 1. Crear los proyectos de Firebase
 
@@ -129,7 +131,8 @@ cambia preferencias. El ajuste Medir aperturas de notificaciones permanece en
 Más → Privacidad y datos. Está apagado hasta aceptar y no afecta recibir push. Tocar un aviso nuevo registra
 una primera apertura por campaña/instalación, con referencia seudónima, plataforma,
 fecha y versión app. El admin muestra conteos y detalle; no identifica personas ni
-recoge modelo/sistema. Los demás analíticos permanecen pausados.
+recoge modelo/sistema. Los analíticos generales se reactivaron el 7 de diciembre
+de 2026; esta autorización no cambia el consentimiento separado de aperturas.
 
 Publicar el aviso de privacidad y revisar App Privacy/Data Safety con el build
 final antes de distribuir la ampliación. Contrato, límites, consentimiento y
