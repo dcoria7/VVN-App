@@ -36,7 +36,7 @@ class VenuePathTest {
     @Test
     fun `la url de compartir usa el dominio de VVN`() {
         assertEquals(
-            "https://vivevallenorte.com/venue/don-pepe",
+            "https://www.vivevallenorte.com/venue/don-pepe",
             VenuePath.shareUrl("abc", "Don Pepe"),
         )
     }
@@ -47,6 +47,8 @@ class VenuePathTest {
         val ios = Url(VenuePath.attributedShareUrl(original, "ios", staging = false, promotion = false))
         val android = Url(VenuePath.attributedShareUrl(original, "android", staging = true, promotion = true))
 
+        assertEquals("www.vivevallenorte.com", ios.host)
+        assertEquals("www.vivevallenorte.com", android.host)
         assertEquals("/venue/don-pepe", ios.encodedPath)
         assertEquals("x+y", ios.parameters["ref"])
         assertEquals("ofertas", ios.fragment)
@@ -59,9 +61,23 @@ class VenuePathTest {
 
     @Test
     fun `solo se etiquetan enlaces de fichas de VVN`() {
-        for (url in listOf("", "https://ejemplo.com/venue/cafe", "https://vivevallenorte.com/contacto")) {
+        for (url in listOf("", "https://ejemplo.com/venue/cafe", "https://vivevallenorte.com/contacto",
+            "https://www.vivevallenorte.com.evil.com/venue/cafe", "https://user@www.vivevallenorte.com/venue/cafe",
+            "http://www.vivevallenorte.com/venue/cafe", "https://www.vivevallenorte.com:444/venue/cafe")) {
             assertEquals(url, VenuePath.attributedShareUrl(url, "ios", staging = false, promotion = true))
         }
+    }
+
+    @Test
+    fun `el dominio canonico tambien conserva parametros de compartir`() {
+        val url = Url(VenuePath.attributedShareUrl(
+            "https://www.vivevallenorte.com/venue/cafe?ref=x&promo=oferta#menu",
+            "ios", staging = false, promotion = true))
+        assertEquals("www.vivevallenorte.com", url.host)
+        assertEquals("x", url.parameters["ref"])
+        assertEquals("oferta", url.parameters["promo"])
+        assertEquals("menu", url.fragment)
+        assertEquals("promotion", url.parameters["utm_content"])
     }
 
     @Test

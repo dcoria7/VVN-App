@@ -8,6 +8,7 @@ import coil3.SingletonImageLoader
 import coil3.request.crossfade
 import com.clicklocal.vvn.BuildConfig
 import com.clicklocal.vvn.android.platform.AssetFixtureReader
+import com.clicklocal.vvn.android.push.PushNotifications
 import com.clicklocal.vvn.android.platform.SharedPrefsPreferences
 import com.clicklocal.vvn.data.FakeVvnDataSource
 import com.clicklocal.vvn.data.HttpVvnDataSource
@@ -35,10 +36,14 @@ class VvnApplication : Application(), SingletonImageLoader.Factory {
     lateinit var preferences: VvnPreferences
         private set
 
+    lateinit var push: PushNotifications
+        private set
+
     override fun onCreate() {
         super.onCreate()
         preferences = SharedPrefsPreferences(this)
         repository = makeRepository(dataSource())
+        push = PushNotifications(this)
     }
 
     private fun dataSource(): VvnDataSource {

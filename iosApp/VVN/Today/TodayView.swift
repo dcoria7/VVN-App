@@ -88,6 +88,7 @@ struct TodayView: View {
                 }
             }
             .toolbar(path.count == 0 ? .visible : .hidden, for: .tabBar)
+            .navigationDestination(for: PassportDestination.self) { PassportView(destination: $0) }
             .navigationDestination(for: DiscoverCouponsRoute.self) { _ in CouponsView() }
             .navigationDestination(for: VenueRoute.self) { route in
                 VenueDetailView(venueId: route.id)
@@ -159,7 +160,7 @@ struct TodayView: View {
         case "weekend_plans":
             TodayEmptySection(title: "Planes para el fin de semana", message: "Por el momento no hay planes publicados para este fin de semana.")
         case "passport":
-            TodayEmptySection(title: "Tu pasaporte VVN", message: "Próximamente. Estamos preparando tu pasaporte para descubrir la zona.")
+            PassportDiscoverCard()
         default: EmptyView()
         }
     }

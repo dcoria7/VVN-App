@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,12 +31,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,6 +47,7 @@ import com.clicklocal.vvn.android.common.MinTouchTarget
 import com.clicklocal.vvn.android.theme.Brand
 import com.clicklocal.vvn.android.theme.vvn
 import com.clicklocal.vvn.presentation.PromotionCard
+import kotlinx.coroutines.launch
 
 /**
  * Ticket-style offer or coupon card with a value stub, perforation and details. Give Pro
@@ -53,11 +57,27 @@ import com.clicklocal.vvn.presentation.PromotionCard
 @Composable
 fun PromotionTicket(
     promo: PromotionCard,
+    venueName: String,
     onCopyCode: (String) -> Boolean,
-    onShare: () -> Unit,
     modifier: Modifier = Modifier,
+    venueLogoUrl: String? = null,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var copied by remember(promo.id) { mutableStateOf(false) }
+    var isPreparingShare by remember(promo.id) { mutableStateOf(false) }
+    val onShare = {
+        if (!isPreparingShare) {
+            isPreparingShare = true
+            scope.launch {
+                try {
+                    sharePromotion(context, promo, venueName, venueLogoUrl)
+                } finally {
+                    isPreparingShare = false
+                }
+            }
+        }
+    }
     LaunchedEffect(copied) {
         if (copied) {
             kotlinx.coroutines.delay(1600)
@@ -179,18 +199,24 @@ fun PromotionTicket(
                         }
                         FilledTonalIconButton(
                             onClick = onShare,
+                            enabled = !isPreparingShare,
                             modifier = Modifier.size(MinTouchTarget),
                         ) {
-                            Icon(
-                                Icons.Outlined.Share,
-                                contentDescription = "Compartir cupón",
-                                modifier = Modifier.size(18.dp),
-                            )
+                            if (isPreparingShare) {
+                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(
+                                    Icons.Outlined.Share,
+                                    contentDescription = "Compartir cupón",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                         }
                     }
                 } else {
                     androidx.compose.material3.OutlinedButton(
                         onClick = onShare,
+                        enabled = !isPreparingShare,
                         modifier = Modifier.heightIn(min = MinTouchTarget),
                     ) {
                         Icon(
@@ -199,7 +225,7 @@ fun PromotionTicket(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Compartir")
+                        Text(if (isPreparingShare) "Preparando…" else "Compartir")
                     }
                 }
 

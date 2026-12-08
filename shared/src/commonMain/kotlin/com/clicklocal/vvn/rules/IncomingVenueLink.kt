@@ -24,7 +24,7 @@ data class IncomingVenueLink(
         fun parse(raw: String): IncomingVenueLink? = runCatching {
             if (raw.length > 4096) return null
             val url = Url(raw)
-            if (url.protocol != URLProtocol.HTTPS || url.host != "vivevallenorte.com" ||
+            if (url.protocol != URLProtocol.HTTPS || !VenuePath.isVvnHost(url.host) ||
                 url.port != 443 || url.user != null || url.password != null) return null
             val segments = url.encodedPath.trimEnd('/').split('/')
             if (segments.size != 3 || segments[1] != "venue") return null

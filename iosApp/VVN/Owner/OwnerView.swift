@@ -1,5 +1,5 @@
 import SwiftUI
-import VvnKit
+@preconcurrency import VvnKit
 
 private struct OwnerRoute: Identifiable {
     let id = UUID()
@@ -10,6 +10,7 @@ struct OwnerView: View {
     @State private var scanner = false
     @State private var route: OwnerRoute?
     @State private var publicVenue = false
+    @State private var passportAvailable = false
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -17,7 +18,9 @@ struct OwnerView: View {
                 if let error = model.error {
                     OwnerPanel {
                         Text(error).font(.subheadline).foregroundStyle(.red)
-                        Button("Actualizar acceso") { Task { await model.load() } }.frame(minHeight: 44)
+                        if model.canRetryAccess {
+                            Button("Reintentar acceso") { Task { await model.load() } }.frame(minHeight: 44)
+                        }
                     }
                 }
                 if let message = model.message {
@@ -33,6 +36,22 @@ struct OwnerView: View {
                         Button("Ver ficha pública") { publicVenue = true }
                             .buttonStyle(.bordered).frame(minHeight: 44)
                     }
+                    NavigationLink { PassportMerchantView(owner: model.linkedCredentials) } label: {
+                        HStack(spacing: 14) {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("Pasaporte VVN").font(.headline).foregroundStyle(Brand.charcoal)
+                                Text("Crea el pasaporte de tu negocio y valida compras y canjes.")
+                                    .font(.subheadline).foregroundStyle(Brand.secondaryText)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Brand.secondaryText)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .padding(16).background(Brand.surface, in: .rect(cornerRadius: 18))
+                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Brand.hairline, lineWidth: 1))
+                        .contentShape(.rect(cornerRadius: 18))
+                    }.buttonStyle(.plain)
+                        .accessibilityIdentifier("owner-passport-entry")
                     Text("Administra tu ficha").font(.headline).foregroundStyle(Brand.charcoal)
                     VStack(spacing: 10) {
                         ForEach(OwnerForms.shared.sections.filter { section in
@@ -74,10 +93,16 @@ struct OwnerView: View {
                             Button("Vincular este teléfono") { Task { await model.claim() } }.buttonStyle(OwnerPrimaryButtonStyle())
                             Button("Cancelar") { model.cancelPreview() }.frame(minHeight: 44)
                         } else {
-                            Text("Pide al administrador tu QR privado de acceso Pro.")
-                                .font(.subheadline).foregroundStyle(Brand.secondaryText)
-                            Button { scanner = true } label: { Label("Escanear QR de acceso", systemImage: "qrcode.viewfinder") }
-                                .buttonStyle(OwnerPrimaryButtonStyle())
+                            if passportAvailable {
+                                NavigationLink("Validar Pasaporte VVN") { PassportMerchantView(owner: nil) }
+                                    .frame(minHeight: 44)
+                            }
+                            if model.canScanAccess {
+                                Text(model.relinkMessage ?? "Pide al administrador tu QR privado de acceso Pro.")
+                                    .font(.subheadline).foregroundStyle(Brand.secondaryText)
+                                Button { scanner = true } label: { Label("Escanear QR de acceso", systemImage: "qrcode.viewfinder") }
+                                    .buttonStyle(OwnerPrimaryButtonStyle())
+                            }
                         }
                     }
                 }
@@ -89,6 +114,7 @@ struct OwnerView: View {
         .toolbar(.hidden, for: .tabBar)
         .disabled(model.busy)
         .task { await model.load() }
+        .task { passportAvailable = await PassportMemberAccess.isAvailable() }
         .sheet(isPresented: $scanner) {
             NavigationStack { OwnerScanner { code in scanner = false; Task { await model.scan(code) } }
                 .navigationTitle("Escanear acceso").navigationBarTitleDisplayMode(.inline)

@@ -12,9 +12,11 @@ import kotlinx.coroutines.launch
 class VvnAnalytics internal constructor(
     writer: VvnWriteDataSource?,
     scope: CoroutineScope,
+    private val generalEventsEnabled: Boolean = true,
+    private val venueViewsEnabled: Boolean = generalEventsEnabled,
 ) {
     private val opened = MutableStateFlow(false)
-    private val queue = writer?.let {
+    private val queue = writer?.takeIf { generalEventsEnabled || venueViewsEnabled }?.let {
         Channel<suspend (VvnWriteDataSource) -> Unit>(64, BufferOverflow.DROP_OLDEST)
     }
 
@@ -50,7 +52,7 @@ class VvnAnalytics internal constructor(
     }
 
     internal fun venueView(id: String) {
-        enqueue { it.recordVenueStat(id, "view") }
+        enqueue(enabled = venueViewsEnabled) { it.recordVenueStat(id, "view") }
     }
 
     internal fun deliveryOpened(venueId: String, platform: String) {
@@ -87,7 +89,7 @@ class VvnAnalytics internal constructor(
         enqueue { it.trackDiscover("sponsored_click", campaignId) }
     }
 
-    private fun enqueue(event: suspend (VvnWriteDataSource) -> Unit) {
-        queue?.trySend(event)
+    private fun enqueue(enabled: Boolean = generalEventsEnabled, event: suspend (VvnWriteDataSource) -> Unit) {
+        if (enabled) queue?.trySend(event)
     }
 }

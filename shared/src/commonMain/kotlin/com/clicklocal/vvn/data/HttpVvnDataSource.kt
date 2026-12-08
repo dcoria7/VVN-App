@@ -25,11 +25,21 @@ class HttpVvnDataSource(
         val url = Url(baseUrl)
         require(url.encodedPath.trimEnd('/') == "/api/v1" && url.parameters.isEmpty() && url.fragment.isEmpty() && url.user.isNullOrEmpty() && url.password.isNullOrEmpty())
         require(environment == null || environment in listOf("staging", "production"))
-        val local = url.host in listOf("localhost", "127.0.0.1", "10.0.2.2", "::1", "[::1]")
+        val loopback = url.host in listOf("localhost", "127.0.0.1", "10.0.2.2", "::1", "[::1]")
+        val local = loopback || (platform == "ios" && isPrivateIpv4(url.host))
         require(url.protocol == URLProtocol.HTTPS || (environment == "staging" && local && url.protocol == URLProtocol.HTTP)) {
             "VVN requiere HTTPS; HTTP local solo se permite en staging."
         }
     }
+
+    private fun isPrivateIpv4(host: String): Boolean {
+        val octets = host.split('.').mapNotNull { it.toIntOrNull() }
+        if (octets.size != 4 || octets.any { it !in 0..255 } || octets.joinToString(".") != host) return false
+        return octets[0] == 10 ||
+            (octets[0] == 172 && octets[1] in 16..31) ||
+            (octets[0] == 192 && octets[1] == 168)
+    }
+
     private var environmentVerified = false
 
     override suspend fun fraccionamientos(): List<Fraccionamiento> =
@@ -108,9 +118,37 @@ class HttpVvnDataSource(
             put("meta", buildJsonObject { put(if (featured) "placement_id" else "campaign_id", placementOrCampaignId) })
         })
     }
-    override suspend fun registerDevice(token: String, topics: List<String>) {
-        // The server blocks this route until device_tokens is migrated.
-        throw VvnApiException("unavailable")
+    /** Installs or removes the push subscription independently of analytics and visitor identity. */
+    @Throws(Exception::class)
+    suspend fun setPushSubscription(installationKey: String, token: String?) {
+        if (environment != null && !environmentVerified) config()
+        val devicePlatform = requireNotNull(platform)
+        exchange(JsonObject.serializer(), listOf("devices"), visitor = null, body = buildJsonObject {
+            put("installationKey", installationKey)
+            put("platform", devicePlatform)
+            put("enabled", token != null)
+            token?.let { put("token", it) }
+        })
+    }
+
+    /** Opt-in push analytics, independent from the general analytics setting. */
+    @Throws(Exception::class)
+    suspend fun submitPushOpen(event: com.clicklocal.vvn.push.PushOpenEvent): Boolean {
+        try {
+            if (environment != null && !environmentVerified) config()
+            exchange(JsonObject.serializer(), listOf("push", "open"), visitor = null,
+                pushEnvironment = requireNotNull(environment), body = buildJsonObject {
+                    put("campaignId", event.campaignId); put("receipt", event.receipt)
+                    put("platform", requireNotNull(platform)); put("appVersion", event.appVersion)
+                    put("openedAtMs", event.openedAtMs)
+                })
+            return true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+        catch (error: VvnApiException) {
+            // Permanent rejection must not keep a receipt waiting forever. Transient
+            // errors and rate limits wait for the next foreground synchronization.
+            return error.code == "environment_mismatch" || error.status in listOf(400, 401, 403, 404, 410)
+        } catch (_: Exception) { return false }
     }
 
     /** Owner writes never use visitor identity or public caches. */
@@ -180,6 +218,36 @@ class HttpVvnDataSource(
             authorization=session,device=device)!!
     }
 
+    @Throws(Exception::class)
+    suspend fun passportMember(operation: String, credential: String, kind: String?, challengeId: String?, payload: String?): PassportResponse? {
+        if (environment != null && !environmentVerified) config()
+        return exchange(PassportResponse.serializer(), listOf("pasaporte"), visitor = null,
+            passportCredential = credential, allowNotFound = operation == "catalog", body = buildJsonObject {
+                put("operation", operation)
+                kind?.let { put("kind", it) }
+                challengeId?.let { put("challenge_id", it) }
+                payload?.let { put("payload", it) }
+            })
+    }
+
+    @Throws(Exception::class)
+    suspend fun passportMerchant(operation: String, session: String, device: String, kind: String?, payload: String?,
+                                 selectedIds: List<String>, title: String? = null, condition: String? = null,
+                                 reward: String? = null, target: Int = 0, endsOn: String? = null): PassportResponse {
+        if (environment != null && !environmentVerified) config()
+        return exchange(PassportResponse.serializer(), listOf("pasaporte"), visitor = null,
+            authorization = session, device = device, body = buildJsonObject {
+                put("operation", operation)
+                kind?.let { put("kind", it) }
+                payload?.let { put("payload", it) }
+                if (operation == "confirm") put("challenge_ids", JsonArray(selectedIds.map(::JsonPrimitive)))
+                if (operation == "configure") {
+                    put("title", title); put("condition", condition); put("reward", reward)
+                    put("target", target); put("ends_at", endsOn)
+                }
+            })!!
+    }
+
     private suspend fun <T> required(serializer: KSerializer<T>, vararg segments: String): T =
         exchange(serializer, segments.toList()) ?: throw VvnApiException("not_found")
     private suspend fun <T> read(serializer: KSerializer<T>, vararg segments: String): T? =
@@ -204,7 +272,8 @@ class HttpVvnDataSource(
         query: Map<String, String?> = emptyMap(), body: JsonObject? = null,
         allowNotFound: Boolean = false,
         visitor: String? = visitorId(),
-        authorization: String? = null, device: String? = null,
+        authorization: String? = null, device: String? = null, passportCredential: String? = null,
+        pushEnvironment: String? = null,
     ): T? {
         val response = client.request(baseUrl.trimEnd('/')) {
             method = if (body == null) HttpMethod.Get else HttpMethod.Post
@@ -212,10 +281,14 @@ class HttpVvnDataSource(
             visitor?.let { header("X-Visitor-Id", it) }
             authorization?.let { header("Authorization", "Bearer $it") }
             device?.let { header("X-Vvn-Device", it) }
-            if(authorization != null) header("Cache-Control", "no-store")
+            passportCredential?.let { header("X-Vvn-Passport", it) }
+            if (authorization != null || passportCredential != null) header("Cache-Control", "no-store")
             platform?.let { header("X-Platform", it) }
+            pushEnvironment?.let { header("X-Vvn-Push-Environment", it); header("Cache-Control", "no-store") }
             if (body != null) { contentType(ContentType.Application.Json); setBody(body.toString()) }
         }
+        // An older API may answer with a framework 404 without VVN headers.
+        if (passportCredential != null && allowNotFound && response.status == HttpStatusCode.NotFound) return null
         if (environment != null) {
             if (response.headers["X-Vvn-Environment"] != environment) throw VvnApiException("environment_mismatch")
             environmentVerified = true

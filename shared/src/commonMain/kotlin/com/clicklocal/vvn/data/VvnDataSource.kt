@@ -32,7 +32,7 @@ interface VvnDataSource {
 }
 
 /**
- * Writes implemented by HttpVvnDataSource. Push is still blocked. Each method maps to a
+ * Writes implemented by HttpVvnDataSource. Each method maps to a
  * VVN-API route.
  */
 interface VvnWriteDataSource {
@@ -53,6 +53,4 @@ interface VvnWriteDataSource {
 
     suspend fun trackDiscover(event: String, placementOrCampaignId: String, venueId: String? = null) {}
 
-    /** `POST /api/v1/devices` registers the push token. */
-    suspend fun registerDevice(token: String, topics: List<String>)
 }

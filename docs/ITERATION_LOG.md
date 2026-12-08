@@ -1,5 +1,148 @@
 # Cierres de iteración de las apps VVN
 
+## 2026-12-07 — Revisión para Apple, analíticos y privacidad
+
+### Corrección posterior: contacto nulo en la API
+
+El usuario reportó el error al tocar «Reclamar este negocio» y confirmó el número
+público de VVN `3314050169`. GET `/api/v1/config` de producción devolvió `ok:true`
+con `contact.whatsapp:null`. El endpoint lee `NEXT_PUBLIC_ADMIN_WHATSAPP` en su
+propio despliegue; el valor de la web no se comparte automáticamente con la API.
+Se añadió en SwiftUI/Compose un respaldo al número confirmado, normalizado a
+`523314050169`, para reclamar e impulsar presencia, conservando prioridad de
+cualquier contacto válido de API. No hubo cambios de entorno ni despliegue API.
+Diff y sintaxis Swift aprobados; build completo ProductionDebug en Xcode aprobado
+con cinco advertencias. Falta comprobar la conversación desde los botones y
+compilar Android; no afirmar validación interactiva por compilar iOS.
+
+
+### Validación posterior al cierre: instalación solicitada en iPhone
+
+- El usuario pidió compilar en su iPhone. Por terminal CoreDevice y cachés de
+  Xcode quedaron bloqueados; se continuó mediante la interfaz nativa de Xcode,
+  que reconoció iPhone DC 16 y el esquema VVN-Production.
+- Primera compilación detenida por equipo de firma vacío después de XcodeGen.
+  Se seleccionó el mismo equipo de la app ya firmada, conservando `com.dc.vvn`.
+  No se cambió identidad, no se desinstaló la app ni se revocaron credenciales.
+- El build completo encontró un error Swift de concurrencia al llamar a
+  VvnRepository desde BusinessWhatsAppButton. Corregido con la importación
+  `@preconcurrency` ya usada para VvnKit en otros flujos y eliminado el downcast
+  redundante de MobileConfig. Parseo y diff aprobados.
+- Framework KMP regenerado correctamente; build completo ProductionDebug para
+  dispositivo aprobado en Xcode (cinco advertencias, cero errores). Xcode confirmó
+  **Running VVN on iPhone DC 16**. Firma/identificador, ambiente production, URL
+  de API, nueve tipos del manifiesto y plist Firebase comprobados en el bundle.
+- Actualización instalada y abierta; no se probaron aún los dos botones de
+  WhatsApp ni los demás flujos de negocio. Android, archive final y declaraciones
+  de tiendas permanecen pendientes. Esta evidencia supera solamente el bloqueo
+  previo de compilación iOS. No hubo merge ni cambios remotos de API/web.
+
+
+Cierre de **apps** solicitado por el usuario. Documenta y entrega el estado local;
+no autoriza merge, despliegues, SQL, publicación en tiendas ni cambios remotos de
+API/admin. No se han cambiado las declaraciones en consolas.
+
+### Decisiones y cambios
+
+- Conservar «Impulsa tu presencia» y «Reclamar este negocio»; ambos abren WhatsApp
+  directamente usando el contacto de `/config`, con alternativa `wa.me` y mensaje
+  contextual (incluye el nombre al reclamar). Avisar cuando falla la consulta o
+  no hay contacto válido; no inventar un teléfono ni volver a `/planes`.
+- Analíticos generales reactivados en iOS/Android por instrucción explícita del
+  7 de diciembre: `makeRepository` fija `analyticsEnabled = true` y
+  `venueViewsEnabled = true`. Reactiva únicamente eventos ya instrumentados;
+  no reconstruye los descartados durante la pausa. La vista de ficha conserva
+  deduplicación y equivalencia entre tap/enlace, sin evento extra por link/UTM.
+  Aperturas push conservan su consentimiento y cola separados.
+- Manifiesto iOS ampliado a nueve tipos: Device ID, User ID, Phone Number,
+  Photos or Videos, Other User Content, Purchase History, Search History,
+  Product Interaction y Advertising Data. Sin tracking, vinculados a referencias
+  técnicas. Device ID incluye marketing por ofertas push. UserDefaults/CA92.1
+  se conserva. No se añadieron permisos ni eventos por cambiar el manifiesto.
+- `docs/STORE_PRIVACY.md` prepara App Privacy y Data safety, distingue datos
+  propios/SDK y explica publicación voluntaria, seudonimización, conservación y
+  eliminación. Los manifiestos de SDK no se alteraron; falta informe agregado
+  del archive y revisión final de dependencias Android.
+- Aviso/condiciones de web preparados en
+  `docs/patches/vvn-privacy-terms-2026-12-07.patch` para web/iOS/Android, incluyendo
+  Firebase y Google code scanner/ML Kit. La escritura en la raíz web fue rechazada
+  por permisos: originales intactos. Aplicar desde una sesión autorizada del
+  proyecto web, revisar contra su árbol vigente y publicar. No se creó PR web.
+- El usuario pidió no reparar funciones que no estén visibles. El enlace de
+  reporte existente en código está desconectado y no se modificó ni se agregó
+  un botón. Si se requiere reporte/moderación por políticas de tienda, presentarlo
+  como decisión de producto aparte, no como reparación autorizada.
+
+### Entrega y comprobaciones
+
+- [PR #3](https://github.com/dcoria7/VVN-App/pull/3), rama
+  `codex/app-review-readiness-2026-12-07`, abierto **en borrador** hacia `main`.
+  Estado comprobado: sin merge y sin conflictos. Commit de implementación
+  `34fc4caed71a4aec00602a29c0d1ff405acbe4b7`.
+- El PR incluye también funciones locales necesarias pendientes de integrar a
+  main: notificaciones, Pasaporte, ajustes de Mi negocio, enlaces, iconos y
+  compartición de promociones. 99 archivos antes del cierre documental. Se
+  preparó en una copia aislada para preservar el árbol e índice originales.
+  Se excluyeron configuración local Firebase y fotos generadas; no publicar
+  secretos ni capturas/fixtures locales.
+- Comprobaciones propias: `git diff --check`, `plutil -lint` del manifiesto,
+  integridad de tipos declarados, parseo Swift de los archivos de WhatsApp/Más/
+  detalle y generación del proyecto con XcodeGen. Parche web: `git apply --check`,
+  lint de ambos TSX y renderizado React aislado de contenido. La ampliación final
+  de texto de SDK pasó de nuevo apply-check y lint de privacidad.
+- No equivalen a compilación completa ni prueba funcional. Los intentos Gradle
+  de compilación Android y pruebas de analíticos quedaron bloqueados al escribir
+  el lock de caché; el typecheck Swift por el sandbox del servidor de macros.
+  CoreSimulator no estuvo disponible. No se ejecutaron nuevos tests en dispositivo
+  ni archive final; las evidencias anteriores conservan su fecha y alcance.
+
+### Pendientes al retomar
+
+1. Compilar y probar por separado iOS/Android: ambos accesos a WhatsApp,
+   contacto ausente/error, alternativa sin app, consentimientos push y métricas
+   generales reales con las nuevas builds. No borrar vínculos al actualizar.
+2. Resolver el riesgo de contratación externa/Pro de App Review. El usuario
+   conserva Pro y QR; cambiar el destino a WhatsApp no prueba cumplimiento.
+3. Revisar/corregir el retorno del escáner desde Ajustes y ampliar la explicación
+   de cámara para Mi negocio/Pasaporte. Hallazgos estáticos, no corregidos aquí.
+4. Aplicar/publicar textos web; archive firmado, Privacy Report agregado, AAB
+   final, SDK/16 KB y formularios de privacidad de ambas tiendas. El punto 2 de
+   privacidad sigue pendiente de estas acciones, aunque manifiesto y textos estén
+   preparados. Las consolas no se han consultado ni modificado.
+5. Repetir acceso de App Review con QR nuevo e instrucciones reproducibles. El
+   flujo ya tiene evidencia anterior de vinculación/guardado en iPhone; este
+   cierre no la repite ni acredita la build final.
+
+
+## 2026-12-02 — Búsqueda, visores y preparación para tiendas
+
+- En iOS y Android, Explorar usa el índice opcional de negocios y parques del
+  detalle del fraccionamiento. Filtra localmente y admite respuestas anteriores.
+  Se agregaron pruebas del núcleo para filtrar parques sin otra petición y
+  buscar por referencia con el índice ausente.
+- Visores nativos: zoom, gestos de cierre, cambio horizontal continuo de fotos
+  y aro gris persistido por publicación vista. Más presenta la versión del
+  build y el aviso de privacidad debajo de Preguntas frecuentes.
+- iOS fija `com.dc.vvn` en XcodeGen y empaqueta `PrivacyInfo.xcprivacy`.
+  `UserDefaults` declara `CA92.1` por selección del fraccionamiento, contexto
+  local de enlaces y migración al llavero del identificador anterior de votos.
+  Comentarios y documentación interna del código traducidos al inglés.
+- Evidencia: compilaciones parciales del ajuste de Más para ambas plataformas;
+  sintaxis Swift, plist, recursos generados por XcodeGen y `git diff --check`
+  aprobados. El APK de producción debug del 1 de diciembre es un artefacto
+  local. La verificación de gestos, accesibilidad y transiciones del PR sigue
+  pendiente en cada plataforma. Los intentos completos de distribución quedaron
+  bloqueados por permisos de Gradle.
+- [PR #2](https://github.com/dcoria7/VVN-App/pull/2) abierto hacia `main` al
+  cierre, con commit remoto `65b1298`. La referencia local quedó sin sincronizar
+  por permisos de `.git`. El cierre documenta la entrega, sin despliegues ni
+  cambios de datos de producción.
+- Distribución pendiente: archive iOS firmado, AAB Android firmado y chequeo
+  de 16 KB, verificar enlaces de privacidad y completar las declaraciones de
+  tienda. Confirmar si Play Console exige prueba cerrada. Definir e implementar
+  acceso de revisión por QR para Mi negocio. Los analíticos móviles siguen
+  pausados.
+
 ## 2026-12-01 — Cierre de apps: Descubre, cards y Mi negocio
 
 Cierre solicitado explícitamente por el usuario, con reglas de negocio en el
@@ -236,3 +379,21 @@ alcance, evidencia y pendientes del trabajo, sin afirmar despliegues no hechos.
 - Web/admin: `../ClickLocalWebApp/docs/descubre-admin.md` y bitácora de CLAUDE.md.
 - La migración canónica está en el proyecto web. Su copia en API es el mismo SQL:
   no ejecutar ambas copias como si fueran migraciones independientes.
+
+
+## 2026-12-07 — Revisión, paso 4: cámara y escáner
+
+- iOS: recuperación de permisos al regresar de Ajustes, pausa al abandonar
+  pantalla/app y configuración/inicio/parada en una sola cola serial.
+- Errores de cámara con reintento; acceso a Ajustes para permiso denegado;
+  bloqueo de lecturas duplicadas o recibidas fuera de la pantalla activa.
+- NSCameraUsageDescription explica acceso a Mi negocio y validación de compras
+  o canjes de Pasaporte VVN; actualizado también en XcodeGen.
+- Android revisado: Mi negocio/Pasaporte usan Google Code Scanner; no se agrega
+  permiso CAMERA ni se modifica su flujo.
+- Validación: Xcode VVN-Production/ProductionDebug aprobado (12 s, cinco
+  advertencias existentes, cero errores); actualización ejecutándose en iPhone
+  DC 16. Texto de cámara comprobado en el bundle construido.
+- Pendiente prueba física: permiso inicial, denegar → Ajustes → regreso,
+  cancelar/reabrir y escaneo real en Mi negocio y Pasaporte. No se alteraron
+  permisos del teléfono ni datos de producción para esta validación.

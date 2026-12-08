@@ -32,30 +32,82 @@ struct MoreView: View {
         NavigationStack {
             List {
 
-                Section {
+                NotificationPreference()
+
+                Section("Para tu negocio") {
                     Button { ownerPresented = true } label: {
-                        HStack { Label("Mi negocio", systemImage: "storefront"); Spacer(); Image(systemName: "chevron.right").foregroundStyle(.secondary) }
+                        HStack {
+                            Label {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Administrar mi negocio").font(.body.weight(.semibold))
+                                    Text("Acceso para propietarios con dispositivo vinculado.")
+                                        .font(.footnote).foregroundStyle(Brand.secondaryText)
+                                }
+                            } icon: {
+                                Image(systemName: "storefront").foregroundStyle(Brand.secondaryText)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(Brand.secondaryText)
+                                .accessibilityHidden(true)
+                        }.frame(minHeight: minTouchTarget)
                     }.foregroundStyle(Brand.charcoal).accessibilityIdentifier("owner-entry")
+                    BusinessWhatsAppButton {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Impulsa tu presencia").font(.body.weight(.semibold))
+                                Text("Conoce las opciones para aparecer en VVN.")
+                                    .font(.footnote).foregroundStyle(Brand.secondaryText)
+                            }
+                        } icon: {
+                            Image(systemName: "megaphone").foregroundStyle(Brand.secondaryText)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: minTouchTarget, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Brand.charcoal)
+                    .accessibilityIdentifier("more-plans")
                 }
 
-                Section {
-                    webRow("Preguntas frecuentes", symbol: "questionmark.circle", url: model.state.questionsUrl)
-                    webRow("Aviso de privacidad", symbol: "lock", url: model.state.privacyUrl)
-                    webRow("Contacto", symbol: "envelope", url: model.state.contactUrl, subtitle: model.state.contactEmail)
+                Section("Acerca de VVN") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Vive Valle Norte").font(.headline)
+                        Text("Negocios y servicios de Capital Norte y Valle Imperial.")
+                            .font(.subheadline).foregroundStyle(Brand.secondaryText)
+                        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                            Text("Versión \(version)").font(.footnote).foregroundStyle(Brand.secondaryText)
+                        }
+                    }.padding(.vertical, 5).accessibilityElement(children: .combine)
+                    webRow("Abrir el directorio web", symbol: "globe", url: model.state.websiteUrl,
+                           subtitle: "vivevallenorte.com", identifier: "more-website")
+                }
+
+                Section("Estamos para ayudarte") {
+                    webRow("Cómo funciona VVN", symbol: "questionmark.circle", url: model.state.questionsUrl,
+                           identifier: "more-questions")
+                    webRow("Escríbenos", symbol: "envelope", url: model.state.contactUrl,
+                           subtitle: model.state.contactEmail, identifier: "more-contact")
                     if let whatsapp = model.state.whatsappUrl {
-                        webRow("WhatsApp", symbol: "message", url: whatsapp)
-                    }
-                } header: {
-                    Text("Ayuda")
-                } footer: {
-                    if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
-                        Text("Versión \(version)")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity)
+                        webRow("Conversemos por WhatsApp", symbol: "message", url: whatsapp,
+                               identifier: "more-whatsapp")
                     }
                 }
+
+                Section("Información y confianza") {
+                    NavigationLink {
+                        PrivacySettingsView(privacyUrl: model.state.privacyUrl)
+                    } label: {
+                        Label("Privacidad y datos", systemImage: "lock")
+                            .font(.body.weight(.semibold))
+                            .frame(minHeight: minTouchTarget)
+                    }
+                    .foregroundStyle(Brand.charcoal)
+                    .accessibilityIdentifier("more-privacy")
+                    webRow("Condiciones de uso", symbol: "doc.text", url: model.state.termsUrl,
+                           identifier: "more-terms")
+                }
             }
+            .listStyle(.insetGrouped)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { VvnLogoToolbar() }
@@ -65,25 +117,66 @@ struct MoreView: View {
         }
     }
 
-    private func webRow(_ title: String, symbol: String, url: String, subtitle: String? = nil) -> some View {
+    private func webRow(_ title: String, symbol: String, url: String, subtitle: String? = nil, identifier: String) -> some View {
         Button { link = SafariLink(url) } label: {
             HStack {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
+                        Text(title).font(.body.weight(.semibold))
                         if let subtitle {
                             Text(subtitle).font(.footnote).foregroundStyle(Brand.secondaryText)
                         }
                     }
                 } icon: {
-                    Image(systemName: symbol).foregroundStyle(Brand.green)
+                    Image(systemName: symbol).foregroundStyle(Brand.secondaryText)
                 }
-                Spacer()
-                Image(systemName: "arrow.up.right").font(.footnote).foregroundStyle(Brand.secondaryText)
             }
-            .frame(minHeight: minTouchTarget)
+            .frame(maxWidth: .infinity, minHeight: minTouchTarget, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .foregroundStyle(Brand.charcoal)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+private struct PrivacySettingsView: View {
+    let privacyUrl: String
+    @State private var push = PushNotifications.shared
+    @State private var link: SafariLink?
+
+    var body: some View {
+        List {
+            if push.available {
+                Section {
+                    Toggle("Medir aperturas de notificaciones", isOn: Binding(
+                        get: { push.measurementEnabled },
+                        set: { push.setMeasurement($0) }
+                    ))
+                    .toggleStyle(.switch)
+                    .disabled(!push.optedIn || push.permissionDenied)
+                    .accessibilityIdentifier("privacy-push-opens")
+                } header: {
+                    Text("Medición de uso")
+                } footer: {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Permite saber qué notificaciones abres. Comparte una referencia de instalación, iOS y la versión de VVN, sin tu nombre ni ubicación.")
+                        Text("Es opcional. Puedes desactivarlo sin dejar de recibir notificaciones. Al hacerlo, se eliminan las aperturas pendientes de envío; las ya enviadas se conservan.")
+                        if !push.optedIn || push.permissionDenied {
+                            Text("Para habilitarlo, activa las notificaciones en Más y permite recibirlas en los Ajustes de iOS.")
+                        }
+                    }
+                }
+            }
+            Section {
+                Button("Consultar aviso de privacidad") { link = SafariLink(privacyUrl) }
+                    .frame(minHeight: minTouchTarget)
+                    .accessibilityIdentifier("privacy-notice")
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle("Privacidad y datos")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $link) { SafariView(url: $0.url) }
     }
 }

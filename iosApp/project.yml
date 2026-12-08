@@ -34,14 +34,25 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     SWIFT_STRICT_CONCURRENCY: complete
 
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk.git
+    exactVersion: 12.19.2
+
 targets:
   VVN:
     type: application
     platform: iOS
+    dependencies:
+      - package: Firebase
+        product: FirebaseMessaging
+      - package: Firebase
+        product: FirebaseCore
     sources:
       - path: VVN
         excludes:
           - "Fixtures/**"
+          - GoogleService-Info.plist
           - PrivacyInfo.xcprivacy
       - path: VVN/PrivacyInfo.xcprivacy
         buildPhase: resources
@@ -54,24 +65,39 @@ targets:
       properties:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        FirebaseAppDelegateProxyEnabled: false
+        FirebaseMessagingAutoInitEnabled: false
+        FirebaseMessagingInstallationIdEnabled: true
+        FIREBASE_ANALYTICS_COLLECTION_ENABLED: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        "UISupportedInterfaceOrientations~ipad":
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         VVNEnvironment: $(VVN_ENVIRONMENT)
         VVNAPIBaseURL: $(VVN_API_BASE_URL)
-        NSCameraUsageDescription: Escanea el QR privado para vincular tu negocio con este teléfono.
+        NSCameraUsageDescription: Usa la cámara para escanear el QR de acceso a tu negocio y validar compras o canjes de Pasaporte VVN.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     settings:
       configs:
         StagingDebug:
+          VVN_APS_ENVIRONMENT: development
           PRODUCT_BUNDLE_IDENTIFIER: com.clicklocal.vvn.staging
           INFOPLIST_KEY_CFBundleDisplayName: VVN Staging
+          INFOPLIST_KEY_NSLocalNetworkUsageDescription: Conecta con la API de pruebas de VVN en tu red local.
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG"
         StagingRelease:
           PRODUCT_BUNDLE_IDENTIFIER: com.clicklocal.vvn.staging
           INFOPLIST_KEY_CFBundleDisplayName: VVN Staging
         ProductionDebug:
+          VVN_APS_ENVIRONMENT: development
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG"
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dc.vvn
+        VVN_APS_ENVIRONMENT: production
         CODE_SIGN_ENTITLEMENTS: VVN/VVN.entitlements
         # Gradle can regenerate the VvnKit header during the build. Prevent Swift from
         # reusing an explicit module built from the previous header.
@@ -83,7 +109,6 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Vive Valle Norte
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_NSHumanReadableCopyright: ClickLocal
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -117,6 +142,11 @@ targets:
             exit 1
           fi
           ./gradlew :shared:assembleVvnKitReleaseXCFramework
+
+    postBuildScripts:
+      - name: Incorporar configuración de Firebase
+        basedOnDependencyAnalysis: false
+        script: sh "$SRCROOT/../scripts/bundle-ios-firebase.sh"
 
   VVNUITests:
     type: bundle.ui-testing

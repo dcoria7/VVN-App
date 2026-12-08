@@ -287,8 +287,7 @@ fun TodayScreen(
                     }
                     "passport" -> {
                         item(key = "vvn-passport") {
-                            TodayEmptySection("Tu pasaporte VVN",
-                                "Próximamente. Estamos preparando tu pasaporte para descubrir la zona.")
+                            com.clicklocal.vvn.android.passport.PassportEntryPoint(onVenue = onVenueClick)
                         }
                     }
                 }

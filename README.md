@@ -14,7 +14,9 @@ el [contexto vigente](docs/CURRENT_CONTEXT.md), las
 [último cierre](docs/ITERATION_LOG.md). Las comprobaciones fechadas no sustituyen
 la verificación del entorno antes de publicar.
 
-**Los analíticos móviles siguen pausados**, sin envío ni cola diferida. Reactivar
+**Los demás analíticos móviles siguen pausados**, salvo vistas de ficha de
+negocio (desde tap o enlace) y aperturas de push con consentimiento separado.
+Los eventos pausados no se envían ni se acumulan. Reactivar
 solo por solicitud explícita del usuario.
 
 ```
@@ -52,7 +54,7 @@ capa de vista.
 | Descubre administrable | Nueve secciones con orden y ocultación remotos, paginación y caducidad local. |
 | Patrocinados y emprendedores | Cards y sheets nativos; emprendedores exclusivos de Descubre. |
 | Mi negocio | Acceso privado Pro y edición nativa por apartados; presentación neutra en ambas apps. |
-| Más | Mi negocio y ayuda; sin selector de fraccionamiento. |
+| Más | Preferencias, negocios, información de VVN, ayuda y privacidad; sin selector de fraccionamiento. |
 | Tests de UI de iOS | Últimas pruebas aprobadas: promociones compactas sin recorte, emprendedores con sheet y exclusión de Explorar, Más sin selector y acceso a Mi negocio. No equivale a ejecutar toda la suite. |
 
 ### Reglas portadas (`shared/.../rules/`)
@@ -84,7 +86,8 @@ capa de vista.
 - **El selector de fraccionamiento es preferencia persistente**, no navegación.
   Solo aparece en Explorar: Capital Norte / Valle Imperial. Al cambiar se conserva
   la búsqueda y el filtro; los datos anteriores se limpian mientras carga. Más
-  conserva Mi negocio y ayuda, sin selector. El menú lateral web no se porta.
+  conserva acceso del propietario, preferencias, información y ayuda, sin selector.
+  El menú lateral web no se porta.
 - **Mapa:** MapLibre + tiles de OpenStreetMap en Android (lo mismo que la web),
   MapKit en iOS. Sin API key, sin cuota.
 
@@ -428,7 +431,8 @@ entradas por campañas en el panel propio y segmentar ahí por fuente.
 
 ### Fase 02: enlaces entrantes en las apps
 
-Las apps reciben `https://vivevallenorte.com/venue/{slug-o-uuid}`, validan dominio,
+Las apps preparan enlaces canónicos `https://www.vivevallenorte.com/venue/{slug-o-uuid}`
+y conservan los anteriores sin www; validan dominio,
 protocolo y ruta en KMP y consultan `/venues/resolve?path={segmento}` antes de abrir
 la ficha. Android maneja arranque y `onNewIntent`; iOS usa `onOpenURL` y presenta
 la ficha en una hoja con cierre. Los errores dejan disponible la navegación normal.
@@ -440,15 +444,18 @@ parámetros. Una fuente ausente permanece nula/desconocida. Esto es contexto loc
 de enlaces, **no atribución de ventas**, ni implementa aún ventanas de atribución.
 No se envía todavía a `analytics_events`: falta acordar el evento y el contrato
 de contexto con VVN-API; no reutilizar `app_open` o `venue_view` para evitar
-distorsionar sus conteos. Abrir la ficha conserva su evento normal de vista.
+distorsionar sus conteos. El usuario reactivó el 6 de diciembre solo el conteo
+de vistas de ficha: mismo `stats/venue` con `kind=view` desde tap o enlace,
+tras cargar el detalle visible. No existe evento adicional de apertura por link.
+Los demás analíticos generales permanecen pausados.
 
-Para activar la apertura automática desde otras apps faltan los archivos del
-dominio `/.well-known/apple-app-site-association` (Team ID y bundle ID) y
-`/.well-known/assetlinks.json` (application ID y SHA-256 del certificado real).
-El cliente declara Associated Domains en iOS y App Links con `autoVerify` en
-Android. No se han publicado asociaciones ni configurado firmas. Mientras tanto,
-los enlaces HTTPS conservan su destino web. La selección entre staging y producción
-instalados a la vez depende de las asociaciones y preferencias del sistema.
+Universal Links iOS: AASA publicado en www (PR web #126), confirmado HTTP 200
+público y CDN de Apple. Nueva build iOS firmada e instalada en iPhone DC16, conservando datos. Android: APK directa compilada y firma comprobada; PR web
+#127 publicado con assetlinks.json para ese certificado, HTTP 200 público sin
+redirect y contenido comprobado. Android declara solo www;
+KMP acepta www/apex, compartiendo enlaces nuevos con www. Apex antiguo y Play
+App Signing requieren configuración adicional. El usuario confirmó apertura del enlace compartido en iPhone; prueba física
+Android pendiente. Ver [estado y evidencia](docs/deep-links/README.md).
 
 Prueba manual cuando las asociaciones estén listas: abrir desde Notas/Mensajes
 un enlace a un negocio existente con `?utm_source=prueba&utm_campaign=apertura`,

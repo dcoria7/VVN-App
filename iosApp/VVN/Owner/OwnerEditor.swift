@@ -1,7 +1,6 @@
 import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
-import MapKit
 import VvnKit
 
 struct OwnerEditor: View {
@@ -29,14 +28,11 @@ struct OwnerEditor: View {
         Form {
             if model.busy { ProgressView("Guardando…") }
             if section.key == "hours" { OwnerHoursEditor(value: values["opening_hours"] ?? "") { values["opening_hours"] = $0 } }
-            if section.key == "location" {
-                Section("Pin del negocio") {
-                    Text("Toca el mapa para colocar el pin. También puedes editar las coordenadas.").font(.footnote)
-                    OwnerLocationMap(lat: Double(values["lat"] ?? "") ?? 20.78, lng: Double(values["lng"] ?? "") ?? -103.45) { lat, lng in values["lat"] = String(lat); values["lng"] = String(lng) }.frame(height: 240)
-                }
-            }
             ForEach(OwnerForms.shared.fields(section: section.key), id: \.key) { field in
                 OwnerFieldInput(field: field, value: Binding(get: { values[field.key] ?? "" }, set: { values[field.key] = $0 }), model: model)
+                if field.key == "daily_image_url" {
+                    Text(section.subtitle).font(.footnote).foregroundStyle(.secondary)
+                }
             }
             if section.key == "daily" {
                 Section("Vista previa") {
@@ -192,18 +188,6 @@ private struct OwnerCropView: View {
                 }.buttonStyle(OwnerPrimaryButtonStyle())
             }.padding().navigationTitle("Ajustar imagen")
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
-        }
-    }
-}
-private struct OwnerLocationMap: View {
-    let lat: Double
-    let lng: Double
-    let onSelect: (Double, Double) -> Void
-    var body: some View {
-        MapReader { proxy in
-            Map(initialPosition: .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: lat, longitude: lng), span: MKCoordinateSpan(latitudeDelta: 0.008, longitudeDelta: 0.008)))) { Marker("Tu negocio", coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lng)) }
-                .onTapGesture { point in if let coordinate = proxy.convert(point, from: .local) { onSelect(coordinate.latitude, coordinate.longitude) } }
-                .accessibilityLabel("Mapa para seleccionar la ubicación. Las coordenadas también pueden editarse en los campos siguientes.")
         }
     }
 }

@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "MK862QSPK4.com.dc.vvn"
+        ],
+        "components": [
+          {
+            "/": "/venue/*",
+            "comment": "Abrir fichas de negocios de Vive Valle Norte en la app iOS."
+          }
+        ]
+      }
+    ]
+  }
+}

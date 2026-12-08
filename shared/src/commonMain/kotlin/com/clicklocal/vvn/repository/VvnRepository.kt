@@ -32,9 +32,13 @@ class VvnRepository(
      */
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     analyticsEnabled: Boolean = true,
+    venueViewsEnabled: Boolean = analyticsEnabled,
 ) {
     private val writer = dataSource as? VvnWriteDataSource
-    val analytics = VvnAnalytics(writer.takeIf { analyticsEnabled }, CoroutineScope(SupervisorJob() + dispatcher))
+    val analytics = VvnAnalytics(
+        writer, CoroutineScope(SupervisorJob() + dispatcher),
+        generalEventsEnabled = analyticsEnabled, venueViewsEnabled = venueViewsEnabled,
+    )
     internal val supportsRatings: Boolean get() = writer != null
 
     suspend fun resolveVenueLink(url: String, preferences: VvnPreferences): Outcome<String> = guard(

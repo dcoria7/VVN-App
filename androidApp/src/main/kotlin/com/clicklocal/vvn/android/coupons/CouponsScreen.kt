@@ -58,15 +58,11 @@ fun CouponsScreen(
                         key(promo.id) {
                             PromotionTicket(
                                 promo = promo,
+                                venueName = venue.name,
                                 onCopyCode = {
                                     ExternalActions.copyToClipboard(context, "Código de cupón", it).also { copied ->
                                         if (copied) onPromotionCopied(promo.id)
                                     }
-                                },
-                                onShare = {
-                                    val code = promo.code?.let { " Código: $it." }.orEmpty()
-                                    val url = ExternalActions.shareUrl(venue.shareUrl, promotion = true)
-                                    ExternalActions.share(context, "${promo.title}$code — ${venue.name}\n$url", promo.title)
                                 },
                             )
                         }

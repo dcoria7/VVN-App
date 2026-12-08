@@ -27,6 +27,9 @@ data class MoreState(
     val questionsUrl: String get() = VenuePath.DEFAULT_ORIGIN + "/preguntas-frecuentes"
     val contactUrl: String get() = VenuePath.DEFAULT_ORIGIN + "/contacto"
     val privacyUrl: String get() = VenuePath.DEFAULT_ORIGIN + "/privacidad"
+    val websiteUrl: String get() = VenuePath.DEFAULT_ORIGIN
+    val plansUrl: String get() = VenuePath.DEFAULT_ORIGIN + "/planes"
+    val termsUrl: String get() = VenuePath.DEFAULT_ORIGIN + "/terminos"
 }
 
 class MoreViewModel(

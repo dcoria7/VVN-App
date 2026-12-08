@@ -9,6 +9,8 @@
 
     <!-- Declare WhatsApp and mapping apps for package visibility when opening implicit
          intents on Android 11 and later. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -35,7 +37,25 @@
         tools:targetApi="34"
         android:enableOnBackInvokedCallback="true">
 
+        <provider
+            android:name=".android.venue.PromotionShareFileProvider"
+            android:authorities="${applicationId}.promotion-share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/promotion_share_paths" />
+        </provider>
+
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="vvn_updates" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_push" />
+        <service android:name=".android.push.VvnMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <activity
             android:name=".android.MainActivity"
             android:exported="true"
@@ -51,7 +71,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="vivevallenorte.com" android:pathPrefix="/venue/" />
+                <data android:scheme="https" android:host="www.vivevallenorte.com" android:pathPrefix="/venue/" />
             </intent-filter>
         </activity>
     </application>

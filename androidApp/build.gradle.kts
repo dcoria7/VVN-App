@@ -3,6 +3,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    id("com.google.gms.google-services") version "4.6.0"
     alias(libs.plugins.kotlin.compose)
     // Navigation Compose uses typed routes. Each `Route` is @Serializable and needs this
     // plugin to generate its serializer. Omitting it causes a runtime failure.
@@ -17,6 +18,22 @@ val adminWhatsApp: String = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }.getProperty("vvn.adminWhatsApp", "")
+
+googleServices {
+    missingGoogleServicesStrategy = enumValueOf("WARN")
+}
+
+val productionFirebaseConfig = layout.projectDirectory.file("src/production/google-services.json")
+val validateProductionFirebase = tasks.register("validateProductionFirebase") {
+    doLast {
+        check(productionFirebaseConfig.asFile.isFile) {
+            "Agrega androidApp/src/production/google-services.json antes de generar el AAB."
+        }
+    }
+}
+tasks.matching { it.name == "preProductionReleaseBuild" }.configureEach {
+    dependsOn(validateProductionFirebase)
+}
 
 val stagingApiUrl = providers.gradleProperty("vvn.stagingApiBaseUrl")
     .orElse("http://10.0.2.2:3123/api/v1").get()
@@ -118,6 +135,9 @@ kotlin {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:${libs.versions.coroutines.get()}")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("androidx.exifinterface:exifinterface:1.4.2")
 

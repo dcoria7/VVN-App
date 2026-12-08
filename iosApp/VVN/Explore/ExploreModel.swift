@@ -32,6 +32,7 @@ final class ExploreModel {
             openTotal: 0,
             closedTotal: 0,
             suggestions: [],
+            visibleParques: [],
         )
     }
 

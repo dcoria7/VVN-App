@@ -7,11 +7,15 @@ final class OwnerModel {
     private let api = AppContainer.shared.api
     private let store = OwnerSessionStore()
     private var credentials: OwnerCredentials?
+    var linkedCredentials: OwnerCredentials? { document == nil ? nil : credentials }
+    var canRetryAccess: Bool { credentials != nil && api != nil }
+    var canScanAccess: Bool { credentials == nil }
     private var payload = ""
     var document: OwnerDocument?
     var preview: OwnerPreview?
     var busy = false
     var error: String?
+    private(set) var relinkMessage: String?
     var message: String?
     init() { credentials = store.read() }
 
@@ -27,10 +31,22 @@ final class OwnerModel {
         }
         catch {
             let apiError = (error as NSError).userInfo["KotlinException"] as? VvnApiException
-            if let apiError, ["unauthorized", "pro_required"].contains(apiError.code) || (credentials?.pendingPayload.isEmpty == false && ["invitation_unavailable", "device_linked", "already_linked"].contains(apiError.code)) {
+            let lostAccess = credentials != nil && ["unauthorized", "pro_required"].contains(apiError?.code ?? "")
+            let rejectedClaim = credentials?.pendingPayload.isEmpty == false &&
+                ["invitation_unavailable", "device_linked", "already_linked"].contains(apiError?.code ?? "")
+            if lostAccess || rejectedClaim {
                 store.clear(); credentials = nil; document = nil; preview = nil
             }
-            self.error = apiError?.detail ?? apiError.map { OwnerForms.shared.errorMessage(code: $0.code) } ?? error.localizedDescription
+            if lostAccess, let apiError {
+                relinkMessage = OwnerForms.shared.errorMessage(code: apiError.code)
+                return
+            }
+            let description = error.localizedDescription
+            if description.localizedCaseInsensitiveContains("Local network prohibited") {
+                self.error = "iOS bloqueó la conexión al servidor de pruebas. Revisa el permiso de red local de VVN Staging. Si ya está activo, cierra y vuelve a abrir la app."
+            } else {
+                self.error = apiError?.detail ?? apiError.map { OwnerForms.shared.errorMessage(code: $0.code) } ?? description
+            }
         }
     }
     func load() async {
@@ -48,6 +64,7 @@ final class OwnerModel {
         await perform {
             guard self.credentials == nil else { throw NSError(domain: "VVN", code: 0, userInfo: [NSLocalizedDescriptionKey: "Este teléfono ya tiene una vinculación. Solicita su revocación al administrador."]) }
             self.preview = try await self.api!.ownerPreview(payload: payload); self.payload = payload
+            self.relinkMessage = nil
         }
     }
     func cancelPreview() { preview = nil; payload = "" }

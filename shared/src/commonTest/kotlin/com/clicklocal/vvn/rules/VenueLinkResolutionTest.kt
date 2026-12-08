@@ -27,7 +27,7 @@ class VenueLinkResolutionTest {
         assertEquals(0, calls)
         assertEquals("venue-id", repo.resolveVenueLink("https://vivevallenorte.com/venue/cafe?utm_source=instagram", prefs).valueOrNull())
         val first = prefs.firstIncomingLink
-        repo.resolveVenueLink("https://vivevallenorte.com/venue/cafe?utm_source=vvn_ios", prefs)
+        repo.resolveVenueLink("https://www.vivevallenorte.com/venue/cafe?utm_source=vvn_ios", prefs)
         val latest = prefs.latestIncomingLink
         assertEquals("instagram", kotlinx.serialization.json.Json.decodeFromString<IncomingVenueLink>(first!!).source)
         assertEquals("vvn_ios", kotlinx.serialization.json.Json.decodeFromString<IncomingVenueLink>(latest!!).source)

@@ -1,5 +1,7 @@
 package com.clicklocal.vvn.android.venue
 
+import com.clicklocal.vvn.android.common.BusinessWhatsAppAction
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,6 +91,7 @@ import com.clicklocal.vvn.presentation.VenueDetailState
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun VenueDetailScreen(
+    venueId: String,
     state: VenueDetailState,
     onOpenRating: () -> Unit,
     onSubmitRating: (Int) -> Unit,
@@ -194,6 +197,7 @@ fun VenueDetailScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     DetailStatus(state)
+                    com.clicklocal.vvn.android.passport.PassportEntryPoint(venueId = venueId)
 
                 }
             }
@@ -409,19 +413,12 @@ fun VenueDetailScreen(
                 items(state.promotions, key = { "promo-${it.id}" }) { promo ->
                     PromotionTicket(
                         promo = promo,
+                        venueName = state.name,
+                        venueLogoUrl = state.venue?.media?.logoUrl,
                         onCopyCode = { code ->
                             ExternalActions.copyToClipboard(context, "Código de cupón", code).also { copied ->
                                 if (copied) onPromotionCopied(promo.id)
                             }
-                        },
-                        onShare = {
-                            val code = promo.code?.let { " Código: $it." } ?: ""
-                            val url = ExternalActions.shareUrl(state.shareUrl, promotion = true)
-                            ExternalActions.share(
-                                context,
-                                "${promo.title}$code — ${state.name}\n$url",
-                                promo.title,
-                            )
                         },
                         modifier = Modifier.padding(20.dp),
                     )
@@ -553,20 +550,17 @@ fun VenueDetailScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        FilledTonalButton(
-                            onClick = {
-                                ExternalActions.openLink(
-                                    context,
-                                    "https://vivevallenorte.com/planes?marca=vvn",
-                                    toolbarColor,
-                                )
-                            },
-                            modifier = Modifier
-                                .padding(top = 12.dp)
-                                .fillMaxWidth()
-                                .heightIn(min = MinTouchTarget),
-                        ) {
-                            Text("Reclamar este negocio")
+                        BusinessWhatsAppAction(venueName = state.name) { onClick, enabled ->
+                            FilledTonalButton(
+                                onClick = onClick,
+                                enabled = enabled,
+                                modifier = Modifier
+                                    .padding(top = 12.dp)
+                                    .fillMaxWidth()
+                                    .heightIn(min = MinTouchTarget),
+                            ) {
+                                Text("Reclamar este negocio")
+                            }
                         }
                     }
                 }
