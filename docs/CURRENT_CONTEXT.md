@@ -241,6 +241,12 @@ publicó esta implementación.
 
 ## Pasaporte VVN: implementación local del piloto
 
+- 8 de diciembre, PR #5 (`fix/passport-list-design`, pendiente de compilar,
+  revisar y mergear): la lista Pasaportes de negocios usa la portada compacta de
+  Descubre por reto en iOS y Android; sellos «Compra N» según `target`/`progress`
+  vía `PassportChallenge.coverStamps` (shared). Regla vigente: todo cambio de iOS
+  se replica en Android en el mismo trabajo.
+
 - Diseño de libreta integrado en SwiftUI y Compose el 6 de diciembre: tarjeta de
   Descubre y detalle, encabezado PASAPORTE, instrucciones y compra elegible claras,
   sellos pequeños con nombres dentro: fila horizontal desplazable solo para

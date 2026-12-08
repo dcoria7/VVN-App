@@ -1,5 +1,22 @@
 # Cierres de iteración de las apps VVN
 
+## 2026-12-08 — Lista de pasaportes de negocios con la portada de Descubre (PR #5)
+
+- Rama `fix/passport-list-design` desde `main`; [PR #5](https://github.com/dcoria7/VVN-App/pull/5).
+- La lista «Pasaportes de negocios» dejó de usar filas de texto (iOS) y
+  `OutlinedCard` (Android): cada reto reutiliza la portada compacta de la libreta
+  de Descubre (`PassportCoverCard` en SwiftUI y Compose), sin duplicar estilos.
+- Decisión del usuario (opción A): en retos de negocio la tira muestra `target`
+  sellos «Compra N» y marca los primeros `progress`; la lógica vive en el núcleo
+  compartido (`PassportChallenge.coverStamps`) con `PassportChallengeTest`.
+  La portada de negocio añade el nombre del negocio (`rewardVenue`) bajo el título.
+- Regla permanente confirmada por el usuario: todo cambio de iOS se aplica también
+  en Android en el mismo trabajo.
+- El usuario aprobó un boceto HTML del resultado (no es captura real).
+- Validación: sin compilar ni probar todavía (la nube no tiene Xcode ni Android
+  SDK). Pendiente: `:shared:allTests`, build Android y `xcodebuild` en la Mac,
+  revisión visual en simulador/dispositivo (claro, oscuro, texto grande) y merge.
+
 ## 2026-12-08 — Onboarding separado en PR #4
 
 - El PR #3 se mergeó en `main` (`bd0eab0`) con push, Pasaporte, privacidad,

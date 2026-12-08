@@ -19,6 +19,16 @@ data class PassportChallenge(
 ) {
     val progressLabel: String
         get() = "$progress de $target " + if (venueId == null) "negocios" else "compras"
+
+    /**
+     * Sellos de la tira de portada. El pasaporte general sella negocios; el de un
+     * negocio sella compras, así que se muestran `target` sellos y se marcan los
+     * primeros `progress`.
+     */
+    val coverStamps: List<PassportVenue>
+        get() = if (venueId == null) venues else List(target.coerceAtLeast(0)) { index ->
+            PassportVenue(id = "$id-compra-${index + 1}", name = "Compra ${index + 1}", stamped = index < progress)
+        }
 }
 
 @Serializable

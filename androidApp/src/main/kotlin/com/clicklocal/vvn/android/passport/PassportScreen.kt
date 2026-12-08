@@ -92,24 +92,7 @@ fun PassportEntryPoint(venueId: String? = null, onVenue: (String) -> Unit = {}) 
     } else if (challenges.isNotEmpty()) {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             challenges.firstOrNull { it.venueId == null }?.let { challenge ->
-                    PassportPaper(compact = true) {
-                        PassportHeading()
-                        if (LocalDensity.current.fontScale > 1.4f) {
-                            PassportCoverSummary(challenge)
-                            PassportStampStrip(challenge)
-                        } else {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                PassportCoverSummary(challenge, Modifier.weight(1f))
-                                PassportStampStrip(challenge, Modifier.weight(1f))
-                            }
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            TextButton(onClick = { destination = "general" }) {
-                                Text("Ver pasaporte ›", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                            }
-                        }
-                    }
+                PassportCoverCard(challenge, onOpen = { destination = "general" })
             }
             Box(Modifier.fillMaxWidth().testTag("passport-businesses-entry")
                 .clickable(role = Role.Button) { destination = "businesses" }) {
@@ -245,13 +228,7 @@ private fun PassportPanel(initial: String, onClose: () -> Unit, onVenue: (String
                 } else if (destination == "businesses") {
                     val businesses = challenges.filter { it.venueId != null }
                     items(businesses, key = { it.id }) { business ->
-                        OutlinedCard(onClick = { destination = checkNotNull(business.venueId) }, modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(business.rewardVenue, style = MaterialTheme.typography.titleMedium)
-                                Text(business.reward)
-                                Text(business.progressLabel)
-                            }
-                        }
+                        PassportCoverCard(business, onOpen = { destination = checkNotNull(business.venueId) })
                     }
                     if (!loading && error == null && businesses.isEmpty()) item { Text("Por el momento no hay retos disponibles.") }
                 } else if (!loading && error == null) item { Text("Por el momento no hay retos disponibles.") }
@@ -313,10 +290,37 @@ private fun PassportPaper(compact: Boolean = false, decorated: Boolean = true, c
     }
 }
 
+/** Portada compacta de la libreta: Descubre (pasaporte general) y lista de pasaportes de negocios. */
+@Composable
+private fun PassportCoverCard(challenge: PassportChallenge, onOpen: () -> Unit) {
+    PassportPaper(compact = true) {
+        PassportHeading()
+        if (LocalDensity.current.fontScale > 1.4f) {
+            PassportCoverSummary(challenge)
+            PassportStampStrip(challenge)
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                PassportCoverSummary(challenge, Modifier.weight(1f))
+                PassportStampStrip(challenge, Modifier.weight(1f))
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onOpen) {
+                Text("Ver pasaporte ›", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
 @Composable
 private fun PassportCoverSummary(challenge: PassportChallenge, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(challenge.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        if (challenge.venueId != null) {
+            Text(challenge.rewardVenue, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Text(challenge.reward, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
         PassportProgress(challenge, compact = true)
     }
@@ -326,7 +330,7 @@ private fun PassportCoverSummary(challenge: PassportChallenge, modifier: Modifie
 private fun PassportStampStrip(challenge: PassportChallenge, modifier: Modifier = Modifier) {
     val stampSize = 68.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     LazyRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(challenge.venues, key = { it.id }) { venue ->
+        items(challenge.coverStamps, key = { it.id }) { venue ->
             PassportStampFace(venue, Modifier.size(stampSize), compact = true)
         }
     }
