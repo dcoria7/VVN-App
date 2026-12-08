@@ -7,7 +7,8 @@
 2. [docs/PRODUCT_RULES.md](docs/PRODUCT_RULES.md): memoria detallada de producto.
 3. [docs/ITERATION_LOG.md](docs/ITERATION_LOG.md): último cierre y evidencia fechada.
 
-Mantener iOS y Android alineados al cambiar Descubre, cards o flujos compartidos;
+Regla del usuario (8 de diciembre de 2026): todo cambio que se haga en iOS se
+aplica también en Android en el mismo trabajo. Mantener iOS y Android alineados al cambiar Descubre, cards o flujos compartidos;
 implementar la presentación de forma nativa en cada plataforma. No dar por
 validada una plataforma por haber compilado o probado la otra. Los analíticos
 móviles generales están reactivados por solicitud explícita del usuario del

@@ -505,7 +505,11 @@ sin números ni Pendiente. Descubre usa una sola fila de sellos pequeños
 (68 pt/dp) con scroll horizontal en la mitad derecha, nombre/premio/progreso
 a la izquierda y botón Ver pasaporte abajo a la derecha, fuera de ese scroll.
 Con texto de accesibilidad se permite apilar las dos columnas. El usuario
-validó esta composición de Descubre en su iPhone. El acceso Pasaportes de negocios
+validó esta composición de Descubre en su iPhone. Desde el 8 de diciembre (PR #5,
+propuesto, pendiente de compilar y revisar) la lista Pasaportes de negocios reutiliza
+esa misma portada por reto: nombre del negocio bajo el título y tira de sellos
+«Compra N» (`target` sellos, `progress` marcados; `PassportChallenge.coverStamps`).
+El acceso Pasaportes de negocios
 debajo usa una tira compacta del mismo papel beige y textura de la libreta, sin cubierta verde ni línea fina interior,
 solo título y chevrón, que abre la misma lista existente. El usuario rechazó
 la fila verde con icono y subtítulo por apartarse del diseño. Detalle: tres columnas aunque haya solo dos negocios, nuevas filas
