@@ -8,16 +8,18 @@ Las apps consumen **VVN-API**, con base de producción
 `../ClickLocalWebApp`; la API vive en `../VVN-API`. Los cambios de admin y contratos
 se coordinan entre esas raíces, conservando las vistas nativas en este proyecto.
 
-Estado documentado al 1 de diciembre de 2026. Al retomar, leer [AGENTS.md](AGENTS.md),
+Estado documentado al 8 de diciembre de 2026. Al retomar, leer [AGENTS.md](AGENTS.md),
 el [contexto vigente](docs/CURRENT_CONTEXT.md), las
 [reglas de producto](docs/PRODUCT_RULES.md) y el
 [último cierre](docs/ITERATION_LOG.md). Las comprobaciones fechadas no sustituyen
 la verificación del entorno antes de publicar.
 
-**Los demás analíticos móviles siguen pausados**, salvo vistas de ficha de
-negocio (desde tap o enlace) y aperturas de push con consentimiento separado.
-Los eventos pausados no se envían ni se acumulan. Reactivar
-solo por solicitud explícita del usuario.
+**Los analíticos generales móviles están reactivados** desde la solicitud del
+7 de diciembre de 2026 en ambas apps. Las vistas de ficha cuentan igual desde
+tap o enlace, sin evento adicional por apertura de link. Las aperturas de push
+conservan consentimiento y cola separados
+([detalle](docs/PUSH_OPEN_ANALYTICS.md)). Cambiar esta decisión requiere solicitud
+explícita del usuario.
 
 ```
 VVN app/
@@ -210,7 +212,7 @@ Kotlin/Native y SKIE, y está ahí para que no ensucien el núcleo:
    Las fábricas `make…` fijan los defaults de un lado solo.
 
 Compose recolecta los `StateFlow` directamente. Ambas plataformas sí usan
-`makeRepository`, que mantiene la pausa compartida de analíticos.
+`makeRepository`, que centraliza la habilitación de analíticos.
 
 ## Datos del directorio
 
@@ -399,19 +401,19 @@ presentarse; solo tocar una estrella escribe un voto.
 | Área | Estado |
 |---|---|
 | **Swimlanes de Descubre** | Implementados. `/descubre` respondió 200 con nueve secciones y contenido en los tres carruseles al cierre del 1 de diciembre; conciliar migraciones antes de nuevos cambios de esquema. |
-| **Push** | Bloqueado en cliente y servidor hasta adaptar device_tokens por marca |
+| **Push** | Cliente implementado en ambas apps (FCM/APNs) con consentimiento separado; entrega real desde Admin → Notificaciones VVN pendiente de prueba en dispositivos |
 | **Caché offline** | SQLDelight detrás de `VvnRepository` |
 | **Deep links** | Recepción HTTPS y navegación implementadas en ambas apps; asociación del dominio y prueba en dispositivo pendientes |
-| **Métricas nuevas** | Impresiones, aperturas/clics y `sponsored_detail_open` con campaña instrumentados; envío pausado. Reporte por campaña pendiente. |
-| **Agenda y Pasaporte** | Definir planes con fechas y reglas del pasaporte; actualmente muestran placeholders. |
-| **Onboarding** | Fuera del alcance de esta iteración. |
+| **Métricas nuevas** | Impresiones, aperturas/clics y `sponsored_detail_open` con campaña instrumentados; envío reactivado el 7 de diciembre. Reporte por campaña pendiente. |
+| **Agenda y Pasaporte** | Agenda pendiente: la API aún no ofrece fechas estructuradas. Pasaporte con presentación nativa en ambas apps; emisión del QR y sellos dependen de VVN-API. |
+| **Onboarding** | Implementado en ambas apps y en revisión ([PR #4](https://github.com/dcoria7/VVN-App/pull/4)); falta prueba visual e interactiva. |
 
-**Envío pausado temporalmente por el usuario mientras se prueban las apps**
-(27 de noviembre de 2026), en staging y producción. No se acumulan eventos.
-El interruptor compartido vive en `makeRepository` (`SwiftInterop.kt`); reactivar
-solo cuando el usuario lo solicite.
+**Analíticos generales reactivados** por solicitud del usuario del 7 de diciembre
+de 2026, en staging y producción, sin reconstrucción histórica. El interruptor
+compartido vive en `makeRepository` (`SwiftInterop.kt`); cambiarlo requiere
+solicitud explícita.
 
-Al reactivarlo, las apps registran `app_open` y `tab_select` en `/track`. Las aperturas de
+Con los analíticos reactivados, las apps registran `app_open` y `tab_select` en `/track`. Las aperturas de
 ficha, toques de WhatsApp o sitio, vistas de promociones y copias de cupón
 usan `/stats/*`, que también actualiza los contadores. Las vistas se
 deduplican por instancia de pantalla y las de promociones se envían en lotes
@@ -444,10 +446,9 @@ parámetros. Una fuente ausente permanece nula/desconocida. Esto es contexto loc
 de enlaces, **no atribución de ventas**, ni implementa aún ventanas de atribución.
 No se envía todavía a `analytics_events`: falta acordar el evento y el contrato
 de contexto con VVN-API; no reutilizar `app_open` o `venue_view` para evitar
-distorsionar sus conteos. El usuario reactivó el 6 de diciembre solo el conteo
-de vistas de ficha: mismo `stats/venue` con `kind=view` desde tap o enlace,
-tras cargar el detalle visible. No existe evento adicional de apertura por link.
-Los demás analíticos generales permanecen pausados.
+distorsionar sus conteos. El 6 de diciembre se habilitó el conteo de vistas de
+ficha y el 7 de diciembre el usuario reactivó los analíticos generales de ambas
+apps. El contexto de enlaces sigue siendo local y no se envía.
 
 Universal Links iOS: AASA publicado en www (PR web #126), confirmado HTTP 200
 público y CDN de Apple. Nueva build iOS firmada e instalada en iPhone DC16, conservando datos. Android: APK directa compilada y firma comprobada; PR web
@@ -537,7 +538,7 @@ web antes de intervenir; esta lista no es una auditoría actual de ese proyecto.
 - “Planes para el fin de semana” permanece como sección independiente con estado vacío. La API aún no ofrece una agenda con fechas estructuradas; las guías se muestran en el blog, sin convertirlas en planes.
 - La lectura es nativa y carga `GET /blog/{slug}`. Las referencias `@venue` se presentan con los nombres resueltos que entrega ese endpoint.
 - Publicaciones, historias y ofertas tienen cargas y errores independientes. Cada sección conserva el contenido previo si falla una actualización.
-- “Tu pasaporte VVN” es un placeholder informativo; no contabiliza visitas ni ofrece recompensas.
+- “Tu pasaporte VVN” muestra sellos, premio, canje y progreso con el diseño nativo; la emisión del QR y el registro de sellos dependen de VVN-API. Reglas en [docs/PASAPORTE_VVN.md](docs/PASAPORTE_VVN.md).
 
 ## Zona emprendedores
 

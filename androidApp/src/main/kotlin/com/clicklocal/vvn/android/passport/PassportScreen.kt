@@ -1,5 +1,6 @@
 package com.clicklocal.vvn.android.passport
 
+import androidx.compose.foundation.border
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.os.SystemClock
@@ -436,4 +437,20 @@ private fun PassportQRCode(code: MemberQR, challenge: PassportChallenge?, issuin
         }, confirmButton = {
             if (remaining <= 0 && !statusError) TextButton(onClick = onRenew, enabled = !issuing) { Text("Generar otro código") }
         }, dismissButton = { TextButton(onClick = onClose) { Text("Cerrar") } })
+}
+
+/** Offline illustration, never presented as a member's actual progress. */
+@Composable
+fun PassportOnboardingIllustration() {
+    PassportPaper {
+        Text("PASAPORTE VVN", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            repeat(3) {
+                Box(Modifier.weight(1f).aspectRatio(1f).border(2.5.dp, MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("VVN", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Text("En negocios participantes", style = MaterialTheme.typography.bodyMedium)
+    }
 }

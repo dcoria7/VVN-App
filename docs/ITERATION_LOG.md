@@ -1,5 +1,29 @@
 # Cierres de iteración de las apps VVN
 
+## 2026-12-08 — Onboarding separado en PR #4
+
+- El PR #3 se mergeó en `main` (`bd0eab0`) con push, Pasaporte, privacidad,
+  `store-assets` y documentación. El PR #2 ya había integrado Descubre y
+  Mi negocio; la rama local `codex/apps-descubre-cierre-2026-12-01` se borró
+  tras confirmar que estaba contenida en `main`.
+- El onboarding se aisló en `codex/onboarding-2026-12-07` partiendo de `main`,
+  con 22 archivos y +507/−23, para no reenviar lo ya mergeado. Se abrió el
+  [PR #4](https://github.com/dcoria7/VVN-App/pull/4) hacia `main`.
+- Decisiones confirmadas: `GoogleService-Info.plist` se versiona dentro del
+  target iOS por indicación del usuario; los mockups de `generated_images/`
+  no son assets de la app y se agregaron a `.gitignore` (el repositorio solo
+  ignora configuraciones Firebase por ambiente, no el plist del target).
+- Validación ejecutada: `:androidApp:compileStagingDebugKotlin` aprobado;
+  `:shared:allTests` aprobado (Android host y simulador iOS);
+  `xcodebuild -scheme VVN-Staging -configuration StagingDebug` sobre simulador
+  genérico terminó en BUILD SUCCEEDED. Production Android no se compiló porque
+  exige la URL local del ambiente. No hubo despliegue ni cambio de API.
+- Pendiente: prueba visual e interactiva del onboarding en ambas plataformas,
+  capturas, texto grande/modo oscuro, flujo real de permiso (permitir, denegar,
+  omitir) e instalación en dispositivo físico; merge del PR #4 y, opcionalmente,
+  borrar la rama remota ya mergeada y descartar el stash local con la copia
+  anterior.
+
 ## 2026-12-07 — Revisión para Apple, analíticos y privacidad
 
 ### Corrección posterior: contacto nulo en la API
@@ -397,3 +421,15 @@ alcance, evidencia y pendientes del trabajo, sin afirmar despliegues no hechos.
 - Pendiente prueba física: permiso inicial, denegar → Ajustes → regreso,
   cancelar/reabrir y escaneo real en Mi negocio y Pasaporte. No se alteraron
   permisos del teléfono ni datos de producción para esta validación.
+
+
+### Observación posterior: cambio de permiso en Ajustes
+
+El usuario reportó un cierre al habilitar cámara y regresar. Xcode registró
+`Debug session ended with code 9: Terminated due to signal 9` a las 12:25,
+sin excepción ni backtrace de la app. Es compatible con la terminación que
+iOS realiza al cambiar permisos de privacidad; SIGKILL por sí solo no identifica
+la causa exacta. Referencia de Apple DTS:
+https://developer.apple.com/forums/thread/64740
+No se modificó código por esta señal. Sigue pendiente confirmar lectura del
+escáner tras relanzar y, si vuelve a fallar, obtener el informe del dispositivo.

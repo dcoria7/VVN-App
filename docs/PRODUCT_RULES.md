@@ -6,6 +6,47 @@ Estado vigente resumido: [CURRENT_CONTEXT.md](CURRENT_CONTEXT.md). Los apartados
 de validación con fechas anteriores son evidencia histórica; el estado actual
 de publicación se registra en el último cierre y no se infiere de esos informes.
 
+
+## Onboarding nativo — 7 de diciembre de 2026
+
+Implementación local en SwiftUI y Jetpack Compose. Se muestra una sola vez por
+preferencia local (`onboarding.completed.v1` en iOS; `onboarding/completed_v1`
+en Android). Orden confirmado: 1 negocios, 2 historias/promociones/emprendedores,
+3 notificaciones, 4 Pasaporte. Se puede deslizar o usar Siguiente; Omitir termina
+la introducción y Empezar abre Descubre. Ahora no en el paso 3 avanza a Pasaporte.
+
+- Fotos locales reales: Imperial Fitness, Dany Pizza en lugar de Anytime Fitness,
+  Bubbles Pets en lugar de Ala Negra, y 7-Eleven. Las imágenes son ejemplos del
+  directorio, no una consulta del estado actual ni contenido de recuperación API.
+- Sin iconos genéricos decorativos. El pasaporte reutiliza `PassportPaper` y su
+  paleta/textura existente; los círculos ilustrativos no son progreso real ni
+  implican un premio concreto. Los recursos permiten mostrar el onboarding sin red.
+  Ajuste posterior: sellos ilustrativos ocupan todo el ancho disponible en tres
+  columnas, con texto más grande y separación de 10 pt/dp; en iOS el círculo
+  determina su tamaño en vez de depender de la altura del texto.
+- Al quedar visible el paso 3 se solicita el permiso nativo. Si se omite antes,
+  se solicita al entrar al inicio. Se guarda el intento para evitar duplicados
+  al volver a una página, recrear la Activity o reabrir la app. Una negativa no
+  provoca otra petición automática en el inicio; los cambios posteriores se
+  hacen desde Más/Ajustes. iOS comprueba `.notDetermined` y también evita carreras
+  con el sync de primer plano. Android 13+ usa Activity Result; versiones anteriores
+  ofrecen consentimiento mediante AlertDialog nativo porque no tienen ese permiso.
+- Conceder habilita la suscripción existente, sin habilitar medición de aperturas.
+  Se conserva la decisión previa de quien ya tenía permiso y desactivó VVN en Más.
+  En Más sigue disponible el consentimiento separado para medir aperturas.
+- Los enlaces entrantes esperan al fin del onboarding. Android conserva el enlace
+  pendiente al recrear la Activity. No hay eventos nuevos, cambios de API ni despliegues.
+- Validación del 8 de diciembre: `:androidApp:compileStagingDebugKotlin`
+  aprobado; `:shared:allTests` aprobado (Android host y simulador iOS);
+  `xcodebuild -scheme VVN-Staging -configuration StagingDebug` para simulador
+  genérico terminó en BUILD SUCCEEDED. Production Android no se compiló porque
+  exige la URL local del ambiente. Las comprobaciones aisladas previas quedan
+  como evidencia histórica de la etapa anterior.
+- Pendiente: ejecución y prueba visual/interactiva en ambas plataformas, capturas,
+  texto grande/oscuro y prueba real de permitir/denegar en paso 3, omitir desde
+  paso 1 e inicio sin petición repetida, más instalación en dispositivo físico.
+
+
 ## Cierre vigente: revisión para Apple del 7 de diciembre
 
 Entrega en [PR #3](https://github.com/dcoria7/VVN-App/pull/3), borrador hacia
