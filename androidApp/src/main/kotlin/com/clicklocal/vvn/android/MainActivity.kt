@@ -1,5 +1,6 @@
 package com.clicklocal.vvn.android
 
+import com.clicklocal.vvn.android.onboarding.OnboardingHost
 import android.os.Bundle
 import android.content.Intent
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,11 @@ class MainActivity : ComponentActivity() {
         (application as VvnApplication).push.recordOpen(campaign, receipt, environment)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pendingVenueLink", incomingLink.value)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onResume() {
         super.onResume()
         (application as VvnApplication).push.sync()
@@ -41,17 +47,20 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val app = application as VvnApplication
-        if (savedInstanceState == null) { incomingLink.value = intent?.dataString; consumePushOpen(intent) }
+        incomingLink.value = if (savedInstanceState == null) intent?.dataString else savedInstanceState.getString("pendingVenueLink")
+        if (savedInstanceState == null) consumePushOpen(intent)
         app.repository.analytics.appOpened()
         setContent {
             VvnTheme {
-                VvnApp(
-                    repository = app.repository,
-                    preferences = app.preferences,
-                    adminWhatsApp = BuildConfig.ADMIN_WHATSAPP.ifBlank { null },
-                    incomingLink = incomingLink.value,
-                    onLinkConsumed = { incomingLink.value = null },
-                )
+                OnboardingHost {
+                    VvnApp(
+                        repository = app.repository,
+                        preferences = app.preferences,
+                        adminWhatsApp = BuildConfig.ADMIN_WHATSAPP.ifBlank { null },
+                        incomingLink = incomingLink.value,
+                        onLinkConsumed = { incomingLink.value = null },
+                    )
+                }
             }
         }
     }

@@ -5,6 +5,16 @@ junto con [AGENTS.md](../AGENTS.md), [PRODUCT_RULES.md](PRODUCT_RULES.md) y
 [ITERATION_LOG.md](ITERATION_LOG.md). Este resumen expresa las decisiones
 vigentes; las evidencias antiguas conservan su fecha y alcance.
 
+## Onboarding — implementación local del 7 de diciembre
+
+Cuatro pasos nativos: negocios → novedades → notificaciones → Pasaporte.
+Fotos reales de Dany Pizza/Bubbles Pets y libreta basada en el papel existente.
+Permiso al llegar al paso 3; si Omitir salta ese paso, petición en Descubre.
+Sin repetir una negativa ni habilitar medición de aperturas. Preferencia local
+para no repetir el onboarding y enlaces pendientes conservados. Detalles y
+validaciones en PRODUCT_RULES.md. Falta build integrado y prueba visual/física
+en ambas plataformas; no se instaló ni publicó esta implementación.
+
 ## Primera versión para tiendas
 
 - **Contacto de WhatsApp, corrección del 7 de diciembre:** el usuario reportó

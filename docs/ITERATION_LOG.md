@@ -397,3 +397,15 @@ alcance, evidencia y pendientes del trabajo, sin afirmar despliegues no hechos.
 - Pendiente prueba física: permiso inicial, denegar → Ajustes → regreso,
   cancelar/reabrir y escaneo real en Mi negocio y Pasaporte. No se alteraron
   permisos del teléfono ni datos de producción para esta validación.
+
+
+### Observación posterior: cambio de permiso en Ajustes
+
+El usuario reportó un cierre al habilitar cámara y regresar. Xcode registró
+`Debug session ended with code 9: Terminated due to signal 9` a las 12:25,
+sin excepción ni backtrace de la app. Es compatible con la terminación que
+iOS realiza al cambiar permisos de privacidad; SIGKILL por sí solo no identifica
+la causa exacta. Referencia de Apple DTS:
+https://developer.apple.com/forums/thread/64740
+No se modificó código por esta señal. Sigue pendiente confirmar lectura del
+escáner tras relanzar y, si vuelve a fallar, obtener el informe del dispositivo.

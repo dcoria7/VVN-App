@@ -528,3 +528,26 @@ func passportError(_ error: Error) -> String {
     let api = (error as NSError).userInfo["KotlinException"] as? VvnApiException
     return api?.detail ?? "No se pudo completar la operación. Intenta de nuevo."
 }
+
+/// An offline illustration; these sample stamps never represent member progress.
+struct PassportOnboardingIllustration: View {
+    var body: some View {
+        PassportPaper {
+            VStack(spacing: 24) {
+                Text("PASAPORTE VVN").font(.title2.bold())
+                HStack(spacing: 10) {
+                    ForEach(0..<3) { _ in
+                        Circle()
+                            .strokeBorder(Brand.green, style: StrokeStyle(lineWidth: 2.5, dash: [4, 3]))
+                            .aspectRatio(1, contentMode: .fit)
+                            .frame(maxWidth: .infinity)
+                            .overlay { Text("VVN").font(.headline.bold()).foregroundStyle(Brand.green) }
+                    }
+                }.frame(maxWidth: .infinity)
+                Text("En negocios participantes").font(.subheadline)
+            }.frame(maxWidth: .infinity)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Pasaporte VVN. Ilustración de una libreta de sellos.")
+    }
+}

@@ -106,6 +106,29 @@ final class PushNotifications {
         sync()
     }
 
+    // Shared by step three and the home fallback. Never re-prompt a refusal or
+    // enable open measurement as a side effect of receiving notifications.
+    private var onboardingRequestInFlight = false
+    func requestOnboardingPermission() async {
+        guard available, !onboardingRequestInFlight,
+              !defaults.bool(forKey: "onboarding.notificationsAsked.v1") else { return }
+        onboardingRequestInFlight = true
+        defer { onboardingRequestInFlight = false }
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        guard settings.authorizationStatus == .notDetermined else { return }
+        defaults.set(true, forKey: "onboarding.notificationsAsked.v1")
+        do {
+            // Foreground sync may already be busy; permission must not be dropped.
+            let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            setConsent(allowed)
+            setMeasurement(false)
+            sync()
+        } catch {
+            defaults.removeObject(forKey: "onboarding.notificationsAsked.v1")
+            message = "No pudimos solicitar el permiso de notificaciones."
+        }
+    }
+
     func activate(measureOpens: Bool) async {
         guard available, !busy, !optedIn else { return }
         let settings = await UNUserNotificationCenter.current().notificationSettings()
