@@ -38,6 +38,9 @@ iosApp/VVN.xcodeproj/
 # Local verification screenshots
 /artifacts/
 
+# Local design mockups (not app assets)
+/generated_images/
+
 # Firebase client configuration for each environment
 /androidApp/**/google-services.json
 /iosApp/Config/Firebase/*.plist
