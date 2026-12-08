@@ -23,7 +23,7 @@ y guarda los archivos descargados en estas rutas dentro de VVN app.
 
 | Ambiente | Plataforma | Identificador | Archivo y destino |
 | --- | --- | --- | --- |
-| Staging | iOS | `com.clicklocal.vvn.staging` | `GoogleService-Info.plist` → `iosApp/Config/Firebase/staging.plist` |
+| Staging | iOS | `com.dc.vvn.staging` | `GoogleService-Info.plist` → `iosApp/Config/Firebase/staging.plist` |
 | Producción | iOS | `com.dc.vvn` | `GoogleService-Info.plist` → `iosApp/Config/Firebase/production.plist` |
 | Staging | Android | `com.clicklocal.vvn.staging` | `androidApp/src/staging/google-services.json` |
 | Producción | Android | `com.clicklocal.vvn` | `androidApp/src/production/google-services.json` |

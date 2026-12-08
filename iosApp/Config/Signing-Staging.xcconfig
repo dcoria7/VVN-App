@@ -1,0 +1,11 @@
+// Firma del target VVN en StagingDebug y StagingRelease.
+//
+// VVN.xcodeproj se genera con XcodeGen y no está versionado: lo que se cambie a mano en
+// Signing & Capabilities se pierde en el siguiente `xcodegen generate`. Cambia la firma
+// aquí, nunca en project.yml. Para un ajuste solo en tu Mac usa
+// Signing-Staging.local.xcconfig (ignorado por git).
+CODE_SIGN_STYLE = Manual
+DEVELOPMENT_TEAM = MK862QSPK4
+PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*] = vvn Staging provisioning profile
+
+#include? "Signing-Staging.local.xcconfig"
