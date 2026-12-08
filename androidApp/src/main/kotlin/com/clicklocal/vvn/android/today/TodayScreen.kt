@@ -26,7 +26,12 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.ui.text.style.TextOverflow
 import com.clicklocal.vvn.data.BlogPost
 import com.clicklocal.vvn.repository.VvnError
+import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.res.painterResource
+import com.clicklocal.vvn.R
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -315,22 +320,49 @@ private fun TodayOfferCard(offer: TodayOffer, onClick: () -> Unit) {
     val price = offer.promotion.badgeLabel.takeUnless {
         it.lowercase() in setOf("promo", "oferta", "cupón", "cupon")
     }.orEmpty()
+    val secondary = Color.White.copy(alpha = 0.88f)
     Card(onClick = onClick, modifier = Modifier.width(284.dp), shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(offer.promotion.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(price, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp), fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(description, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp), fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface, minLines = 3, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text(offer.venueName, style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(offer.promotion.validityLabel ?: "", style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Box {
+            TodayOfferBackground(offer.promotion.imageUrl, Modifier.matchParentSize())
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Top strip where the photo shows without text over it.
+                Spacer(Modifier.height(84.dp))
+                Text(offer.promotion.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(price, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp), fontWeight = FontWeight.Bold,
+                    color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(description, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp), fontWeight = FontWeight.SemiBold,
+                    color = Color.White, minLines = 3, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(offer.venueName, style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold, color = secondary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(offer.promotion.validityLabel ?: "", style = MaterialTheme.typography.labelSmall,
+                    color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
+    }
+}
+
+/**
+ * Promotion photo, or the generic VVN image when there is none or it fails to load,
+ * under a dark gradient that keeps the white text readable on light photos.
+ */
+@Composable
+private fun TodayOfferBackground(url: String?, modifier: Modifier = Modifier) {
+    val generic = painterResource(R.drawable.promotion_generic)
+    Box(modifier) {
+        AsyncImage(
+            model = url, contentDescription = null, contentScale = ContentScale.Crop,
+            placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
+            error = generic, fallback = generic,
+            modifier = Modifier.matchParentSize(),
+        )
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+            0f to Color.Black.copy(alpha = 0.05f),
+            0.4f to Color.Black.copy(alpha = 0.55f),
+            1f to Color.Black.copy(alpha = 0.82f),
+        )))
     }
 }
 

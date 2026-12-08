@@ -465,6 +465,8 @@ private struct DiscoverCouponsRoute: Hashable {}
 private struct TodayOfferCard: View {
     let offer: TodayOffer
     @ScaledMetric(relativeTo: .body) private var width: CGFloat = 284
+    /// Top strip where the photo shows without text over it.
+    @ScaledMetric(relativeTo: .body) private var imageReveal: CGFloat = 84
     private var description: String {
         offer.promotion.description_?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
@@ -474,26 +476,50 @@ private struct TodayOfferCard: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(offer.promotion.title).font(.title2.bold()).foregroundStyle(Brand.charcoal)
+            Color.clear.frame(height: imageReveal).accessibilityHidden(true)
+            Text(offer.promotion.title).font(.title2.bold()).foregroundStyle(.white)
                 .lineLimit(1, reservesSpace: true)
-            Text(price.isEmpty ? "\u{00a0}" : price).font(.title3.bold()).foregroundStyle(Brand.charcoal)
+            Text(price.isEmpty ? "\u{00a0}" : price).font(.title3.bold()).foregroundStyle(.white)
                 .lineLimit(1, reservesSpace: true)
                 .accessibilityHidden(price.isEmpty)
-            Text(description.isEmpty ? "\u{00a0}" : description).font(.subheadline.weight(.semibold)).foregroundStyle(Brand.charcoal)
+            Text(description.isEmpty ? "\u{00a0}" : description).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                 .lineLimit(3, reservesSpace: true)
                 .accessibilityHidden(description.isEmpty)
             Text(offer.venueName).font(.subheadline.weight(.semibold))
-                .foregroundStyle(Brand.secondaryText).lineLimit(1)
+                .foregroundStyle(.white.opacity(0.88)).lineLimit(1)
             Text(offer.promotion.validityLabel ?? "\u{00a0}").font(.caption)
-                .foregroundStyle(Brand.secondaryText).lineLimit(1, reservesSpace: true)
+                .foregroundStyle(.white.opacity(0.88)).lineLimit(1, reservesSpace: true)
         }
         .multilineTextAlignment(.leading)
         .padding(14).frame(width: width, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .background(Brand.surface, in: .rect(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Brand.green.opacity(0.18), lineWidth: 1))
+        .background { TodayOfferBackground(url: offer.promotion.imageUrl) }
+        .clipShape(.rect(cornerRadius: 22))
         .contentShape(.rect(cornerRadius: 22))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Promotion photo, or the generic VVN image when there is none or it fails to load,
+/// under a dark gradient that keeps the white text readable on light photos.
+private struct TodayOfferBackground: View {
+    let url: String?
+    var body: some View {
+        RemoteImage(url: url) { generic }
+            .overlay {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.05), location: 0),
+                        .init(color: .black.opacity(0.55), location: 0.4),
+                        .init(color: .black.opacity(0.82), location: 1),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
+            .accessibilityHidden(true)
+    }
+    private var generic: some View {
+        Image("PromotionGeneric").resizable().scaledToFill()
     }
 }
 
