@@ -76,6 +76,9 @@ targets:
         FirebaseMessagingAutoInitEnabled: false
         FirebaseMessagingInstallationIdEnabled: true
         FIREBASE_ANALYTICS_COLLECTION_ENABLED: false
+        # Only HTTPS through the system (exempt). Skips the export-compliance question on
+        # every App Store Connect upload.
+        ITSAppUsesNonExemptEncryption: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         VVNEnvironment: $(VVN_ENVIRONMENT)
@@ -112,7 +115,7 @@ targets:
         # Generate Info.plist so its keys live here instead of a separate XML file.
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_KEY_CFBundleDisplayName: Vive Valle Norte
         INFOPLIST_KEY_NSHumanReadableCopyright: ClickLocal

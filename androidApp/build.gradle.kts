@@ -73,7 +73,7 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
 
         buildConfigField("String", "ADMIN_WHATSAPP", "\"$adminWhatsApp\"")
         buildConfigField("String", "VVN_API_BASE_URL", "\"\"")
