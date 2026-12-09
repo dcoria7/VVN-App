@@ -78,16 +78,9 @@ targets:
         FIREBASE_ANALYTICS_COLLECTION_ENABLED: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        "UISupportedInterfaceOrientations~ipad":
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
         VVNEnvironment: $(VVN_ENVIRONMENT)
         VVNAPIBaseURL: $(VVN_API_BASE_URL)
         NSCameraUsageDescription: Usa la cámara para escanear el QR de acceso a tu negocio y validar compras o canjes de Pasaporte VVN.
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
         # Launch screen matches Brand.background (light and dark) so there is no flash
         # before the first SwiftUI frame. Apple's guidance: no logos or text here.
         UILaunchScreen:
@@ -108,6 +101,9 @@ targets:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG"
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dc.vvn
+        # iPhone only. XcodeGen defaults iOS targets to '1,2' (iPhone and iPad), which makes
+        # App Store Connect require iPad screenshots. iPad still runs the app in compatibility mode.
+        TARGETED_DEVICE_FAMILY: "1"
         VVN_APS_ENVIRONMENT: production
         CODE_SIGN_ENTITLEMENTS: VVN/VVN.entitlements
         # Gradle can regenerate the VvnKit header during the build. Prevent Swift from
@@ -154,6 +150,9 @@ targets:
           ./gradlew :shared:assembleVvnKitReleaseXCFramework
 
     postBuildScripts:
+      - name: Permitir red local en StagingDebug
+        basedOnDependencyAnalysis: false
+        script: sh "$SRCROOT/../scripts/allow-ios-local-networking.sh"
       - name: Incorporar configuración de Firebase
         basedOnDependencyAnalysis: false
         script: sh "$SRCROOT/../scripts/bundle-ios-firebase.sh"
