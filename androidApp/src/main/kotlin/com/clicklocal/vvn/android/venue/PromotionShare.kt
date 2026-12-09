@@ -179,7 +179,7 @@ private fun promotionArtwork(promo: PromotionCard, venueName: String, photo: Bit
     paint.color = Color.rgb(176, 170, 159)
     paint.textAlign = Paint.Align.CENTER
     paint.textSize = 17f
-    canvas.drawText("ClickLocal", 540f, top + ticketHeight * scale + 36, paint)
+    canvas.drawText("Vive Valle Norte", 540f, top + ticketHeight * scale + 36, paint)
     return bitmap
 }
 
