@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -24,6 +25,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.exifinterface.media.ExifInterface
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.text.input.ImeAction
+import com.clicklocal.vvn.android.common.rememberKeyboardDismissModifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -76,6 +81,7 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
     val doc=model.document
     LaunchedEffect(doc?.venue?.id) { section=null;editing=null;values=emptyMap();initial=emptyMap() }
     val dirty=editing!=null && values!=initial
+    val focusManager=LocalFocusManager.current
     fun closeEditor(){editing=null;if(section?.collection!=true)section=null}
     fun goBack(){if(model.busy)return;if(dirty)discard=true else if(editing!=null)closeEditor() else if(section!=null)section=null else onBack()}
     fun edit(record:OwnerRecord) {
@@ -93,6 +99,7 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
     if(deleting)AlertDialog(onDismissRequest={deleting=false},title={Text("¿Eliminar este contenido?")},confirmButton={TextButton(onClick={deleting=false;model.save(section!!.key,revision,"{}",editing!!.id,true){closeEditor()}}){Text("Eliminar")}},dismissButton={TextButton(onClick={deleting=false}){Text("Cancelar")}})
     Scaffold(topBar={TopAppBar(title={Text(if(editing!=null)section?.title?:"Mi negocio" else if(section!=null)section!!.title else "Mi negocio")},navigationIcon={IconButton(onClick={goBack()},enabled=!model.busy){Icon(Icons.AutoMirrored.Outlined.ArrowBack,"Volver")}})},bottomBar={
         if(editing!=null)Surface(tonalElevation=3.dp){Button(onClick={
+            focusManager.clearFocus()
             try{
                 val s=section!!;val r=editing!!
                 val patch=Json.parseToJsonElement(OwnerForms.patch(s.key,r,values,r.id.isBlank())).jsonObject.toMutableMap()
@@ -101,7 +108,7 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
             }catch(e:Exception){model.error=e.message}
         },enabled=!model.busy && (dirty || editing!!.id.isBlank()),modifier=Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)){Text(if(model.busy)"Guardando…" else "Guardar cambios")}}
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).then(rememberKeyboardDismissModifier()),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             if(model.busy)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
             model.error?.let { error->item{
                 Text(error,color=MaterialTheme.colorScheme.error)
@@ -142,8 +149,9 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
             } else if(editing!=null) {
                 val record=editing!!;val current=section!!
                 if(current.key=="hours")item{OwnerHoursEditor(values["opening_hours"].orEmpty()){values=values+("opening_hours" to it)}}
+                val lastTextKey=OwnerForms.fields(current.key).lastOrNull{isOwnerTextField(it.kind)}?.key
                 items(OwnerForms.fields(current.key),key={it.key}){field->
-                    OwnerFieldView(field,values[field.key].orEmpty(),model.busy,onChange={values=values+(field.key to it)},onUpload={bytes,mime->model.upload(bytes,mime){url->values=values+(field.key to url)}})
+                    OwnerFieldView(field,values[field.key].orEmpty(),model.busy,isLastText=field.key==lastTextKey,onChange={values=values+(field.key to it)},onUpload={bytes,mime->model.upload(bytes,mime){url->values=values+(field.key to url)}})
                     if (field.key == "daily_image_url") {
                         Text(current.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -220,8 +228,8 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
 }
 
 @Composable
-private fun OwnerFieldView(field:OwnerField,value:String,busy:Boolean,onChange:(String)->Unit,onUpload:(ByteArray,String)->Unit) {
-    val context=LocalContext.current;val scope=rememberCoroutineScope()
+private fun OwnerFieldView(field:OwnerField,value:String,busy:Boolean,isLastText:Boolean,onChange:(String)->Unit,onUpload:(ByteArray,String)->Unit) {
+    val context=LocalContext.current;val focusManager=LocalFocusManager.current;val scope=rememberCoroutineScope()
     var fileError by remember { mutableStateOf<String?>(null) }
     var crop by remember { mutableStateOf<Bitmap?>(null) }
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
@@ -273,9 +281,12 @@ private fun OwnerFieldView(field:OwnerField,value:String,busy:Boolean,onChange:(
             OutlinedButton(onClick={picker.launch(if(field.kind=="pdf")arrayOf("application/pdf")else arrayOf("image/jpeg","image/png","image/webp"))},enabled=!busy){Text(if(value.isBlank())"Seleccionar archivo" else "Cambiar archivo")}
             fileError?.let{Text(it,color=MaterialTheme.colorScheme.error)}
         }
-        else -> OutlinedTextField(value,onValueChange=onChange,label={Text(field.label)},enabled=!busy,modifier=Modifier.fillMaxWidth(),minLines=if(field.kind=="multiline")3 else 1,singleLine=field.kind!="multiline",keyboardOptions=KeyboardOptions(keyboardType=when(field.kind){"phone"->KeyboardType.Phone;"url"->KeyboardType.Uri;"number"->KeyboardType.Decimal;"integer"->KeyboardType.Number;else->KeyboardType.Text}),supportingText={if(field.kind=="date")Text("AAAA-MM-DD")})
+        else -> OutlinedTextField(value,onValueChange=onChange,label={Text(field.label)},enabled=!busy,modifier=Modifier.fillMaxWidth(),minLines=if(field.kind=="multiline")3 else 1,singleLine=field.kind!="multiline",keyboardOptions=KeyboardOptions(keyboardType=when(field.kind){"phone"->KeyboardType.Phone;"url"->KeyboardType.Uri;"number"->KeyboardType.Decimal;"integer"->KeyboardType.Number;else->KeyboardType.Text},imeAction=when{field.kind=="multiline"->ImeAction.Default;isLastText->ImeAction.Done;else->ImeAction.Next}),keyboardActions=KeyboardActions(onNext={focusManager.moveFocus(FocusDirection.Down)},onDone={focusManager.clearFocus()}),supportingText={if(field.kind=="date")Text("AAAA-MM-DD")})
     }
 }
+
+/** Tipos que se editan con un campo de texto (rama `else` de [OwnerFieldView]). */
+private fun isOwnerTextField(kind:String)=kind !in setOf("bool","choice","date","image","pdf")
 
 @Composable
 private fun OwnerHoursEditor(value:String,onChange:(String)->Unit) {
@@ -292,7 +303,7 @@ private fun OwnerHoursEditor(value:String,onChange:(String)->Unit) {
             Row{Checkbox(!closed,onCheckedChange={update(index,JsonObject(day+("closed" to JsonPrimitive(!it))))});Text(if(closed)"Cerrado" else "Abierto")}
             if(!closed)ranges.forEachIndexed { ri,range->
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    listOf("open" to "Abre","close" to "Cierra").forEach { (key,label)->OutlinedTextField(range.jsonObject[key]!!.jsonPrimitive.content,onValueChange={text->setRanges(ranges.toMutableList().also{it[ri]=JsonObject(range.jsonObject+(key to JsonPrimitive(text)))})},label={Text("$label (HH:mm)")},modifier=Modifier.weight(1f),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))}
+                    listOf("open" to "Abre","close" to "Cierra").forEach { (key,label)->OutlinedTextField(range.jsonObject[key]!!.jsonPrimitive.content,onValueChange={text->setRanges(ranges.toMutableList().also{it[ri]=JsonObject(range.jsonObject+(key to JsonPrimitive(text)))})},label={Text("$label (HH:mm)")},modifier=Modifier.weight(1f),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number,imeAction=ImeAction.Next))}
                     if(ranges.size>1)TextButton(onClick={setRanges(ranges.filterIndexed{i,_->i!=ri})}){Text("Quitar")}
                 }
             }

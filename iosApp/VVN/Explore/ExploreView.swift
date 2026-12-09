@@ -38,6 +38,8 @@ struct ExploreView: View {
                         content
                     }
                 }
+                // Al desplazar los resultados se oculta el teclado de la búsqueda (patrón de Apple).
+                .scrollDismissesKeyboard(.immediately)
             }
             .background(Brand.background)
             .navigationTitle("")

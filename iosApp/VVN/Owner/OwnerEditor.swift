@@ -13,6 +13,8 @@ struct OwnerEditor: View {
     private let initial: [String: String]
     @State private var discard = false
     @State private var deleting = false
+    /// Campo de texto con foco; `nil` oculta el teclado.
+    @FocusState private var focusedField: String?
     init(model: OwnerModel, section: OwnerSection, record: OwnerRecord, revision: Int64, onClose: @escaping () -> Void) {
         self.model = model; self.section = section; self.record = record; self.revision = revision; self.onClose = onClose
         var value = Dictionary(uniqueKeysWithValues: OwnerForms.shared.fields(section: section.key).map { ($0.key, record.text(key: $0.key)) })
@@ -24,12 +26,17 @@ struct OwnerEditor: View {
         initial = value; _values = State(initialValue: value)
     }
     private var dirty: Bool { values != initial }
+    /// Claves de los campos de texto en orden, para que "Siguiente" avance al próximo.
+    private var textFieldKeys: [String] {
+        OwnerForms.shared.fields(section: section.key).filter { OwnerFieldInput.isText($0.kind) }.map(\.key)
+    }
     var body: some View {
         Form {
             if model.busy { ProgressView("Guardando…") }
-            if section.key == "hours" { OwnerHoursEditor(value: values["opening_hours"] ?? "") { values["opening_hours"] = $0 } }
+            if section.key == "hours" { OwnerHoursEditor(value: values["opening_hours"] ?? "", focus: $focusedField) { values["opening_hours"] = $0 } }
             ForEach(OwnerForms.shared.fields(section: section.key), id: \.key) { field in
-                OwnerFieldInput(field: field, value: Binding(get: { values[field.key] ?? "" }, set: { values[field.key] = $0 }), model: model)
+                OwnerFieldInput(field: field, value: Binding(get: { values[field.key] ?? "" }, set: { values[field.key] = $0 }), model: model,
+                                focus: $focusedField, isLast: field.key == textFieldKeys.last) { focusNext(after: field.key) }
                 if field.key == "daily_image_url" {
                     Text(section.subtitle).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -43,12 +50,17 @@ struct OwnerEditor: View {
             }
             if section.collection && !record.id.isEmpty { Section { Button("Eliminar contenido", role: .destructive) { deleting = true } } }
         }
+        .scrollDismissesKeyboard(.interactively)
         .tint(Brand.charcoal)
         .disabled(model.busy)
         .navigationTitle(section.title).navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(dirty || model.busy)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { if dirty { discard = true } else { onClose() } }.disabled(model.busy) }
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Listo") { focusedField = nil }
+            }
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
@@ -63,7 +75,7 @@ struct OwnerEditor: View {
                             .disabled(model.busy)
                     }
                 }
-                Button { Task { await save() } } label: { Text(model.busy ? "Guardando…" : "Guardar cambios").frame(maxWidth: .infinity, minHeight: 44) }
+                Button { focusedField = nil; Task { await save() } } label: { Text(model.busy ? "Guardando…" : "Guardar cambios").frame(maxWidth: .infinity, minHeight: 44) }
                     .buttonStyle(OwnerPrimaryButtonStyle())
                     .disabled(model.busy || (!dirty && !record.id.isEmpty))
             }
@@ -73,6 +85,11 @@ struct OwnerEditor: View {
         .confirmationDialog("¿Eliminar este contenido?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Eliminar", role: .destructive) { Task { await model.save(section: section.key, revision: revision, json: "{}", itemID: record.id, delete: true, onSaved: onClose) } }
         }
+    }
+    private func focusNext(after key: String) {
+        let keys = textFieldKeys
+        guard let index = keys.firstIndex(of: key), index + 1 < keys.count else { focusedField = nil; return }
+        focusedField = keys[index + 1]
     }
     private func save() async {
         do {
@@ -94,6 +111,9 @@ private struct OwnerFieldInput: View {
     let field: OwnerField
     @Binding var value: String
     let model: OwnerModel
+    let focus: FocusState<String?>.Binding
+    let isLast: Bool
+    let onSubmit: () -> Void
     @State private var selection: PhotosPickerItem?
     @State private var filePicker = false
     @State private var crop: OwnerCrop?
@@ -125,6 +145,9 @@ private struct OwnerFieldInput: View {
                     .keyboardType(field.kind == "phone" ? .phonePad : field.kind == "number" ? .numbersAndPunctuation : field.kind == "integer" ? .numberPad : field.kind == "url" ? .URL : .default)
                     .textInputAutocapitalization(["url", "date"].contains(field.kind) ? .never : .sentences)
                     .autocorrectionDisabled(["url", "date", "number", "integer", "phone"].contains(field.kind))
+                    .focused(focus, equals: field.key)
+                    .submitLabel(isLast ? .done : .next)
+                    .onSubmit(onSubmit)
                 if field.kind == "date" { Text("AAAA-MM-DD").font(.caption).foregroundStyle(.secondary) }
             }
         }
@@ -153,6 +176,8 @@ private struct OwnerFieldInput: View {
         }
         .sheet(item: $crop) { item in OwnerCropView(image: item.image, ratio: field.key == "logo_url" ? 1 : 4 / 3) { image in crop = nil; Task { await uploadImage(image) } } }
     }
+    /// Tipos que se muestran con `TextField` (el caso `default` del switch).
+    static func isText(_ kind: String) -> Bool { !["bool", "choice", "date", "image", "pdf"].contains(kind) }
     private static var dateFormatter: DateFormatter {
         let format = DateFormatter(); format.locale = Locale(identifier: "en_US_POSIX"); format.timeZone = TimeZone(identifier: "America/Mexico_City"); format.dateFormat = "yyyy-MM-dd"; return format
     }

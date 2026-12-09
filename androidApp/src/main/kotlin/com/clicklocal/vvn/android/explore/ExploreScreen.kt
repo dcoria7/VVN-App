@@ -22,7 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.IconButton
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Park
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.clicklocal.vvn.android.common.ErrorState
+import com.clicklocal.vvn.android.common.rememberKeyboardDismissModifier
 import com.clicklocal.vvn.android.common.FullScreenSkeleton
 import com.clicklocal.vvn.android.common.MinTouchTarget
 import com.clicklocal.vvn.android.common.NoResultsState
@@ -102,6 +103,8 @@ fun ExploreScreen(
         ) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
+                // Oculta el teclado de la búsqueda al desplazar o tocar fuera.
+                modifier = rememberKeyboardDismissModifier(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
@@ -185,7 +188,7 @@ private fun ExploreSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
 ) {
-    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -197,7 +200,7 @@ private fun ExploreSearchBar(
                 SearchBarDefaults.InputField(
                     query = query,
                     onQueryChange = onQueryChange,
-                    onSearch = { keyboard?.hide() },
+                    onSearch = { focusManager.clearFocus() },
                     expanded = false,
                     onExpandedChange = { },
                     placeholder = { Text("Buscar negocio, plaza o giro") },
