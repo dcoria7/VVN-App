@@ -12,11 +12,12 @@ private struct OwnerDay: Codable, Equatable {
 }
 struct OwnerHoursEditor: View {
     let onChange: (String) -> Void
+    let focus: FocusState<String?>.Binding
     @State private var enabled: Bool
     @State private var days: [OwnerDay]
     private let labels = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
-    init(value: String, onChange: @escaping (String) -> Void) {
-        self.onChange = onChange
+    init(value: String, focus: FocusState<String?>.Binding, onChange: @escaping (String) -> Void) {
+        self.onChange = onChange; self.focus = focus
         let parsed = try? JSONDecoder().decode([OwnerDay].self, from: Data(value.utf8))
         _enabled = State(initialValue: parsed?.count == 7)
         _days = State(initialValue: parsed?.count == 7 ? parsed! : Array(repeating: OwnerDay(), count: 7))
@@ -32,8 +33,10 @@ struct OwnerHoursEditor: View {
                         ForEach(intervals.indices, id: \.self) { index in
                             HStack {
                                 TextField("Abre (HH:mm)", text: binding(day, index, true)).keyboardType(.numbersAndPunctuation)
+                                    .focused(focus, equals: "hours-\(day)-\(index)-open")
                                 Text("–")
                                 TextField("Cierra (HH:mm)", text: binding(day, index, false)).keyboardType(.numbersAndPunctuation)
+                                    .focused(focus, equals: "hours-\(day)-\(index)-close")
                                 if intervals.count > 1 { Button("Quitar") { var next = intervals; next.remove(at: index); setIntervals(day, next) }.font(.caption) }
                             }
                         }

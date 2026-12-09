@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Startup window theme uses the brand beige to avoid a flash of the system background
          before Compose draws. Compose applies the app theme. -->
     <style name="Theme.Vvn.Starting" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/vvn_beige</item>
+        <!-- Android 12+ system splash: same beige as the app, like the iOS launch screen. -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/vvn_beige</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
