@@ -49,11 +49,10 @@ fun OnboardingHost(content: @Composable () -> Unit) {
     val pager = rememberPagerState(pageCount = { 4 })
     val scope = rememberCoroutineScope()
     var legacyConsent by rememberSaveable { mutableStateOf(false) }
-    // Step three tells the user that accepting also counts opened notifications. The home
-    // fallback shows no such text, so a grant there keeps measurement off.
-    var measureOnGrant by rememberSaveable { mutableStateOf(false) }
+    // Accepting in step three or in the home fallback (after "Omitir") also turns on open
+    // measurement (decision of 8 Dec 2026). The user can turn it off in Más.
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) push.setEnabled(measureOpens = measureOnGrant)
+        if (granted) push.setEnabled(measureOpens = true)
     }
     LaunchedEffect(completed, pager.settledPage) {
         if ((!completed && pager.settledPage != 2) || !push.available || prefs.getBoolean("notifications_asked_v1", false)) {
@@ -63,7 +62,6 @@ fun OnboardingHost(content: @Composable () -> Unit) {
             return@LaunchedEffect // Preserve existing consent, including a previous opt-out in More.
         }
         prefs.edit().putBoolean("notifications_asked_v1", true).apply()
-        measureOnGrant = !completed
         if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         else legacyConsent = true
     }

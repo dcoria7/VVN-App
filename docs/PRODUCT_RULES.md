@@ -33,9 +33,9 @@ la introducción y Empezar abre Descubre. Ahora no en el paso 3 avanza a Pasapor
   ofrecen consentimiento mediante AlertDialog nativo porque no tienen ese permiso.
 - Conceder en el paso tres del onboarding habilita la suscripción y la medición de
   aperturas (decisión de Daniel, 8 dic 2026). El texto del paso lo explica y la
-  medición se apaga en Más → Privacidad y datos. La petición de respaldo en el inicio,
-  que no muestra ese texto, deja la medición apagada. En Android < 13 el diálogo propio
-  incluye la misma explicación. Se conserva la decisión previa de quien ya tenía
+  medición se apaga en Más → Privacidad y datos. La petición de respaldo en el inicio
+  (tras "Omitir") también la activa, por decisión de Daniel. En Android < 13 el diálogo
+  propio incluye la misma explicación. Se conserva la decisión previa de quien ya tenía
   permiso y desactivó VVN en Más.
 - Los enlaces entrantes esperan al fin del onboarding. Android conserva el enlace
   pendiente al recrear la Activity. No hay eventos nuevos, cambios de API ni despliegues.
@@ -164,8 +164,8 @@ publicación en producción.
   del sistema; la segunda deja medición apagada. Cancelar no cambia preferencias.
   La actualización no activa medición para instalaciones ya suscritas.
 - Medición opcional, desactivable sin dejar de recibir push. Desde el 8 dic se
-  activa al aceptar notificaciones en el onboarding; en los demás caminos queda
-  apagada salvo que el usuario la elija;
+  activa al aceptar notificaciones en el onboarding o en su respaldo del inicio; en
+  Más el usuario elige;
   al desactivarla se purgan pendientes locales. Solo esta cola cifrada está
   permitida (64 elementos/30 días); no reactivar la cola de analíticos generales.
 - Detalle y límites: [PUSH_OPEN_ANALYTICS.md](PUSH_OPEN_ANALYTICS.md). Implementación

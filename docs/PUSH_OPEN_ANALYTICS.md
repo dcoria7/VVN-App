@@ -27,8 +27,8 @@ instalación entre campañas; por eso es seudónimo, no totalmente anónimo.
 En Más → Privacidad y datos, **Medir aperturas de notificaciones** es una opción
 que se puede apagar sin dejar de recibir avisos. Desde el 8 de diciembre de 2026
 (decisión de Daniel), aceptar notificaciones en el paso tres del onboarding también
-la activa; el texto de ese paso lo explica. La petición de respaldo en el inicio no
-muestra ese texto y la deja apagada. Decisión confirmada el 6 de diciembre:
+la activa; el texto de ese paso lo explica. La petición de respaldo en el inicio
+(tras "Omitir") también la activa. Decisión confirmada el 6 de diciembre:
 retirar el ajuste de Notificaciones y mantenerlo en esta pantalla de privacidad,
 junto al aviso público, conservando la preferencia existente. Recibir notificaciones no obliga a
 compartir aperturas. La app exige además suscripción y permiso del sistema.
@@ -55,8 +55,8 @@ Decisión confirmada del 6 de diciembre: al activar notificaciones se ofrecen
 **Cancelar**, con explicación de los datos compartidos. La primera opción activa
 la medición únicamente si el sistema permite notificaciones; la segunda la deja
 apagada. Cancelar no solicita permiso ni cambia preferencias. No inferir el
-consentimiento de medición desde el permiso del sistema fuera del paso tres del
-onboarding, ni activar medición en instalaciones ya suscritas al actualizar.
+consentimiento de medición desde el permiso del sistema fuera del onboarding y su
+respaldo del inicio, ni activar medición en instalaciones ya suscritas al actualizar.
 
 El ajuste permanece en Más → Privacidad y datos para cambiarlo después. Si el
 sistema rechaza el permiso, no se activa la medición. En iOS, cuando ya estaba

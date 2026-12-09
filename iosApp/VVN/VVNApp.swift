@@ -33,7 +33,7 @@ struct RootTabView: View {
             else { OnboardingView { onboardingCompleted = true } }
         }
         .task(id: onboardingCompleted) {
-            if onboardingCompleted { await PushNotifications.shared.requestOnboardingPermission(measureOpens: false) }
+            if onboardingCompleted { await PushNotifications.shared.requestOnboardingPermission() }
         }
         .onOpenURL { incomingURL = $0 }
         .task(id: onboardingCompleted ? incomingURL : nil) {
@@ -135,7 +135,7 @@ struct OnboardingView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .onChange(of: page, initial: true) { _, index in
-                if index == 2 { Task { await push.requestOnboardingPermission(measureOpens: true) } }
+                if index == 2 { Task { await push.requestOnboardingPermission() } }
             }
         }
         .safeAreaInset(edge: .bottom) {
