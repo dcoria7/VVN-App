@@ -33,7 +33,7 @@ struct RootTabView: View {
             else { OnboardingView { onboardingCompleted = true } }
         }
         .task(id: onboardingCompleted) {
-            if onboardingCompleted { await PushNotifications.shared.requestOnboardingPermission() }
+            if onboardingCompleted { await PushNotifications.shared.requestOnboardingPermission(measureOpens: false) }
         }
         .onOpenURL { incomingURL = $0 }
         .task(id: onboardingCompleted ? incomingURL : nil) {
@@ -104,7 +104,7 @@ struct OnboardingView: View {
     private let descriptions = [
         "Explora negocios de tu zona, consulta horarios y contáctalos fácilmente.",
         "Mira historias, encuentra promociones y conoce a los emprendedores de tu zona.",
-        "Recibe avisos sobre novedades y promociones de tu zona. Tú decides; puedes cambiarlo en Más.",
+        "Recibe avisos sobre novedades y promociones de tu zona. Si los activas, también contaremos qué avisos abres, sin tu nombre ni ubicación. Puedes cambiarlo en Más.",
         "Conoce los retos de Pasaporte VVN y reúne sellos con tus compras en negocios participantes."
     ]
 
@@ -135,7 +135,7 @@ struct OnboardingView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .onChange(of: page, initial: true) { _, index in
-                if index == 2 { Task { await push.requestOnboardingPermission() } }
+                if index == 2 { Task { await push.requestOnboardingPermission(measureOpens: true) } }
             }
         }
         .safeAreaInset(edge: .bottom) {

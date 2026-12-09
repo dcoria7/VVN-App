@@ -49,8 +49,11 @@ fun OnboardingHost(content: @Composable () -> Unit) {
     val pager = rememberPagerState(pageCount = { 4 })
     val scope = rememberCoroutineScope()
     var legacyConsent by rememberSaveable { mutableStateOf(false) }
+    // Step three tells the user that accepting also counts opened notifications. The home
+    // fallback shows no such text, so a grant there keeps measurement off.
+    var measureOnGrant by rememberSaveable { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) push.setEnabled(measureOpens = false)
+        if (granted) push.setEnabled(measureOpens = measureOnGrant)
     }
     LaunchedEffect(completed, pager.settledPage) {
         if ((!completed && pager.settledPage != 2) || !push.available || prefs.getBoolean("notifications_asked_v1", false)) {
@@ -60,6 +63,7 @@ fun OnboardingHost(content: @Composable () -> Unit) {
             return@LaunchedEffect // Preserve existing consent, including a previous opt-out in More.
         }
         prefs.edit().putBoolean("notifications_asked_v1", true).apply()
+        measureOnGrant = !completed
         if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         else legacyConsent = true
     }
@@ -67,8 +71,8 @@ fun OnboardingHost(content: @Composable () -> Unit) {
         AlertDialog(
             onDismissRequest = { legacyConsent = false },
             title = { Text("Notificaciones de VVN") },
-            text = { Text("¿Quieres recibir avisos sobre novedades y promociones de tu zona?") },
-            confirmButton = { TextButton(onClick = { legacyConsent = false; push.setEnabled(measureOpens = false) }) { Text("Activar") } },
+            text = { Text("¿Quieres recibir avisos sobre novedades y promociones de tu zona? También contaremos qué avisos abres, sin tu nombre ni ubicación. Puedes cambiarlo en Más.") },
+            confirmButton = { TextButton(onClick = { legacyConsent = false; push.setEnabled(measureOpens = true) }) { Text("Activar") } },
             dismissButton = { TextButton(onClick = { legacyConsent = false }) { Text("Ahora no") } },
         )
     }
@@ -88,7 +92,7 @@ fun OnboardingHost(content: @Composable () -> Unit) {
     val descriptions = listOf(
         "Explora negocios de tu zona, consulta horarios y contáctalos fácilmente.",
         "Mira historias, encuentra promociones y conoce a los emprendedores de tu zona.",
-        "Recibe avisos sobre novedades y promociones de tu zona. Tú decides; puedes cambiarlo en Más.",
+        "Recibe avisos sobre novedades y promociones de tu zona. Si los activas, también contaremos qué avisos abres, sin tu nombre ni ubicación. Puedes cambiarlo en Más.",
         "Conoce los retos de Pasaporte VVN y reúne sellos con tus compras en negocios participantes.",
     )
     Surface(Modifier.fillMaxSize()) {
