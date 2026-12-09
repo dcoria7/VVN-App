@@ -106,8 +106,9 @@ final class PushNotifications {
         sync()
     }
 
-    // Shared by step three and the home fallback. Never re-prompt a refusal or
-    // enable open measurement as a side effect of receiving notifications.
+    // Shared by step three and the home fallback (after "Omitir"). Never re-prompt a
+    // refusal. Accepting in either place also turns on open measurement (decision of
+    // 8 Dec 2026); the user can turn it off in Más → Privacidad y datos.
     private var onboardingRequestInFlight = false
     func requestOnboardingPermission() async {
         guard available, !onboardingRequestInFlight,
@@ -121,7 +122,7 @@ final class PushNotifications {
             // Foreground sync may already be busy; permission must not be dropped.
             let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
             setConsent(allowed)
-            setMeasurement(false)
+            setMeasurement(allowed)
             sync()
         } catch {
             defaults.removeObject(forKey: "onboarding.notificationsAsked.v1")

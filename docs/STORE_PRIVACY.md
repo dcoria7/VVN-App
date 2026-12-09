@@ -13,7 +13,8 @@ la app y los manifiestos de SDK no sustituyen los formularios de las tiendas.
   marcar como desvinculados los registros asociados a dispositivo, propietario
   o participante de Pasaporte aunque no haya correo o contraseña de ingreso.
 - Más → Privacidad y datos controla únicamente la medición de aperturas push;
-  no es un interruptor de todos los analíticos. Recibir avisos es independiente.
+  no es un interruptor de todos los analíticos. Aceptar notificaciones en el
+  onboarding la activa (8 dic 2026); se puede apagar sin dejar de recibir avisos.
 - Contenido del propietario se envía a VVN-API: teléfono, perfil de Instagram,
   textos, imágenes y PDF seleccionados. No se envía la fototeca completa.
 - Pasaporte guarda validaciones de compra y canje vinculadas a una referencia
@@ -77,7 +78,7 @@ los SDK y destinos de la versión final; no trasladar excepciones HTTP de stagin
 | App activity → Other user-generated content | Sí | Opcional al publicar o calificar | App functionality |
 | Financial info → Purchase history | Sí | Opcional al usar Pasaporte | App functionality; Fraud prevention, security and compliance |
 | App activity → In-app search history | Sí | Se recoge al buscar; sin control separado de analítica general | Analytics |
-| App activity → App interactions | Sí | General activa; aperturas push requieren consentimiento separado | Analytics |
+| App activity → App interactions | Sí | General activa; aperturas push se activan al aceptar avisos en el onboarding y se pueden desactivar | Analytics |
 
 Las impresiones/clics de anuncios forman parte de App interactions en Google;
 no inventar una categoría separada de Advertising Data en ese formulario.

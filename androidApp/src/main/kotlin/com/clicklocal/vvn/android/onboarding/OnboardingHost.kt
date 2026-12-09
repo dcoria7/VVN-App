@@ -49,8 +49,10 @@ fun OnboardingHost(content: @Composable () -> Unit) {
     val pager = rememberPagerState(pageCount = { 4 })
     val scope = rememberCoroutineScope()
     var legacyConsent by rememberSaveable { mutableStateOf(false) }
+    // Accepting in step three or in the home fallback (after "Omitir") also turns on open
+    // measurement (decision of 8 Dec 2026). The user can turn it off in Más.
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) push.setEnabled(measureOpens = false)
+        if (granted) push.setEnabled(measureOpens = true)
     }
     LaunchedEffect(completed, pager.settledPage) {
         if ((!completed && pager.settledPage != 2) || !push.available || prefs.getBoolean("notifications_asked_v1", false)) {
@@ -67,8 +69,8 @@ fun OnboardingHost(content: @Composable () -> Unit) {
         AlertDialog(
             onDismissRequest = { legacyConsent = false },
             title = { Text("Notificaciones de VVN") },
-            text = { Text("¿Quieres recibir avisos sobre novedades y promociones de tu zona?") },
-            confirmButton = { TextButton(onClick = { legacyConsent = false; push.setEnabled(measureOpens = false) }) { Text("Activar") } },
+            text = { Text("¿Quieres recibir avisos sobre novedades y promociones de tu zona? También contaremos qué avisos abres, sin tu nombre ni ubicación. Puedes cambiarlo en Más.") },
+            confirmButton = { TextButton(onClick = { legacyConsent = false; push.setEnabled(measureOpens = true) }) { Text("Activar") } },
             dismissButton = { TextButton(onClick = { legacyConsent = false }) { Text("Ahora no") } },
         )
     }
@@ -88,7 +90,7 @@ fun OnboardingHost(content: @Composable () -> Unit) {
     val descriptions = listOf(
         "Explora negocios de tu zona, consulta horarios y contáctalos fácilmente.",
         "Mira historias, encuentra promociones y conoce a los emprendedores de tu zona.",
-        "Recibe avisos sobre novedades y promociones de tu zona. Tú decides; puedes cambiarlo en Más.",
+        "Recibe avisos sobre novedades y promociones de tu zona. Si los activas, también contaremos qué avisos abres, sin tu nombre ni ubicación. Puedes cambiarlo en Más.",
         "Conoce los retos de Pasaporte VVN y reúne sellos con tus compras en negocios participantes.",
     )
     Surface(Modifier.fillMaxSize()) {

@@ -104,7 +104,7 @@ struct OnboardingView: View {
     private let descriptions = [
         "Explora negocios de tu zona, consulta horarios y contáctalos fácilmente.",
         "Mira historias, encuentra promociones y conoce a los emprendedores de tu zona.",
-        "Recibe avisos sobre novedades y promociones de tu zona. Tú decides; puedes cambiarlo en Más.",
+        "Recibe avisos sobre novedades y promociones de tu zona. Si los activas, también contaremos qué avisos abres, sin tu nombre ni ubicación. Puedes cambiarlo en Más.",
         "Conoce los retos de Pasaporte VVN y reúne sellos con tus compras en negocios participantes."
     ]
 
