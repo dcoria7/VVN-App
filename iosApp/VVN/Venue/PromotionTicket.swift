@@ -295,7 +295,7 @@ private struct PromotionShareArtwork: View {
             UIColor(red: 232 / 255, green: 228 / 255, blue: 219 / 255, alpha: 1).setFill()
             context.fill(CGRect(origin: .zero, size: size))
             ticket.draw(in: frame)
-            let label = "ClickLocal" as NSString
+            let label = "Vive Valle Norte" as NSString
             let attributes: [NSAttributedString.Key: Any] = [
                 .font: UIFont.systemFont(ofSize: 17, weight: .medium),
                 .foregroundColor: UIColor(red: 176 / 255, green: 170 / 255, blue: 159 / 255, alpha: 1),

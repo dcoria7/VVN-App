@@ -5,7 +5,7 @@ enum DeviceVisitorIdentity {
     private static let legacyKey = "vvn.visitorId"
 
     static func resolve(environment: String, defaults: UserDefaults = .standard) -> String? {
-        let service = Bundle.main.bundleIdentifier ?? "com.clicklocal.vvn"
+        let service = Bundle.main.bundleIdentifier ?? "com.dc.vvn"
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
