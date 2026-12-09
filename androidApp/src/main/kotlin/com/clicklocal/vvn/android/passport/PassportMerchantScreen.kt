@@ -3,11 +3,15 @@ package com.clicklocal.vvn.android.passport
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import com.clicklocal.vvn.android.common.rememberKeyboardDismissModifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -115,7 +119,8 @@ fun PassportMerchantScreen(owner: OwnerSessionStore.Session?, onClose: () -> Uni
     Dialog(onDismissRequest = { if (!busy) onClose() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Scaffold(topBar = { TopAppBar(title = { Text("Pasaporte VVN") },
             navigationIcon = { TextButton(onClick = onClose, enabled = !busy) { Text("Volver") } }) }) { padding ->
-            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
+            val focusManager = LocalFocusManager.current
+            LazyColumn(Modifier.fillMaxSize().padding(padding).then(rememberKeyboardDismissModifier()), contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 error?.let { text -> item { Text(text, color = MaterialTheme.colorScheme.error) } }
                 message?.let { text -> item { Text(text, style = MaterialTheme.typography.titleMedium) } }
@@ -142,14 +147,15 @@ fun PassportMerchantScreen(owner: OwnerSessionStore.Session?, onClose: () -> Uni
                     }
                     item { TextButton(enabled = !busy, onClick = { preview = null; payload = null; error = null }) { Text("Volver") } }
                 } else if (configuring) {
-                    item { OutlinedTextField(title, { title = it }, label = { Text("Nombre del reto") }) }
+                    item { OutlinedTextField(title, { title = it }, label = { Text("Nombre del reto") }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)) }
                     item { OutlinedTextField(condition, { condition = it }, label = { Text("Compra elegible") }) }
-                    item { OutlinedTextField(reward, { reward = it }, label = { Text("Premio") }) }
-                    item { OutlinedTextField(target, { target = it }, label = { Text("Número de compras") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)) }
-                    item { OutlinedTextField(end, { end = it }, label = { Text("Vigente hasta (AAAA-MM-DD)") }, singleLine = true) }
+                    item { OutlinedTextField(reward, { reward = it }, label = { Text("Premio") }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)) }
+                    item { OutlinedTextField(target, { target = it }, label = { Text("Número de compras") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)) }
+                    item { OutlinedTextField(end, { end = it }, label = { Text("Vigente hasta (AAAA-MM-DD)") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })) }
                     item {
                         Button(enabled = !busy && title.isNotBlank() && condition.isNotBlank() && reward.isNotBlank() && target.toIntOrNull() in 2..12 && end.length == 10,
-                            onClick = { scope.launch { perform {
+                            onClick = { focusManager.clearFocus(); scope.launch { perform {
                                 request("configure"); configuring = false; message = "Reto publicado"
                             } } }) { Text("Publicar pasaporte") }
                         TextButton(enabled = !busy, onClick = { configuring = false; error = null }) { Text("Cancelar") }

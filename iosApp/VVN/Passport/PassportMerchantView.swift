@@ -19,6 +19,8 @@ struct PassportMerchantView: View {
     @State private var reward = ""
     @State private var target = 4
     @State private var end = Date().addingTimeInterval(7 * 86400)
+    @FocusState private var focusedField: ChallengeField?
+    private enum ChallengeField: Hashable { case title, condition, reward }
 
     private static let environment = Bundle.main.object(forInfoDictionaryKey: "VVNEnvironment") as? String ?? ""
     private let store = OwnerSessionStore(namespace: "passport.merchant." + PassportMerchantView.environment,
@@ -89,16 +91,30 @@ struct PassportMerchantView: View {
                 Form {
                     if let error { Text(error).foregroundStyle(.red) }
                     TextField("Nombre del reto", text: $title)
+                        .focused($focusedField, equals: .title)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .condition }
                     TextField("Compra elegible", text: $condition, axis: .vertical)
+                        .focused($focusedField, equals: .condition)
                     TextField("Premio", text: $reward)
+                        .focused($focusedField, equals: .reward)
+                        .submitLabel(.done)
+                        .onSubmit { focusedField = nil }
                     Stepper("\(target) compras", value: $target, in: 2...12)
                     DatePicker("Vigente hasta", selection: $end, displayedComponents: .date)
                         .environment(\.timeZone, TimeZone(identifier: "America/Mexico_City") ?? .current)
-                    Button("Publicar pasaporte") { Task { await configure() } }
+                    Button("Publicar pasaporte") { focusedField = nil; Task { await configure() } }
                         .disabled(busy || [title, condition, reward].contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .navigationTitle("Pasaporte de mi negocio")
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { configuring = false }.disabled(busy) } }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { configuring = false }.disabled(busy) }
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Listo") { focusedField = nil }
+                    }
+                }
             }
         }
     }
