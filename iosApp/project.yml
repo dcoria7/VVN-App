@@ -107,6 +107,10 @@ targets:
         # iPhone only. XcodeGen defaults iOS targets to '1,2' (iPhone and iPad), which makes
         # App Store Connect require iPad screenshots. iPad still runs the app in compatibility mode.
         TARGETED_DEVICE_FAMILY: "1"
+        # Keep Mac and Apple Vision out of Xcode's destinations and App Store availability:
+        # by default an iPhone app also runs there as "Designed for iPhone".
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         VVN_APS_ENVIRONMENT: production
         CODE_SIGN_ENTITLEMENTS: VVN/VVN.entitlements
         # Gradle can regenerate the VvnKit header during the build. Prevent Swift from
