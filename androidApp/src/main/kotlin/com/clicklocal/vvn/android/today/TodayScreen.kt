@@ -28,7 +28,6 @@ import com.clicklocal.vvn.data.BlogPost
 import com.clicklocal.vvn.repository.VvnError
 import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.res.painterResource
 import com.clicklocal.vvn.R
@@ -346,7 +345,7 @@ private fun TodayOfferCard(offer: TodayOffer, onClick: () -> Unit) {
 
 /**
  * Promotion photo, or the generic VVN image when there is none or it fails to load,
- * under a dark gradient that keeps the white text readable on light photos.
+ * under an even dark veil that keeps the white text readable on light photos.
  */
 @Composable
 private fun TodayOfferBackground(url: String?, modifier: Modifier = Modifier) {
@@ -358,11 +357,8 @@ private fun TodayOfferBackground(url: String?, modifier: Modifier = Modifier) {
             error = generic, fallback = generic,
             modifier = Modifier.matchParentSize(),
         )
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-            0f to Color.Black.copy(alpha = 0.20f),
-            0.35f to Color.Black.copy(alpha = 0.70f),
-            1f to Color.Black.copy(alpha = 0.90f),
-        )))
+        // Even dark veil over the whole image keeps the white text readable on any photo.
+        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.6f)))
     }
 }
 

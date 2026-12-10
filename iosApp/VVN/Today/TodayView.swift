@@ -501,21 +501,13 @@ private struct TodayOfferCard: View {
 }
 
 /// Promotion photo, or the generic VVN image when there is none or it fails to load,
-/// under a dark gradient that keeps the white text readable on light photos.
+/// under an even dark veil that keeps the white text readable on light photos.
 private struct TodayOfferBackground: View {
     let url: String?
     var body: some View {
         RemoteImage(url: url) { generic }
-            .overlay {
-                LinearGradient(
-                    stops: [
-                        .init(color: .black.opacity(0.20), location: 0),
-                        .init(color: .black.opacity(0.70), location: 0.35),
-                        .init(color: .black.opacity(0.90), location: 1),
-                    ],
-                    startPoint: .top, endPoint: .bottom
-                )
-            }
+            // Even dark veil over the whole image keeps the white text readable on any photo.
+            .overlay { Color.black.opacity(0.6) }
             .accessibilityHidden(true)
     }
     private var generic: some View {
