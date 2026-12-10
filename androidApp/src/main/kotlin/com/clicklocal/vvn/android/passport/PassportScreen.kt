@@ -46,6 +46,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.clicklocal.vvn.BuildConfig
 import com.clicklocal.vvn.android.theme.Brand
+import com.clicklocal.vvn.android.theme.vvn
 import com.clicklocal.vvn.android.VvnApplication
 import com.clicklocal.vvn.android.owner.OwnerSessionStore
 import com.clicklocal.vvn.data.PassportVenue
@@ -84,9 +85,23 @@ fun PassportEntryPoint(venueId: String? = null, onVenue: (String) -> Unit = {}) 
     }
     val challenges = data?.challenges.orEmpty()
     if (venueId != null) {
-        if (challenges.any { it.venueId == venueId }) {
-            TextButton(onClick = { destination = venueId }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Pasaporte de este negocio")
+        // Ficha del negocio: portada de su reto propio y aviso si participa en la ruta general.
+        val own = challenges.firstOrNull { it.venueId == venueId }
+        val general = challenges.firstOrNull { it.venueId == null && it.venues.any { venue -> venue.id == venueId } }
+        if (own != null || general != null) {
+            Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                own?.let { challenge ->
+                    Box(Modifier.testTag("venue-passport-card")) {
+                        PassportCoverCard(challenge, onOpen = { destination = venueId })
+                    }
+                }
+                general?.let { challenge ->
+                    PassportGeneralNotice(
+                        challenge,
+                        stamped = challenge.venues.firstOrNull { it.id == venueId }?.stamped == true,
+                        onOpen = { destination = "general" },
+                    )
+                }
             }
         }
     } else if (challenges.isNotEmpty()) {
@@ -310,6 +325,29 @@ private fun PassportCoverCard(challenge: PassportChallenge, onOpen: () -> Unit) 
                 Text("Ver pasaporte ›", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
             }
         }
+    }
+}
+
+@Composable
+private fun PassportGeneralNotice(challenge: PassportChallenge, stamped: Boolean, onOpen: () -> Unit) {
+    val tint = MaterialTheme.vvn.greenOnSurface
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .background(MaterialTheme.vvn.greenWash, RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onOpen)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .testTag("venue-passport-general"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(if (stamped) "✓" else "○", color = tint, fontWeight = FontWeight.Bold)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Participa en ${challenge.title}", color = tint, style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold)
+            Text(if (stamped) "Ya tienes su sello en tu pasaporte general" else "Tu compra aquí sella tu pasaporte general",
+                color = tint, style = MaterialTheme.typography.bodySmall)
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = tint)
     }
 }
 
