@@ -359,9 +359,9 @@ private fun TodayOfferBackground(url: String?, modifier: Modifier = Modifier) {
             modifier = Modifier.matchParentSize(),
         )
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-            0f to Color.Black.copy(alpha = 0.05f),
-            0.4f to Color.Black.copy(alpha = 0.55f),
-            1f to Color.Black.copy(alpha = 0.82f),
+            0f to Color.Black.copy(alpha = 0.20f),
+            0.35f to Color.Black.copy(alpha = 0.70f),
+            1f to Color.Black.copy(alpha = 0.90f),
         )))
     }
 }

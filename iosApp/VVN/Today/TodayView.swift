@@ -509,9 +509,9 @@ private struct TodayOfferBackground: View {
             .overlay {
                 LinearGradient(
                     stops: [
-                        .init(color: .black.opacity(0.05), location: 0),
-                        .init(color: .black.opacity(0.55), location: 0.4),
-                        .init(color: .black.opacity(0.82), location: 1),
+                        .init(color: .black.opacity(0.20), location: 0),
+                        .init(color: .black.opacity(0.70), location: 0.35),
+                        .init(color: .black.opacity(0.90), location: 1),
                     ],
                     startPoint: .top, endPoint: .bottom
                 )
