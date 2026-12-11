@@ -55,4 +55,26 @@ class OwnerFormsTest {
         assertTrue(VenueHours.isOpenByHours(hours,Instant.parse("2026-11-28T07:00:00Z")))
         assertFalse(VenueHours.isOpenByHours(hours,Instant.parse("2026-11-28T08:00:00Z")))
     }
+    private fun doc(extra: String, venue: String) = OwnerDocument.fromJson(Json.parseToJsonElement(
+        """{"venue":{"id":"v",$venue},"revision":3,"menu":[],"services":[],"photos":[],"promotions":[]$extra}""").jsonObject)
+    @Test fun statusUsesTheServerEffectiveState() {
+        val week = (1..7).joinToString(",") { """{"closed":false,"open":"09:00","close":"20:00"}""" }
+        val manual = doc(""","effective_status":"closed","override_until":"2026-12-12T06:00:00Z"""", """"status":"open","opening_hours":[$week]""").status
+        assertFalse(manual.isOpen); assertTrue(manual.hasHours); assertEquals("2026-12-12T06:00:00Z", manual.overrideUntil)
+        assertEquals("Cerrado ahora", manual.title)
+        assertTrue(manual.note.contains("Mañana vuelve"))
+        val bySchedule = doc(""","effective_status":"open","override_until":null""", """"status":"closed","opening_hours":[$week]""").status
+        assertTrue(bySchedule.isOpen); assertNull(bySchedule.overrideUntil)
+        assertTrue(bySchedule.note.startsWith("Se calcula con tu horario"))
+    }
+    @Test fun statusWithoutScheduleOrOldApiUsesStoredStatus() {
+        val status = doc("", """"status":"open","opening_hours":null""").status
+        assertTrue(status.isOpen); assertFalse(status.hasHours)
+        assertTrue(status.note.contains("hasta que lo cambies"))
+    }
+    @Test fun statusPatchOnlySendsStatus() {
+        assertEquals("hours", OwnerForms.STATUS_SECTION)
+        assertEquals(mapOf("status" to JsonPrimitive("closed")), Json.parseToJsonElement(OwnerForms.statusPatch(false)).jsonObject.toMap())
+        assertEquals("open", Json.parseToJsonElement(OwnerForms.statusPatch(true)).jsonObject["status"]!!.jsonPrimitive.content)
+    }
 }

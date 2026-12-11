@@ -987,6 +987,11 @@ en este documento. Consultar CURRENT_CONTEXT.md para el estado de implementació
   rangos que cruzan medianoche mantienen la regla de spillover. Estado manual
   con horario: override hasta la próxima medianoche local. Novedad: hasta
   1,000 caracteres y vigencia de 24 h; galería: máximo 10 fotos; PDF: 80 MB.
+- Interruptor «Abierto ahora / Cerrado ahora» al inicio de Mi negocio (iOS y
+  Android). Muestra `effective_status` de la API y guarda `status` en el
+  apartado `hours`. Con horario vence a la próxima medianoche local; sin horario
+  queda fijo hasta el siguiente cambio. Si falla el guardado, vuelve a su estado.
+  Requiere la API que acepta `status` (publicar API antes que la app).
 - Guardado explícito por apartado. Enviar solo campos modificados, comprobar
   revisión y rechazar sobrescrituras si el contenido cambió en admin/bot.
   Reintentar una escritura confirmada no duplica contenido. Sin conexión se
