@@ -768,11 +768,12 @@ private struct TodaySponsoredDetail: View {
                     if !available {
                         Text("Este patrocinio ya no está disponible.").font(.subheadline).foregroundStyle(Brand.secondaryText)
                     }
-                    Button(campaign.ctaLabel, action: openDestination)
-                        .frame(minHeight: minTouchTarget)
-                        .buttonStyle(.borderedProminent).tint(Brand.green).foregroundStyle(.white)
-                        .disabled(!available)
-                        .accessibilityIdentifier("today-sponsored-destination")
+                    DiscoverDetailActions {
+                        Button(campaign.ctaLabel, action: openDestination)
+                            .buttonStyle(DiscoverDetailButtonStyle(prominent: true))
+                            .disabled(!available)
+                            .accessibilityIdentifier("today-sponsored-destination")
+                    }
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Brand.background).foregroundStyle(Brand.charcoal)
@@ -806,15 +807,21 @@ private struct TodayEntrepreneurDetail: View {
                     Text(entry.name).font(.title.bold()).accessibilityAddTraits(.isHeader)
                     if !entry.body.isEmpty { Text(entry.body).font(.body).textSelection(.enabled) }
                     if !available { Text("Este negocio ya no está disponible en Zona emprendedores.").foregroundStyle(Brand.secondaryText) }
-                    if let url = entry.whatsAppUrl() {
-                        Button("WhatsApp") { openContact(url) }
-                            .frame(minHeight: minTouchTarget).buttonStyle(.borderedProminent).tint(Brand.green).foregroundStyle(.white)
-                            .disabled(!available).accessibilityIdentifier("entrepreneur-whatsapp")
-                    }
-                    if let url = entry.safeContactUrl() {
-                        Button("Enlace de contacto") { openContact(url) }
-                            .frame(minHeight: minTouchTarget).buttonStyle(.bordered).tint(Brand.green)
-                            .disabled(!available).accessibilityIdentifier("entrepreneur-contact")
+                    let whatsApp = entry.whatsAppUrl()
+                    let contact = entry.safeContactUrl()
+                    if whatsApp != nil || contact != nil {
+                        DiscoverDetailActions {
+                            if let whatsApp {
+                                Button("WhatsApp") { openContact(whatsApp) }
+                                    .buttonStyle(DiscoverDetailButtonStyle(prominent: true))
+                                    .disabled(!available).accessibilityIdentifier("entrepreneur-whatsapp")
+                            }
+                            if let contact {
+                                Button("Ver más") { openContact(contact) }
+                                    .buttonStyle(DiscoverDetailButtonStyle(prominent: false))
+                                    .disabled(!available).accessibilityIdentifier("entrepreneur-contact")
+                            }
+                        }
                     }
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -827,5 +834,52 @@ private struct TodayEntrepreneurDetail: View {
     private func openContact(_ value: String) {
         guard available, let url = URL(string: value) else { return }
         openURL(url) { accepted in if !accepted { linkError = true } }
+    }
+}
+
+/// Action row of the Entrepreneur and Sponsored detail sheets, matching the web's
+/// `DiscoverSheetCard`: a hairline on top and equal-width buttons side by side.
+private struct DiscoverDetailActions<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Rectangle().fill(Brand.hairline).frame(height: 1).accessibilityHidden(true)
+            HStack(spacing: 8) { content }
+        }
+    }
+}
+
+/// Web `buttonBase`: rounded-xl (12 pt), 48 pt tall, bold label. The prominent variant
+/// is filled brand green; the other has a 1 pt green border on the sheet's surface.
+private struct DiscoverDetailButtonStyle: ButtonStyle {
+    let prominent: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        DiscoverDetailButtonLabel(configuration: configuration, prominent: prominent)
+    }
+}
+
+private struct DiscoverDetailButtonLabel: View {
+    let configuration: ButtonStyleConfiguration
+    let prominent: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        configuration.label
+            .font(.subheadline.bold())
+            .multilineTextAlignment(.center)
+            .foregroundStyle(prominent ? Color.white : Brand.green)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: minTouchTarget)
+            .background(prominent ? Brand.green : Brand.surface, in: .rect(cornerRadius: 12))
+            .overlay {
+                if !prominent {
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(Brand.green, lineWidth: 1)
+                }
+            }
+            .contentShape(.rect(cornerRadius: 12))
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
     }
 }
