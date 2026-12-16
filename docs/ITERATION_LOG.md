@@ -41,6 +41,36 @@
   borrar la rama remota ya mergeada y descartar el stash local con la copia
   anterior.
 
+## 2026-12-07 — Revisión, paso 4: cámara y escáner
+
+- iOS: recuperación de permisos al regresar de Ajustes, pausa al abandonar
+  pantalla/app y configuración/inicio/parada en una sola cola serial.
+- Errores de cámara con reintento; acceso a Ajustes para permiso denegado;
+  bloqueo de lecturas duplicadas o recibidas fuera de la pantalla activa.
+- NSCameraUsageDescription explica acceso a Mi negocio y validación de compras
+  o canjes de Pasaporte VVN; actualizado también en XcodeGen.
+- Android revisado: Mi negocio/Pasaporte usan Google Code Scanner; no se agrega
+  permiso CAMERA ni se modifica su flujo.
+- Validación: Xcode VVN-Production/ProductionDebug aprobado (12 s, cinco
+  advertencias existentes, cero errores); actualización ejecutándose en iPhone
+  DC 16. Texto de cámara comprobado en el bundle construido.
+- Pendiente prueba física: permiso inicial, denegar → Ajustes → regreso,
+  cancelar/reabrir y escaneo real en Mi negocio y Pasaporte. No se alteraron
+  permisos del teléfono ni datos de producción para esta validación.
+
+
+### Observación posterior: cambio de permiso en Ajustes
+
+El usuario reportó un cierre al habilitar cámara y regresar. Xcode registró
+`Debug session ended with code 9: Terminated due to signal 9` a las 12:25,
+sin excepción ni backtrace de la app. Es compatible con la terminación que
+iOS realiza al cambiar permisos de privacidad; SIGKILL por sí solo no identifica
+la causa exacta. Referencia de Apple DTS:
+https://developer.apple.com/forums/thread/64740
+No se modificó código por esta señal. Sigue pendiente confirmar lectura del
+escáner tras relanzar y, si vuelve a fallar, obtener el informe del dispositivo.
+
+
 ## 2026-12-07 — Revisión para Apple, analíticos y privacidad
 
 ### Corrección posterior: contacto nulo en la API
@@ -420,33 +450,3 @@ alcance, evidencia y pendientes del trabajo, sin afirmar despliegues no hechos.
 - Web/admin: `../ClickLocalWebApp/docs/descubre-admin.md` y bitácora de CLAUDE.md.
 - La migración canónica está en el proyecto web. Su copia en API es el mismo SQL:
   no ejecutar ambas copias como si fueran migraciones independientes.
-
-
-## 2026-12-07 — Revisión, paso 4: cámara y escáner
-
-- iOS: recuperación de permisos al regresar de Ajustes, pausa al abandonar
-  pantalla/app y configuración/inicio/parada en una sola cola serial.
-- Errores de cámara con reintento; acceso a Ajustes para permiso denegado;
-  bloqueo de lecturas duplicadas o recibidas fuera de la pantalla activa.
-- NSCameraUsageDescription explica acceso a Mi negocio y validación de compras
-  o canjes de Pasaporte VVN; actualizado también en XcodeGen.
-- Android revisado: Mi negocio/Pasaporte usan Google Code Scanner; no se agrega
-  permiso CAMERA ni se modifica su flujo.
-- Validación: Xcode VVN-Production/ProductionDebug aprobado (12 s, cinco
-  advertencias existentes, cero errores); actualización ejecutándose en iPhone
-  DC 16. Texto de cámara comprobado en el bundle construido.
-- Pendiente prueba física: permiso inicial, denegar → Ajustes → regreso,
-  cancelar/reabrir y escaneo real en Mi negocio y Pasaporte. No se alteraron
-  permisos del teléfono ni datos de producción para esta validación.
-
-
-### Observación posterior: cambio de permiso en Ajustes
-
-El usuario reportó un cierre al habilitar cámara y regresar. Xcode registró
-`Debug session ended with code 9: Terminated due to signal 9` a las 12:25,
-sin excepción ni backtrace de la app. Es compatible con la terminación que
-iOS realiza al cambiar permisos de privacidad; SIGKILL por sí solo no identifica
-la causa exacta. Referencia de Apple DTS:
-https://developer.apple.com/forums/thread/64740
-No se modificó código por esta señal. Sigue pendiente confirmar lectura del
-escáner tras relanzar y, si vuelve a fallar, obtener el informe del dispositivo.

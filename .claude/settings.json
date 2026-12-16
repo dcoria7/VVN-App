@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "input=$(cat); if printf '%s' \"$input\" | jq -r '.prompt // \"\"' 2>/dev/null | grep -qiF 'travesura terminada'; then printf '%s' '{\"hookSpecificOutput\": {\"hookEventName\": \"UserPromptSubmit\", \"additionalContext\": \"DISPARADOR travesura-terminada detectado. Antes de responder, sigue la seccion de cierre de AGENTS.md: agrega una entrada nueva al inicio de docs/ITERATION_LOG.md, justo debajo del titulo (mas recientes arriba). Formato: ## YYYY-MM-DD — titulo breve, seguido de los PRs y archivos tocados en esta tarea (iOS y Android), lo validado y lo pendiente. Usa la fecha actual y no borres entradas previas. Reconcilia tambien docs/PRODUCT_RULES.md con las reglas vigentes y distingue implementado, PR, compilado y publicado. El cierre no autoriza fusionar, publicar ni alterar datos. Luego confirma al usuario que anotaste.\"}}'; fi",
+            "statusMessage": "Anotando en ITERATION_LOG.md…"
+          }
+        ]
+      }
+    ]
+  }
+}
