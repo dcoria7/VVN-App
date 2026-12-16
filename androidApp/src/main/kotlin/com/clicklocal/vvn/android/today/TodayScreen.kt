@@ -542,7 +542,7 @@ private fun TodaySponsoredDetail(campaign: SponsoredCampaign, available: Boolean
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Patrocinado", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick = close) { Text("Cerrar") }
             }
             TodayEditorialCover(campaign.imageUrl)
@@ -571,7 +571,7 @@ private fun TodayEntrepreneurDetail(entry: Entrepreneur, available: Boolean, clo
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Zona emprendedores", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick = close) { Text("Cerrar") }
             }
             TodayEditorialCover(entry.safeImageUrl())

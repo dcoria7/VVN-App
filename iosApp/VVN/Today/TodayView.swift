@@ -777,7 +777,7 @@ private struct TodaySponsoredDetail: View {
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Brand.background).foregroundStyle(Brand.charcoal)
-            .navigationTitle("Patrocinado").navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Cerrar") { dismiss() }.accessibilityIdentifier("today-sponsored-close")
@@ -826,7 +826,7 @@ private struct TodayEntrepreneurDetail: View {
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Brand.background).foregroundStyle(Brand.charcoal)
-            .navigationTitle("Zona emprendedores").navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { dismiss() }.accessibilityIdentifier("entrepreneur-close") } }
             .alert("No pudimos abrir el enlace", isPresented: $linkError) { Button("Aceptar", role: .cancel) {} }
         }.presentationDragIndicator(.visible)
