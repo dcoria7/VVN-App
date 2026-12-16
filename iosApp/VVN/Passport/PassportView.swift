@@ -53,28 +53,69 @@ struct PassportDiscoverCard: View {
     }
 }
 
+/// Pasaportes ligados a la ficha de un negocio: la portada de su reto propio
+/// (`venue_id` igual al negocio) y, si participa en la ruta general, un aviso que
+/// abre ese pasaporte. Sin ninguno de los dos no ocupa espacio.
 struct PassportBusinessLink: View {
     let venueID: String
-    @State private var available = false
+    @State private var own: PassportChallenge?
+    @State private var general: PassportChallenge?
 
     var body: some View {
-        Group {
-            if available {
-                NavigationLink {
-                    PassportView(destination: .business(venueID))
-                } label: {
-                    Label("Pasaporte de este negocio", systemImage: "seal").frame(minHeight: 44)
-                }
-            } else {
-                Color.clear.frame(height: 0).accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 10) {
+            if let own {
+                PassportCoverCard(challenge: own, destination: .business(venueID), pushesValue: false)
+                    .accessibilityIdentifier("venue-passport-card")
             }
-        }.task(id: venueID) {
-            guard let api = AppContainer.shared.api else { return }
-            do {
-                let data = try await api.passportMember(operation: "catalog", credential: PassportMemberAccess.credential(), kind: nil, challengeId: nil, payload: nil)
-                available = data?.challenges.contains { $0.venueId == venueID } == true
-            } catch { }
+            if let general {
+                PassportGeneralNotice(challenge: general, stamped: general.venues.first { $0.id == venueID }?.stamped == true)
+            }
         }
+        .padding(.top, own == nil && general == nil ? 0 : 4)
+        .padding(.bottom, own == nil && general == nil ? 0 : 12)
+        .task(id: venueID) { await load() }
+    }
+
+    private func load() async {
+        guard let api = AppContainer.shared.api else { return }
+        do {
+            let data = try await api.passportMember(operation: "catalog", credential: PassportMemberAccess.credential(), kind: nil, challengeId: nil, payload: nil)
+            let challenges = data?.challenges ?? []
+            own = challenges.first { $0.venueId == venueID }
+            general = challenges.first { $0.venueId == nil && $0.venues.contains { $0.id == venueID } }
+        } catch { }
+    }
+}
+
+private struct PassportGeneralNotice: View {
+    let challenge: PassportChallenge
+    let stamped: Bool
+
+    var body: some View {
+        NavigationLink {
+            PassportView(destination: .general)
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: stamped ? "checkmark.seal.fill" : "seal")
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Participa en \(challenge.title)").font(.subheadline.bold())
+                    Text(stamped ? "Ya tienes su sello en tu pasaporte general"
+                                 : "Tu compra aquí sella tu pasaporte general")
+                        .font(.footnote)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.caption.bold()).accessibilityHidden(true)
+            }
+            .foregroundStyle(Brand.greenDeep)
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(Brand.greenWash, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("venue-passport-general")
     }
 }
 
@@ -255,6 +296,9 @@ private struct PassportSectionHeading: View {
 private struct PassportCoverCard: View {
     let challenge: PassportChallenge
     var destination: PassportDestination = .general
+    /// `false` cuando la portada vive fuera de una pila que registra
+    /// `navigationDestination(for: PassportDestination.self)`, como la ficha del negocio.
+    var pushesValue = true
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var summary: some View {
@@ -266,6 +310,13 @@ private struct PassportCoverCard: View {
             Text(challenge.reward).font(.subheadline.bold())
             PassportProgress(challenge: challenge, compact: true)
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var openLabel: some View {
+        HStack(spacing: 8) {
+            Text("Ver pasaporte").font(.subheadline.bold())
+            Image(systemName: "chevron.right").font(.caption.bold()).accessibilityHidden(true)
+        }.frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
     }
 
     var body: some View {
@@ -280,11 +331,12 @@ private struct PassportCoverCard: View {
                     PassportStampStrip(challenge: challenge).frame(maxWidth: .infinity)
                 }
             }
-            NavigationLink(value: destination) {
-                HStack(spacing: 8) {
-                    Text("Ver pasaporte").font(.subheadline.bold())
-                    Image(systemName: "chevron.right").font(.caption.bold()).accessibilityHidden(true)
-                }.frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+            Group {
+                if pushesValue {
+                    NavigationLink(value: destination) { openLabel }
+                } else {
+                    NavigationLink { PassportView(destination: destination) } label: { openLabel }
+                }
             }.buttonStyle(.plain)
         }
     }
