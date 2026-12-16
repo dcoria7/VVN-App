@@ -67,8 +67,8 @@ struct PassportBusinessLink: View {
                 PassportCoverCard(challenge: own, destination: .business(venueID), pushesValue: false)
                     .accessibilityIdentifier("venue-passport-card")
             }
-            if let general {
-                PassportGeneralNotice(challenge: general, stamped: general.venues.first { $0.id == venueID }?.stamped == true)
+            if let general, let venue = general.venues.first(where: { $0.id == venueID }) {
+                PassportGeneralNotice(challenge: general, venue: venue)
             }
         }
         .padding(.top, own == nil && general == nil ? 0 : 4)
@@ -87,34 +87,34 @@ struct PassportBusinessLink: View {
     }
 }
 
+/// Tarjeta compacta de la ruta general en la ficha de un negocio participante:
+/// el sello que se gana aquí, el avance y el premio de la ruta.
 private struct PassportGeneralNotice: View {
     let challenge: PassportChallenge
-    let stamped: Bool
+    let venue: PassportVenue
+    @ScaledMetric(relativeTo: .caption) private var stampSize = 68.0
 
     var body: some View {
-        NavigationLink {
-            PassportView(destination: .general)
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: stamped ? "checkmark.seal.fill" : "seal")
+        PassportPaper(compact: true) {
+            PassportHeading(title: "PASAPORTE · \(challenge.title.uppercased())")
+            HStack(alignment: .center, spacing: 14) {
+                PassportStampFace(venue: venue, compact: true)
+                    .frame(width: stampSize, height: stampSize)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Participa en \(challenge.title)").font(.subheadline.bold())
-                    Text(stamped ? "Ya tienes su sello en tu pasaporte general"
-                                 : "Tu compra aquí sella tu pasaporte general")
-                        .font(.footnote)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.caption.bold()).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(venue.stamped ? "Ya tienes el sello de este negocio" : "Tu compra aquí suma un sello")
+                        .font(.headline)
+                    Text("\(challenge.progressLabel) · Premio: \(challenge.reward)")
+                        .font(.subheadline).foregroundStyle(Brand.secondaryText)
+                }.frame(maxWidth: .infinity, alignment: .leading)
             }
-            .foregroundStyle(Brand.greenDeep)
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(Brand.greenWash, in: RoundedRectangle(cornerRadius: 12))
-            .contentShape(RoundedRectangle(cornerRadius: 12))
+            NavigationLink { PassportView(destination: .general) } label: {
+                HStack(spacing: 8) {
+                    Text("Ver pasaporte").font(.subheadline.bold())
+                    Image(systemName: "chevron.right").font(.caption.bold()).accessibilityHidden(true)
+                }.frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+            }.buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("venue-passport-general")
     }
 }
@@ -270,10 +270,11 @@ struct PassportView: View {
 }
 
 private struct PassportHeading: View {
+    var title = "PASAPORTE"
     var body: some View {
         HStack(spacing: 12) {
             Rectangle().frame(height: 1).opacity(0.4)
-            Text("PASAPORTE").font(.caption.weight(.semibold)).tracking(2)
+            Text(title).font(.caption.weight(.semibold)).tracking(2)
                 .fixedSize()
             Rectangle().frame(height: 1).opacity(0.4)
         }.foregroundStyle(Brand.secondaryText)
