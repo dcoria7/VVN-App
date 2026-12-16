@@ -46,7 +46,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.clicklocal.vvn.BuildConfig
 import com.clicklocal.vvn.android.theme.Brand
-import com.clicklocal.vvn.android.theme.vvn
 import com.clicklocal.vvn.android.VvnApplication
 import com.clicklocal.vvn.android.owner.OwnerSessionStore
 import com.clicklocal.vvn.data.PassportVenue
@@ -96,11 +95,9 @@ fun PassportEntryPoint(venueId: String? = null, onVenue: (String) -> Unit = {}) 
                     }
                 }
                 general?.let { challenge ->
-                    PassportGeneralNotice(
-                        challenge,
-                        stamped = challenge.venues.firstOrNull { it.id == venueId }?.stamped == true,
-                        onOpen = { destination = "general" },
-                    )
+                    challenge.venues.firstOrNull { it.id == venueId }?.let { venue ->
+                        PassportGeneralNotice(challenge, venue, onOpen = { destination = "general" })
+                    }
                 }
             }
         }
@@ -262,10 +259,10 @@ private fun PassportPanel(initial: String, onClose: () -> Unit, onVenue: (String
 }
 
 @Composable
-private fun PassportHeading() {
+private fun PassportHeading(title: String = "PASAPORTE") {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-        Text("PASAPORTE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
     }
 }
@@ -328,28 +325,31 @@ private fun PassportCoverCard(challenge: PassportChallenge, onOpen: () -> Unit) 
     }
 }
 
+/** Tarjeta compacta de la ruta general en la ficha de un negocio participante. */
 @Composable
-private fun PassportGeneralNotice(challenge: PassportChallenge, stamped: Boolean, onOpen: () -> Unit) {
-    val tint = MaterialTheme.vvn.greenOnSurface
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .background(MaterialTheme.vvn.greenWash, RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-            .testTag("venue-passport-general"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(if (stamped) "✓" else "○", color = tint, fontWeight = FontWeight.Bold)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Participa en ${challenge.title}", color = tint, style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold)
-            Text(if (stamped) "Ya tienes su sello en tu pasaporte general" else "Tu compra aquí sella tu pasaporte general",
-                color = tint, style = MaterialTheme.typography.bodySmall)
+private fun PassportGeneralNotice(challenge: PassportChallenge, venue: PassportVenue, onOpen: () -> Unit) {
+    Box(Modifier.testTag("venue-passport-general")) {
+        PassportPaper(compact = true) {
+            PassportHeading("PASAPORTE · ${challenge.title.uppercase()}")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                PassportStampFace(venue, Modifier.size(68.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)), compact = true)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(if (venue.stamped) "Ya tienes el sello de este negocio" else "Tu compra aquí suma un sello",
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("${challenge.progressLabel} · Premio: ${challenge.reward}",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onOpen) {
+                    Text("Ver pasaporte ›", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = tint)
     }
 }
+
 
 @Composable
 private fun PassportCoverSummary(challenge: PassportChallenge, modifier: Modifier = Modifier) {
