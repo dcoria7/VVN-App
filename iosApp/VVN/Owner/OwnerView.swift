@@ -36,6 +36,7 @@ struct OwnerView: View {
                         Button("Ver ficha pública") { publicVenue = true }
                             .buttonStyle(.bordered).frame(minHeight: 44)
                     }
+                    OwnerStatusCard(model: model, document: document)
                     NavigationLink { PassportMerchantView(owner: model.linkedCredentials) } label: {
                         HStack(spacing: 14) {
                             VStack(alignment: .leading, spacing: 5) {
@@ -169,6 +170,43 @@ private struct OwnerSectionView: View {
             }
         }
         .tint(Brand.charcoal)
+    }
+}
+
+/// Manual open/closed switch. The server keeps the change until local midnight when the
+/// venue has a schedule; the switch follows the saved document, so a failed save reverts it.
+private struct OwnerStatusCard: View {
+    let model: OwnerModel
+    let document: OwnerDocument
+    @State private var saving = false
+    var body: some View {
+        let status = document.status
+        OwnerPanel {
+            Toggle(isOn: Binding(get: { status.isOpen }, set: { open in
+                guard open != status.isOpen, !saving else { return }
+                saving = true
+                Task {
+                    await model.save(section: OwnerForms.shared.STATUS_SECTION, revision: document.revision,
+                                     json: OwnerForms.shared.statusPatch(open: open), itemID: nil, delete: false) {}
+                    saving = false
+                }
+            })) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Estado de tu negocio").font(.caption.weight(.semibold)).foregroundStyle(Brand.secondaryText)
+                    Text(status.title).font(.headline).foregroundStyle(Brand.charcoal)
+                }
+            }
+            .tint(Brand.green)
+            .disabled(saving)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("owner-status-toggle")
+            if saving {
+                Label("Guardando…", systemImage: "arrow.triangle.2.circlepath")
+                    .font(.subheadline).foregroundStyle(Brand.secondaryText)
+            } else {
+                Text(status.note).font(.subheadline).foregroundStyle(Brand.secondaryText)
+            }
+        }
     }
 }
 

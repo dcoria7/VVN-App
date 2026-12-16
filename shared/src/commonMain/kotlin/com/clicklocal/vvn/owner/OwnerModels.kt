@@ -18,10 +18,33 @@ data class OwnerRecord(val id: String, val valuesJson: String) {
         return if (value is JsonPrimitive) value.content else value.toString()
     }
 }
+/**
+ * Current open/closed state of the owner's venue as the public directory shows it.
+ * [overrideUntil] is set while a manual change from today is still live.
+ */
+data class OwnerStatus(val isOpen: Boolean, val overrideUntil: String?, val hasHours: Boolean) {
+    val title: String get() = if (isOpen) "Abierto ahora" else "Cerrado ahora"
+    val note: String get() = when {
+        !hasHours -> "No tienes horario: tu negocio se queda así hasta que lo cambies."
+        overrideUntil != null -> "Lo cambiaste a mano hoy. Mañana vuelve a tu horario."
+        else -> "Se calcula con tu horario. Si lo cambias aquí, mañana vuelve a tu horario."
+    }
+    companion object {
+        fun fromJson(data: JsonObject, venue: JsonObject): OwnerStatus {
+            val hasHours = (venue["opening_hours"] as? JsonArray)?.isNotEmpty() == true
+            // Older APIs do not send effective_status: fall back to the stored status.
+            val effective = (data["effective_status"] as? JsonPrimitive)?.contentOrNull
+                ?: (venue["status"] as? JsonPrimitive)?.contentOrNull
+            val until = (data["override_until"] as? JsonPrimitive)?.contentOrNull
+            return OwnerStatus(effective == "open", until, hasHours)
+        }
+    }
+}
 data class OwnerDocument(
     val venue: OwnerRecord, val revision: Long,
     val menu: List<OwnerRecord>, val services: List<OwnerRecord>,
     val photos: List<OwnerRecord>, val promotions: List<OwnerRecord>,
+    val status: OwnerStatus,
 ) {
     fun records(section: String): List<OwnerRecord> = when(section) {
         "menu" -> menu; "services" -> services; "photos" -> photos; "promotions" -> promotions; else -> emptyList()
@@ -30,7 +53,8 @@ data class OwnerDocument(
         fun fromJson(data: JsonObject): OwnerDocument {
             fun record(v: JsonObject) = OwnerRecord(v["id"]!!.jsonPrimitive.content, v.toString())
             fun list(key: String) = data[key]?.jsonArray?.map { record(it.jsonObject) }.orEmpty()
-            return OwnerDocument(record(data["venue"]!!.jsonObject), data["revision"]!!.jsonPrimitive.long, list("menu"), list("services"), list("photos"), list("promotions"))
+            val venue = data["venue"]!!.jsonObject
+            return OwnerDocument(record(venue), data["revision"]!!.jsonPrimitive.long, list("menu"), list("services"), list("photos"), list("promotions"), OwnerStatus.fromJson(data, venue))
         }
     }
 }
@@ -104,6 +128,9 @@ object OwnerForms {
             }
         }.toString()
     }
+    /** Section and body for the manual open/closed switch; the server keeps it until local midnight. */
+    const val STATUS_SECTION = "hours"
+    fun statusPatch(open: Boolean): String = buildJsonObject { put("status", if (open) "open" else "closed") }.toString()
     fun errorMessage(code: String): String = when(code) {
         "unauthorized" -> "Este teléfono ya no está vinculado a tu negocio. Pide un QR nuevo al administrador y escanéalo aquí."
         "pro_required" -> "El acceso Pro de tu negocio ya no está activo. Contacta al administrador para recuperarlo y recibir un QR nuevo."

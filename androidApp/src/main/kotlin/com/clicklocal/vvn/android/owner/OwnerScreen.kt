@@ -29,6 +29,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.text.input.ImeAction
 import com.clicklocal.vvn.android.common.rememberKeyboardDismissModifier
+import com.clicklocal.vvn.android.theme.vvn
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -185,6 +190,7 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
                         }
                     }
                 }
+                item { OwnerStatusCard(doc, model) }
                 item {
                     OutlinedCard(onClick = { passport = true }, modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
@@ -324,4 +330,43 @@ private fun OwnerCropDialog(bitmap:Bitmap,ratio:Float,onDismiss:()->Unit,onConfi
         val cropped=Bitmap.createBitmap(bitmap,((bitmap.width-width)/2).toInt(),((bitmap.height-height)/2).toInt(),width.toInt().coerceAtLeast(1),height.toInt().coerceAtLeast(1))
         onConfirm(ByteArrayOutputStream().also{cropped.compress(Bitmap.CompressFormat.JPEG,85,it)}.toByteArray())
     }){Text("Usar recorte")}},dismissButton={TextButton(onClick=onDismiss){Text("Cancelar")}})
+}
+
+/**
+ * Manual open/closed switch. The server keeps the change until local midnight when the
+ * venue has a schedule; the switch follows the saved document, so a failed save reverts it.
+ */
+@Composable
+private fun OwnerStatusCard(doc: OwnerDocument, model: OwnerViewModel) {
+    val status = doc.status
+    var saving by remember { mutableStateOf(false) }
+    LaunchedEffect(model.busy) { if (!model.busy) saving = false }
+    fun change(open: Boolean) {
+        if (open == status.isOpen || model.busy) return
+        saving = true
+        model.save(OwnerForms.STATUS_SECTION, doc.revision, OwnerForms.statusPatch(open), null, false) {}
+    }
+    OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .toggleable(value = status.isOpen, enabled = !model.busy, role = Role.Switch, onValueChange = ::change)
+                    .semantics { stateDescription = status.title },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Estado de tu negocio", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(status.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+                Switch(checked = status.isOpen, onCheckedChange = null, enabled = !model.busy,
+                    colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.vvn.greenOnSurface,
+                        checkedThumbColor = MaterialTheme.colorScheme.surface))
+            }
+            Text(if (saving && model.busy) "Guardando…" else status.note, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
