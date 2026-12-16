@@ -59,12 +59,6 @@ struct VenueDetailView: View {
         .fullScreenCover(item: $selectedPhoto) { selection in
             VenuePhotoPreview(urls: state.photos.map(\.url), venueName: state.name, initialIndex: selection.index)
         }
-        .confirmationDialog("Pedir a domicilio", isPresented: $showDeliveryPicker, titleVisibility: .visible) {
-            ForEach(state.deliveryLinks, id: \.platform) { link in
-                Button("Pedir en \(link.label)") { openDelivery(link.platform) }
-            }
-            Button("Cancelar", role: .cancel) {}
-        } message: { Text("Elige una plataforma para \(state.name)") }
         .alert("No pudimos abrir el enlace", isPresented: $deliveryLinkFailed) { Button("Aceptar", role: .cancel) {} }
         .task { await model.observe() }
     }
@@ -511,6 +505,16 @@ struct VenueDetailView: View {
             }
             .buttonStyle(VenueContactButtonStyle(color: Color(hex: 0x2D3130)))
             .accessibilityIdentifier("venue-delivery-cta")
+            // Attach the dialog to the button that opens it. Since iOS 26 an action sheet
+            // presents as a popover anchored to the view that owns the modifier; on the
+            // whole screen it pointed at the cover image, far from this button (HIG:
+            // action sheets originate from the control that triggered them).
+            .confirmationDialog("Pedir a domicilio", isPresented: $showDeliveryPicker, titleVisibility: .visible) {
+                ForEach(state.deliveryLinks, id: \.platform) { link in
+                    Button("Pedir en \(link.label)") { openDelivery(link.platform) }
+                }
+                Button("Cancelar", role: .cancel) {}
+            } message: { Text("Elige una plataforma para \(state.name)") }
         }
     }
 

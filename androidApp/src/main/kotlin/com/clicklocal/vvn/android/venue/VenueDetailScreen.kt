@@ -614,7 +614,12 @@ fun VenueDetailScreen(
         ModalBottomSheet(onDismissRequest = { showDeliveryPicker = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
                 Text("Pedir a domicilio", style = MaterialTheme.typography.titleLarge)
-                Text(state.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 12.dp))
+                Text(
+                    "Elige una plataforma para ${state.name}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
                 deliveryLinks.forEach { link ->
                     TextButton(onClick = { showDeliveryPicker = false; openDelivery(link.platform) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget)) {
