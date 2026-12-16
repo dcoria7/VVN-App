@@ -73,7 +73,9 @@ cerrar, reconciliar las reglas vigentes: reemplazar lo que cambió, evitar regla
 contradictorias y distinguir implementado, propuesto y pendiente. En VVN-API,
 mantener su AGENTS.md y sus specs correspondientes. En la web, actualizar las
 reglas vigentes y la bitácora de CLAUDE.md. Consultar también
-[docs/ITERATION_LOG.md](docs/ITERATION_LOG.md) para el último cierre. No registrar secretos,
+[docs/ITERATION_LOG.md](docs/ITERATION_LOG.md) para el último cierre. El hook
+`UserPromptSubmit` de `.claude/settings.json` lo recuerda, como en la API y la web
+(requiere `jq`); la entrada nueva va al inicio de ITERATION_LOG.md. No registrar secretos,
 credenciales, tokens ni datos de prueba como contenido de producción.
 
 Consultar esos documentos al retomar el proyecto. Actualizar código, API o
