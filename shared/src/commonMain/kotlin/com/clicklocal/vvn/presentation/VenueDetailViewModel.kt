@@ -1,6 +1,7 @@
 package com.clicklocal.vvn.presentation
 
 import com.clicklocal.vvn.data.RatingSummary
+import com.clicklocal.vvn.data.SponsoredTarget
 import com.clicklocal.vvn.data.VenuePlazaCard
 import com.clicklocal.vvn.model.DailyUpdate
 import com.clicklocal.vvn.model.MenuItem
@@ -97,7 +98,8 @@ internal fun Promotion.toCard(now: Instant): PromotionCard {
         description = description,
         badgeLabel = Promotions.badgeLabel(this),
         code = code,
-        imageUrl = imageUrl,
+        // Only HTTPS images reach native UI, as with sponsored and entrepreneur images.
+        imageUrl = imageUrl?.let { SponsoredTarget("url", url = it).safeUrl() },
         terms = terms,
         isRedeemableCoupon = Promotions.isRedeemableCoupon(this),
         validityLabel = validity,
