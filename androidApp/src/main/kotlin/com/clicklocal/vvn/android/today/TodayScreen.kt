@@ -24,6 +24,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import com.clicklocal.vvn.data.BlogPost
 import com.clicklocal.vvn.repository.VvnError
 import coil3.compose.AsyncImage
@@ -553,7 +554,9 @@ private fun TodaySponsoredDetail(campaign: SponsoredCampaign, available: Boolean
                 }
             }
             if (!available) Text("Este patrocinio ya no está disponible.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick = openDestination, enabled = available, modifier = Modifier.heightIn(min = 48.dp)) { Text(campaign.ctaLabel) }
+            DiscoverDetailActions {
+                DiscoverDetailButton(campaign.ctaLabel, prominent = true, enabled = available, onClick = openDestination)
+            }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -575,15 +578,57 @@ private fun TodayEntrepreneurDetail(entry: Entrepreneur, available: Boolean, clo
             Text(entry.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
             if (entry.body.isNotEmpty()) androidx.compose.foundation.text.selection.SelectionContainer { Text(entry.body, style = MaterialTheme.typography.bodyLarge) }
             if (!available) Text("Este negocio ya no está disponible en Zona emprendedores.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            entry.whatsAppNumber()?.let { number ->
-                Button(onClick = { ExternalActions.openWhatsApp(context, "whatsapp://send?phone=$number", "https://wa.me/$number") },
-                    enabled = available, modifier = Modifier.heightIn(min = 48.dp)) { Text("WhatsApp") }
-            }
-            entry.safeContactUrl()?.let { url ->
-                OutlinedButton(onClick = { ExternalActions.openLink(context, url, toolbarColor) }, enabled = available,
-                    modifier = Modifier.heightIn(min = 48.dp)) { Text("Enlace de contacto") }
+            val number = entry.whatsAppNumber()
+            val contactUrl = entry.safeContactUrl()
+            if (number != null || contactUrl != null) {
+                DiscoverDetailActions {
+                    number?.let {
+                        DiscoverDetailButton("WhatsApp", prominent = true, enabled = available, onClick = {
+                            ExternalActions.openWhatsApp(context, "whatsapp://send?phone=$it", "https://wa.me/$it")
+                        })
+                    }
+                    contactUrl?.let { url ->
+                        DiscoverDetailButton("Ver más", prominent = false, enabled = available, onClick = {
+                            ExternalActions.openLink(context, url, toolbarColor)
+                        })
+                    }
+                }
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
+}
+
+/**
+ * Action row of the Entrepreneur and Sponsored detail sheets, matching the web's
+ * `DiscoverSheetCard`: a hairline on top and equal-width buttons side by side.
+ */
+@Composable
+private fun DiscoverDetailActions(content: @Composable RowScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
+/** Web `buttonBase`: rounded-xl (12 dp), 48 dp tall, bold 14 sp label. */
+@Composable
+private fun RowScope.DiscoverDetailButton(label: String, prominent: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    val padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+    val modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+    val text: @Composable RowScope.() -> Unit = {
+        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    }
+    if (prominent) {
+        Button(onClick = onClick, enabled = enabled, modifier = modifier, shape = shape, contentPadding = padding, content = text)
+    } else {
+        val green = MaterialTheme.colorScheme.primary
+        OutlinedButton(
+            onClick = onClick, enabled = enabled, modifier = modifier, shape = shape, contentPadding = padding,
+            border = BorderStroke(1.dp, if (enabled) green else green.copy(alpha = 0.38f)),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = green),
+            content = text,
+        )
     }
 }
