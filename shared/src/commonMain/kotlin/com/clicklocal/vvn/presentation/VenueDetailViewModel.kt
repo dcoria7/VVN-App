@@ -424,6 +424,7 @@ class VenueDetailViewModel(
 
         val phone = venue.contact.phone?.trim()
         val websiteUrl = ExternalLinks.websiteUrl(venue.contact.websiteUrl)
+        val whatsAppLink = ExternalLinks.whatsAppLink(venue.contact.websiteUrl)
         val primaryAction = when {
             !isPro -> PrimaryAction.None
             venue.contact.cta == com.clicklocal.vvn.model.VenueContactCta.WHATSAPP -> {
@@ -432,6 +433,9 @@ class VenueDetailViewModel(
                 if (chat != null && deep != null) PrimaryAction.WhatsApp(chat, deep)
                 else PrimaryAction.None
             }
+            // Open the business's own link as is to keep its prefilled message. The system
+            // hands `wa.me` to WhatsApp when installed and to the browser otherwise.
+            whatsAppLink != null -> PrimaryAction.WhatsApp(whatsAppLink, whatsAppLink)
             websiteUrl != null -> PrimaryAction.Website(websiteUrl)
             else -> PrimaryAction.None
         }
