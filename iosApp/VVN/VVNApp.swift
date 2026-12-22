@@ -7,9 +7,9 @@ struct VVNApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        // AsyncImage loads through URLSession.shared, which uses URLCache.shared. The default
-        // capacity is small, so remote photos (offers, stories, venues) would download again
-        // on every scroll. Set it once at launch, before any request.
+        // ImageStore and AsyncImage load through URLSession.shared, which uses URLCache.shared.
+        // The default capacity is small, so remote photos (offers, stories, venues) would
+        // download again after each launch. Set it once at launch, before any request.
         URLCache.shared = URLCache(memoryCapacity: 32 * 1024 * 1024, diskCapacity: 200 * 1024 * 1024, directory: nil)
     }
 

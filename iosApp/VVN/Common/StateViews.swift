@@ -108,7 +108,7 @@ struct RemoteImage<Placeholder: View>: View {
     @ViewBuilder
     private var content: some View {
         if let url, let parsed = URL(string: url) {
-            AsyncImage(url: parsed, transaction: .init(animation: .easeOut(duration: 0.18))) { phase in
+            CachedImage(url: parsed) { phase in
                 switch phase {
                 case .success(let image):
                     image.resizable().scaledToFill()
