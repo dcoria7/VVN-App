@@ -43,4 +43,18 @@ object ExternalLinks {
         if (!host.contains('.') || host.startsWith('.') || host.endsWith('.')) return null
         return withScheme
     }
+
+    private val WHATSAPP_HOSTS = setOf("wa.me", "www.wa.me", "api.whatsapp.com", "wa.link")
+
+    /**
+     * Business-owned WhatsApp link saved as its website, such as a `wa.me` link with a
+     * prefilled message. Returns the link unchanged, or `null` for a regular website.
+     * Hosts must match exactly so lookalike domains are never shown as WhatsApp.
+     */
+    fun whatsAppLink(raw: String?): String? {
+        val url = websiteUrl(raw) ?: return null
+        if (!url.startsWith("https://", ignoreCase = true)) return null
+        val host = url.substring("https://".length).takeWhile { it !in "/?#\\" }
+        return url.takeIf { host.lowercase() in WHATSAPP_HOSTS }
+    }
 }
