@@ -442,6 +442,12 @@ protocolo y ruta en KMP y consultan `/venues/resolve?path={segmento}` antes de a
 la ficha. Android maneja arranque y `onNewIntent`; iOS usa `onOpenURL` y presenta
 la ficha en una hoja con cierre. Los errores dejan disponible la navegación normal.
 
+iOS también acepta `https://app.vivevallenorte.com/app`, que usa la hoja «Descarga la
+app» de la web para abrir la app si ya está instalada (si no, el servidor manda a
+App Store). Ese enlace solo abre la app en su pantalla actual: no resuelve ficha ni
+muestra error. La web lo activa con `NEXT_PUBLIC_VVN_APP_LINK_HOST` después de
+publicar esta versión.
+
 Se guardan localmente el primer y último enlace resuelto en las preferencias de
 cada ambiente: ruta y `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`,
 `utm_term` (hasta 120 caracteres cada uno). No se guarda la URL completa ni otros
