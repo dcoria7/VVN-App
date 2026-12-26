@@ -58,6 +58,7 @@ final class PushNotifications {
     private var apnsReady = false
     private var firebaseInstallationID: String?
     private var lastSyncedInstallationID: String?
+    private var lastSyncedPassport: String?
     private var lastSync: ContinuousClock.Instant?
     private var needsSync = false
     private var activationRequestedInSettings = false
@@ -216,12 +217,14 @@ final class PushNotifications {
                 }
                 let key = existingKey ?? UUID().uuidString.lowercased()
                 defaults.set(key, forKey: "push.installationKey")
+                let passport = PassportMemberAccess.existingCredential()
                 let now = ContinuousClock.now
-                if lastSyncedInstallationID != firebaseInstallationID ||
+                if lastSyncedInstallationID != firebaseInstallationID || lastSyncedPassport != passport ||
                     lastSync.map({ $0.duration(to: now) >= .seconds(900) }) != false {
                     // The API's existing token field accepts a Firebase installation ID.
-                    try await api.setPushSubscription(installationKey: key, token: firebaseInstallationID)
+                    try await api.setPushSubscription(installationKey: key, token: firebaseInstallationID, passportCredential: passport)
                     lastSyncedInstallationID = firebaseInstallationID
+                    lastSyncedPassport = passport
                     lastSync = now
                 }
                 message = nil
@@ -229,7 +232,7 @@ final class PushNotifications {
                 firebaseInstallationID = nil
                 lastSyncedInstallationID = nil
                 if let existingKey {
-                    try await api.setPushSubscription(installationKey: existingKey, token: nil)
+                    try await api.setPushSubscription(installationKey: existingKey, token: nil, passportCredential: nil)
                     defaults.removeObject(forKey: "push.installationKey")
                     try? await Messaging.messaging().unregister()
                 }
