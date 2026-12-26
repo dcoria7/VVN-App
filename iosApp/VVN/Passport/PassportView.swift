@@ -9,6 +9,8 @@ enum PassportMemberAccess {
         if let current = try store.readPreservingCredential() { return current.token }
         return try store.create(payload: "").token
     }
+    /// Reads the credential without creating a Passport for someone who has not used it.
+    static func existingCredential() -> String? { store.read()?.token }
     static func isAvailable() async -> Bool {
         guard let api = AppContainer.shared.api else { return false }
         return (try? await api.passportMember(operation: "catalog", credential: credential(),

@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import androidx.core.app.NotificationManagerCompat
 import com.clicklocal.vvn.android.VvnApplication
+import com.clicklocal.vvn.android.passport.existingPassportCredential
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import java.util.UUID
@@ -28,6 +29,7 @@ class PushNotifications(private val app: VvnApplication) {
     private val lock = Mutex()
     private val manager = app.getSystemService(NotificationManager::class.java)
     private var lastToken: String? = null
+    private var lastPassport: String? = null
     private var lastSync = 0L
     private val current = MutableStateFlow(Status())
     val status = current.asStateFlow()
@@ -128,14 +130,16 @@ class PushNotifications(private val app: VvnApplication) {
                             prefs.edit().putString("key", it).apply()
                         }
                         val token = FirebaseMessaging.getInstance().token.await()
+                        val passport = existingPassportCredential(app)
                         val now = android.os.SystemClock.elapsedRealtime()
-                        if (canDisplay && (token != lastToken || now - lastSync >= 15 * 60 * 1_000)) {
-                            api.setPushSubscription(key, token)
+                        if (canDisplay && (token != lastToken || passport != lastPassport || now - lastSync >= 15 * 60 * 1_000)) {
+                            api.setPushSubscription(key, token, passport)
                             lastToken = token
+                            lastPassport = passport
                             lastSync = now
                         }
                     } else if (existingKey != null) {
-                        api.setPushSubscription(existingKey, null)
+                        api.setPushSubscription(existingKey, null, null)
                         prefs.edit().remove("key").apply()
                         lastToken = null
                     }
