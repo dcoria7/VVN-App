@@ -214,6 +214,9 @@ publicó esta implementación.
   emprendedores al final; guardados nuevos completos de nueve. KMP ignora IDs
   desconocidos, deduplica y completa conocidos faltantes. API antigua sin campos
   nuevos sigue siendo compatible; emprendedores ausentes no se muestran.
+- El detalle de un emprendedor usa `detail_image_url` si existe: completa, con su
+  proporción real y alto máximo del 70 %, sobre la misma imagen desenfocada, como
+  la web. Sin ella, o si falla la carga, usa la imagen de la tarjeta (`image_url`).
 - Ocultar conserva posición y contenido. Mostrar respeta además vigencia y
   disponibilidad. Restablecer en admin prepara orden/visibilidad y requiere guardar.
   Recarga aplica cambios; error y paginación conservan la última configuración.

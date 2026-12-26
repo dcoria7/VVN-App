@@ -12,6 +12,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.clicklocal.vvn.android.platform.ExternalActions
 import com.clicklocal.vvn.data.Entrepreneur
 import com.clicklocal.vvn.data.SponsoredCampaign
@@ -416,6 +418,33 @@ internal fun TodayEditorialCover(url: String?, aspectRatio: Float = 1.6f) {
     }
 }
 
+/**
+ * Detail image shown whole at its own proportions (e.g. a vertical menu), like the
+ * web's `DiscoverSheetCard`: capped in height over a blurred copy of itself.
+ */
+@Composable
+private fun TodayDetailImage(url: String, fallbackUrl: String?, description: String) {
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val maxHeight = with(LocalDensity.current) { (windowHeight * 0.7f).toDp() }.coerceAtLeast(224.dp)
+    SubcomposeAsyncImage(
+        model = url, contentDescription = description, contentScale = ContentScale.Fit,
+        modifier = Modifier.fillMaxWidth(),
+        success = { state ->
+            val size = state.painter.intrinsicSize
+            val ratio = (size.width / size.height).takeIf { it.isFinite() && it > 0f } ?: (4f / 3f)
+            Box(Modifier.fillMaxWidth().heightIn(min = 224.dp).clipToBounds(), contentAlignment = Alignment.Center) {
+                Image(state.painter, null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize().blur(16.dp))
+                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.12f)))
+                Image(state.painter, null, contentScale = ContentScale.Fit,
+                    modifier = Modifier.heightIn(max = maxHeight).aspectRatio(ratio))
+            }
+        },
+        loading = { Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).background(MaterialTheme.colorScheme.surfaceVariant)) },
+        error = { TodayEditorialCover(fallbackUrl) },
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TodayArticleReader(state: TodayState, retry: () -> Unit, close: () -> Unit) {
@@ -574,7 +603,12 @@ private fun TodayEntrepreneurDetail(entry: Entrepreneur, available: Boolean, clo
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = close) { Text("Cerrar") }
             }
-            TodayEditorialCover(entry.safeImageUrl())
+            val detailImage = entry.safeDetailImageUrl()
+            if (detailImage != null) {
+                TodayDetailImage(detailImage, fallbackUrl = entry.safeImageUrl(), description = "Imagen de ${entry.name}")
+            } else {
+                TodayEditorialCover(entry.safeImageUrl())
+            }
             Text(entry.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
             if (entry.body.isNotEmpty()) androidx.compose.foundation.text.selection.SelectionContainer { Text(entry.body, style = MaterialTheme.typography.bodyLarge) }
             if (!available) Text("Este negocio ya no está disponible en Zona emprendedores.", color = MaterialTheme.colorScheme.onSurfaceVariant)
