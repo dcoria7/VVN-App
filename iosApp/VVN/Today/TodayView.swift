@@ -581,7 +581,7 @@ private struct TodayEditorialCover: View {
             .overlay {
                 GeometryReader { geometry in
                     if let url, let imageURL = URL(string: url) {
-                        AsyncImage(url: imageURL) { phase in
+                        CachedImage(url: imageURL) { phase in
                             switch phase {
                             case .success(let image):
                                 ZStack {
