@@ -58,8 +58,11 @@ data class DiscoverPayload(
     val id: String, val name: String, val imageUrl: String, val startsAt: String,
     val endsAt: String? = null, @SerialName("description") val body: String = "",
     val whatsapp: String? = null, val contactUrl: String? = null,
+    val detailImageUrl: String? = null,
 ) {
     fun safeImageUrl(): String? = SponsoredTarget("url", url = imageUrl).safeUrl()
+    /** Optional image for the detail sheet only; without it the sheet uses the card image. */
+    fun safeDetailImageUrl(): String? = SponsoredTarget("url", url = detailImageUrl).safeUrl()
     fun safeContactUrl(): String? = SponsoredTarget("url", url = contactUrl).safeUrl()
     fun whatsAppNumber(): String? = whatsapp?.takeIf { Regex("^[1-9][0-9]{10,14}$").matches(it) }
     fun whatsAppUrl(): String? = whatsAppNumber()?.let { "https://wa.me/$it" }

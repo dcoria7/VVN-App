@@ -217,12 +217,13 @@ class MobileApiTest {
             assertEquals("e+/=", request.url.parameters["entrepreneurs_cursor"])
             assertNull(request.url.parameters["featured_cursor"])
             assertNull(request.url.parameters["sponsored_cursor"])
-            Reply(200, """{"entrepreneurs":{"visible":true,"items":[{"id":"e","name":"Local","image_url":"https://example.test/a.webp","starts_at":"2020-01-01T00:00:00Z","description":"Primer párrafo.\n\nSegundo párrafo.","whatsapp":"523312345678","contact_url":"https://example.test/contacto"}],"next_cursor":"e2","total":2}}""")
+            Reply(200, """{"entrepreneurs":{"visible":true,"items":[{"id":"e","name":"Local","image_url":"https://example.test/a.webp","starts_at":"2020-01-01T00:00:00Z","description":"Primer párrafo.\n\nSegundo párrafo.","whatsapp":"523312345678","contact_url":"https://example.test/contacto","detail_image_url":"https://example.test/menu.webp"}],"next_cursor":"e2","total":2}}""")
         }.use { http ->
             val payload = source(http).discover(entrepreneursCursor = "e+/=")
             assertEquals("e2", payload.entrepreneurs.nextCursor)
             assertEquals("Primer párrafo.\n\nSegundo párrafo.", payload.entrepreneurs.items.single().body)
             assertEquals("https://wa.me/523312345678", payload.entrepreneurs.items.single().whatsAppUrl())
+            assertEquals("https://example.test/menu.webp", payload.entrepreneurs.items.single().safeDetailImageUrl())
             assertTrue(payload.featuredVenues.items.isEmpty())
         }
     }

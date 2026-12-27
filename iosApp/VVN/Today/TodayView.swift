@@ -608,6 +608,54 @@ private struct TodayEditorialCover: View {
     }
 }
 
+/// Detail image shown whole at its own proportions (e.g. a vertical menu), like the
+/// web's `DiscoverSheetCard`: capped in height over a blurred copy of itself.
+private struct TodayDetailImage: View {
+    let url: String
+    let fallbackUrl: String?
+    let label: String
+    let maxHeight: CGFloat
+    var body: some View {
+        AsyncImage(url: URL(string: url)) { phase in
+            switch phase {
+            case .success(let image):
+                CappedHeightLayout(minHeight: 224, maxHeight: maxHeight) {
+                    image.resizable().scaledToFit()
+                }
+                .background {
+                    image.resizable().scaledToFill()
+                        .blur(radius: 16)
+                        .overlay(Color.black.opacity(0.12))
+                }
+                .clipped()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(label)
+                .accessibilityAddTraits(.isImage)
+            case .failure:
+                TodayEditorialCover(url: fallbackUrl)
+            default:
+                Brand.surfaceMuted.aspectRatio(4 / 3, contentMode: .fit).accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+/// Fills the width and takes the content's natural height for that width, within limits.
+private struct CappedHeightLayout: Layout {
+    let minHeight: CGFloat
+    let maxHeight: CGFloat
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let natural = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? natural.width,
+                      height: max(minHeight, min(natural.height, maxHeight)))
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center,
+                              proposal: ProposedViewSize(bounds.size))
+    }
+}
+
 private struct TodayEditorialCard: View {
     let post: BlogPost
     @ScaledMetric(relativeTo: .body) private var width: CGFloat = 198.4
@@ -799,11 +847,17 @@ private struct TodayEntrepreneurDetail: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var linkError = false
+    @State private var sheetHeight: CGFloat = 640
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    TodayEditorialCover(url: entry.safeImageUrl())
+                    if let detailImage = entry.safeDetailImageUrl() {
+                        TodayDetailImage(url: detailImage, fallbackUrl: entry.safeImageUrl(),
+                                         label: "Imagen de \(entry.name)", maxHeight: sheetHeight * 0.7)
+                    } else {
+                        TodayEditorialCover(url: entry.safeImageUrl())
+                    }
                     Text(entry.name).font(.title.bold()).accessibilityAddTraits(.isHeader)
                     if !entry.body.isEmpty { Text(entry.body).font(.body).textSelection(.enabled) }
                     if !available { Text("Este negocio ya no está disponible en Zona emprendedores.").foregroundStyle(Brand.secondaryText) }
@@ -825,6 +879,7 @@ private struct TodayEntrepreneurDetail: View {
                     }
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
             .background(Brand.background).foregroundStyle(Brand.charcoal)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { dismiss() }.accessibilityIdentifier("entrepreneur-close") } }
