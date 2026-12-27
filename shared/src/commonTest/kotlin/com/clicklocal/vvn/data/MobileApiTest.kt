@@ -162,6 +162,7 @@ class MobileApiTest {
             assertEquals(HttpMethod.Post, request.method)
             assertEquals("/api/v1/devices", request.url.encodedPath)
             assertEquals(null, request.headers["X-Visitor-Id"])
+            assertEquals(if (calls == 1) "passport-secret" else null, request.headers["X-Vvn-Passport"])
             val body = Json.parseToJsonElement(
                 (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString(),
             ).jsonObject
@@ -172,8 +173,8 @@ class MobileApiTest {
             Reply(200, """{"registered":${calls == 1}}""")
         }.use {
             val api = HttpVvnDataSource(it, "https://staging.example.test/api/v1", visitorId = { "private-visitor" }, platform = "android")
-            api.setPushSubscription(key, "test-push-token")
-            api.setPushSubscription(key, null)
+            api.setPushSubscription(key, "test-push-token", "passport-secret")
+            api.setPushSubscription(key, null, "passport-secret")
         }
         assertEquals(2, calls)
     }

@@ -60,9 +60,20 @@ import kotlinx.coroutines.withContext
 
 internal fun passportApi(context: Context) = (context.applicationContext as VvnApplication).api
 
+private fun passportStore(context: Context) =
+    OwnerSessionStore(context, "passport-member-${BuildConfig.VVN_ENVIRONMENT}")
+
+/** Reads the credential without creating a Passport for someone who has not used it. */
+internal suspend fun existingPassportCredential(context: Context): String? = withContext(Dispatchers.IO) {
+    synchronized(OwnerSessionStore::class.java) {
+        // An unreadable credential must not block the push subscription itself.
+        runCatching { passportStore(context).read(preserveOnFailure = true)?.token }.getOrNull()
+    }
+}
+
 internal suspend fun passportCredential(context: Context): String = withContext(Dispatchers.IO) {
     synchronized(OwnerSessionStore::class.java) {
-        val store = OwnerSessionStore(context, "passport-member-${BuildConfig.VVN_ENVIRONMENT}")
+        val store = passportStore(context)
         (store.read(preserveOnFailure = true) ?: store.create("")).token
     }
 }

@@ -19,6 +19,9 @@ la app y los manifiestos de SDK no sustituyen los formularios de las tiendas.
   textos, imágenes y PDF seleccionados. No se envía la fototeca completa.
 - Pasaporte guarda validaciones de compra y canje vinculadas a una referencia
   del participante, aunque no procese tarjetas o cobros.
+- Con avisos activos, la referencia de Pasaporte se relaciona con la suscripción
+  push para enviar avisos a quienes tienen sellos de un negocio o pasaporte
+  (26 dic 2026). Desactivar los avisos elimina esa relación.
 - Se mide qué campaña patrocinada se mostró o abrió. Declarar datos de anuncios,
   además de interacciones generales. No hay red publicitaria externa ni IDFA.
 - Firebase Messaging/Core en iOS y Messaging en Android no implican incluir
@@ -38,11 +41,11 @@ La opcionalidad de una función no exime de declararla.
 | Categoría de Apple | Evidencia de recogida | Finalidades | Vinculado | Tracking |
 |---|---|---|---|---|
 | Identifiers → Device ID | Visitante, instalación push y token de entrega | App Functionality; Analytics; Developer’s Advertising or Marketing por envío voluntario de ofertas | Sí | No |
-| Identifiers → User ID | Referencias técnicas de propietario y participante de Pasaporte | App Functionality | Sí | No |
+| Identifiers → User ID | Referencias técnicas de propietario y participante de Pasaporte | App Functionality; Developer’s Advertising or Marketing por avisos según sellos | Sí | No |
 | Contact Info → Phone Number | WhatsApp que el propietario publica en Contacto | App Functionality | Sí | No |
 | User Content → Photos or Videos | Logo, portada, galería, imágenes de promociones y novedades | App Functionality | Sí | No |
 | User Content → Other User Content | Información del negocio, textos, PDF, calificaciones y retos | App Functionality | Sí | No |
-| Purchases → Purchase History | Validaciones de compra/canje y progreso de Pasaporte | App Functionality | Sí | No |
+| Purchases → Purchase History | Validaciones de compra/canje y progreso de Pasaporte | App Functionality; Developer’s Advertising or Marketing por avisos según sellos | Sí | No |
 | Search History | `search` y `search_no_results`, con término `q` | Analytics | Sí | No |
 | Usage Data → Product Interaction | Apertura de app, tabs, ficha, contactos, delivery, promociones y aperturas push autorizadas | Analytics | Sí | No |
 | Usage Data → Advertising Data | Impresiones, aperturas y clics de campañas patrocinadas | Analytics | Sí | No |
@@ -71,12 +74,12 @@ los SDK y destinos de la versión final; no trasladar excepciones HTTP de stagin
 | Categoría de Google Play | Recogido | Necesario u opcional | Finalidades propuestas |
 |---|---|---|---|
 | Device or other IDs | Sí | Necesario para las métricas generales/votos; push es opcional | Analytics; App functionality; Fraud prevention, security and compliance; Advertising or marketing por ofertas push |
-| Personal info → User IDs | Sí | Necesario al usar Mi negocio/Pasaporte; sin registro obligatorio para explorar | App functionality; Account management |
+| Personal info → User IDs | Sí | Necesario al usar Mi negocio/Pasaporte; sin registro obligatorio para explorar | App functionality; Account management; Advertising or marketing por avisos según sellos |
 | Personal info → Phone number | Sí | Opcional al editar Contacto | App functionality |
 | Photos and videos → Photos | Sí | Opcional al publicar imágenes | App functionality |
 | Files and docs | Sí | Opcional al subir catálogo PDF | App functionality |
 | App activity → Other user-generated content | Sí | Opcional al publicar o calificar | App functionality |
-| Financial info → Purchase history | Sí | Opcional al usar Pasaporte | App functionality; Fraud prevention, security and compliance |
+| Financial info → Purchase history | Sí | Opcional al usar Pasaporte | App functionality; Fraud prevention, security and compliance; Advertising or marketing por avisos según sellos |
 | App activity → In-app search history | Sí | Se recoge al buscar; sin control separado de analítica general | Analytics |
 | App activity → App interactions | Sí | General activa; aperturas push se activan al aceptar avisos en el onboarding y se pueden desactivar | Analytics |
 

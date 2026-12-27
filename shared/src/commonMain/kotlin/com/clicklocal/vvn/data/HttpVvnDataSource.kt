@@ -118,12 +118,17 @@ class HttpVvnDataSource(
             put("meta", buildJsonObject { put(if (featured) "placement_id" else "campaign_id", placementOrCampaignId) })
         })
     }
-    /** Installs or removes the push subscription independently of analytics and visitor identity. */
+    /**
+     * Installs or removes the push subscription independently of analytics and visitor identity.
+     * [passportCredential] lets the API relate this subscription to its Passport stamps; removing
+     * the subscription also removes that relation.
+     */
     @Throws(Exception::class)
-    suspend fun setPushSubscription(installationKey: String, token: String?) {
+    suspend fun setPushSubscription(installationKey: String, token: String?, passportCredential: String?) {
         if (environment != null && !environmentVerified) config()
         val devicePlatform = requireNotNull(platform)
-        exchange(JsonObject.serializer(), listOf("devices"), visitor = null, body = buildJsonObject {
+        exchange(JsonObject.serializer(), listOf("devices"), visitor = null,
+            passportCredential = passportCredential.takeIf { token != null }, body = buildJsonObject {
             put("installationKey", installationKey)
             put("platform", devicePlatform)
             put("enabled", token != null)

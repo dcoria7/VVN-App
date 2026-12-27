@@ -144,6 +144,17 @@ publicación en producción.
   Publicar API antes de admin y validar el primer envío con audiencia controlada.
   Guía en `../ClickLocalWebApp/docs/notificaciones-admin.md`.
 
+### Avisos según sellos del Pasaporte (26 de diciembre)
+
+- El admin puede limitar un envío a clientes con sellos de un negocio, de un pasaporte
+  o de ambos. El usuario eligió usar el permiso de avisos existente, sin otro permiso.
+- Con avisos activos, ambas apps mandan la credencial del Pasaporte (`X-Vvn-Passport`)
+  al sincronizar la suscripción; la API guarda solo su hash. Nunca crear un Pasaporte
+  solo para esto, ni bloquear la suscripción si la credencial no se puede leer.
+- Desactivar los avisos elimina la relación. Reinstalar crea otro Pasaporte.
+- Publicar migración, API, admin y aviso de privacidad antes que las apps, y actualizar
+  App Privacy/Data Safety con [STORE_PRIVACY.md](STORE_PRIVACY.md).
+
 ### Aperturas: excepción autorizada el 6 de diciembre
 
 - El usuario eligió detalle seudónimo básico: campaña, referencia de instalación,
