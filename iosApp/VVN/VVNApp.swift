@@ -43,7 +43,12 @@ struct RootTabView: View {
         .task(id: onboardingCompleted) {
             if onboardingCompleted { await PushNotifications.shared.requestOnboardingPermission() }
         }
-        .onOpenURL { incomingURL = $0 }
+        .onOpenURL { url in
+            // app.vivevallenorte.com/app solo abre la app desde la hoja «Descarga la app»
+            // de la web; no es una ficha, así que no se resuelve ni muestra error.
+            guard url.host?.lowercased() != "app.vivevallenorte.com" else { return }
+            incomingURL = url
+        }
         .task(id: onboardingCompleted ? incomingURL : nil) {
             guard onboardingCompleted, let url = incomingURL else { return }
             let container = AppContainer.shared

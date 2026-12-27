@@ -8,6 +8,7 @@
     <array>
         <string>applinks:www.vivevallenorte.com</string>
         <string>applinks:vivevallenorte.com</string>
+        <string>applinks:app.vivevallenorte.com</string>
     </array>
 </dict>
 </plist>
