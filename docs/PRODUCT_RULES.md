@@ -338,6 +338,12 @@ publicación en producción.
   visible medida en captura iOS a texto estándar: 50 pt (48 mínimos más la
   métrica de línea nativa; web 48 px). Captura en
   `artifacts/venue-detail/ios-whatsapp-web-size.png`.
+- Liga de WhatsApp propia del negocio (22 de diciembre de 2026, solicitud del
+  usuario): si el botón principal es «Página web» y la URL es HTTPS de `wa.me`,
+  `api.whatsapp.com` o `wa.link`, ambas apps muestran el CTA de WhatsApp, abren
+  esa liga sin modificarla y cuentan el toque como `whatsapp`. Es opcional por
+  negocio; número y web normal siguen igual. Regla en `ExternalLinks.whatsAppLink`,
+  igual que en la web.
 - Actualización del día: separar visualmente de la sección previa con 20
   pt/dp y dejar 20 después. No apilarla pegada al ticket de promociones.
   La ficha no usa iconos decorativos en secciones o metadatos: sin megáfono,
