@@ -29,10 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Directions
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -46,7 +43,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -69,12 +65,7 @@ import coil3.compose.SubcomposeAsyncImage
 import com.clicklocal.vvn.android.common.CategoryPill
 import com.clicklocal.vvn.android.common.ErrorState
 import com.clicklocal.vvn.android.common.MinTouchTarget
-import com.clicklocal.vvn.android.common.RatingBadge
-import com.clicklocal.vvn.android.common.StatusPill
-import com.clicklocal.vvn.android.common.TextSkeleton
 import com.clicklocal.vvn.android.common.VvnLogo
-import com.clicklocal.vvn.android.map.VenueMap
-import com.clicklocal.vvn.android.map.VenueMapFull
 import com.clicklocal.vvn.android.platform.ExternalActions
 import com.clicklocal.vvn.android.theme.Brand
 import com.clicklocal.vvn.android.theme.vvn
@@ -98,6 +89,7 @@ fun VenueDetailScreen(
     onPrimaryAction: () -> Unit,
     onDeliveryOpen: (String) -> String?,
     onPromotionCopied: (String) -> Unit,
+    onPlazaClick: (String) -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -117,18 +109,7 @@ fun VenueDetailScreen(
         onDeliveryOpen(platform)?.let { ExternalActions.openLink(context, it, toolbarColor) }
     }
 
-    // The cover extends behind the status bar. Use light status icons while the detail is
-    // visible so they contrast with the dark cover overlay, then restore the previous
-    // setting.
-    val activity = context as? android.app.Activity
-    androidx.compose.runtime.DisposableEffect(activity) {
-        val controller = activity?.let {
-            androidx.core.view.WindowCompat.getInsetsController(it.window, it.window.decorView)
-        }
-        val previous = controller?.isAppearanceLightStatusBars
-        controller?.isAppearanceLightStatusBars = false
-        onDispose { if (previous != null) controller.isAppearanceLightStatusBars = previous }
-    }
+    LightStatusBarIcons()
 
     selectedPhoto?.let { initialIndex ->
         VenuePhotoPreview(state.photos.map { it.url }, state.name, initialIndex) { selectedPhoto = null }
@@ -143,19 +124,7 @@ fun VenueDetailScreen(
     }
 
     if (state.isLoading) {
-        Column(
-            modifier.fillMaxSize().padding(16.dp).statusBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                Modifier.fillMaxWidth().aspectRatio(16f / 11f)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-            )
-            TextSkeleton(0.4f)
-            TextSkeleton(0.75f)
-            TextSkeleton(0.9f)
-        }
+        DetailLoading(modifier)
         return
     }
 
@@ -214,23 +183,7 @@ fun VenueDetailScreen(
                             )
                         }
                         if (state.tags.isNotEmpty()) {
-                            androidx.compose.foundation.layout.FlowRow(
-                                Modifier.padding(top = 10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                state.tags.forEach { tag ->
-                                    Text(
-                                        text = tag,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                                    )
-                                }
-                            }
+                            KeywordTags(state.tags, Modifier.padding(top = 10.dp))
                         }
                         state.instagramUrl?.let { url ->
                             OutlinedButton(
@@ -265,6 +218,7 @@ fun VenueDetailScreen(
                     PlazaBanner(
                         name = plaza.name,
                         coverUrl = plaza.coverUrl,
+                        onClick = state.venue?.plazaId?.let { id -> { onPlazaClick(id) } },
                         modifier = Modifier.padding(20.dp),
                     )
                 }
@@ -306,48 +260,10 @@ fun VenueDetailScreen(
                     }
 
                     state.mapPin?.let { pin ->
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 12.dp)
-                                .fillMaxWidth()
-                                .height(140.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable { showMapSheet = true },
-                        ) {
-                            VenueMap(lat = pin.lat, lng = pin.lng, label = pin.label)
-                            Text(
-                                text = "Toca para ampliar",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(8.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
-                                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
-                        }
+                        MapPreview(pin, onClick = { showMapSheet = true }, Modifier.padding(top = 12.dp))
                     }
 
-                    state.directions?.let { links ->
-                        FilledTonalButton(
-                            onClick = {
-                                ExternalActions.openDirections(context, links.geo, links.webFallback)
-                            },
-                            modifier = Modifier
-                                .padding(top = 12.dp)
-                                .fillMaxWidth()
-                                .heightIn(min = MinTouchTarget),
-                        ) {
-                            Icon(
-                                Icons.Outlined.Directions,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text("Cómo llegar")
-                        }
-                    }
+                    state.directions?.let { DirectionsButton(it, Modifier.padding(top = 12.dp)) }
                 }
             }
 
@@ -634,39 +550,7 @@ fun VenueDetailScreen(
     // Show the full-size map in a modal sheet.
     val sheetPin = state.mapPin
     if (showMapSheet && sheetPin != null) {
-        ModalBottomSheet(
-            onDismissRequest = { showMapSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        ) {
-            Column(Modifier.fillMaxSize()) {
-                Text(
-                    text = state.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                )
-                Box(Modifier.weight(1f)) {
-                    VenueMapFull(
-                        lat = sheetPin.lat,
-                        lng = sheetPin.lng,
-                        label = sheetPin.label,
-                    )
-                }
-                state.directions?.let { links ->
-                    FilledTonalButton(
-                        onClick = {
-                            ExternalActions.openDirections(context, links.geo, links.webFallback)
-                        },
-                        modifier = Modifier
-                            .padding(20.dp)
-                            .fillMaxWidth()
-                            .heightIn(min = MinTouchTarget)
-                            .navigationBarsPadding(),
-                    ) {
-                        Text("Cómo llegar")
-                    }
-                }
-            }
-        }
+        MapSheet(title = state.name, pin = sheetPin, directions = state.directions, onDismiss = { showMapSheet = false })
     }
 }
 
@@ -690,12 +574,13 @@ private fun BottomActionBar(
     }
 }
 
+/** Cover shared by venue and plaza. The share button is hidden without an action. */
 @Composable
-private fun CoverHeader(
+internal fun CoverHeader(
     imageUrl: String?,
     name: String,
     onBack: () -> Unit,
-    onShare: () -> Unit,
+    onShare: (() -> Unit)?,
 ) {
     Box(
         Modifier
@@ -764,13 +649,15 @@ private fun CoverHeader(
                 icon = Icons.AutoMirrored.Outlined.ArrowBack,
             )
             Spacer(Modifier.weight(1f))
-            CircleIconButton(
-                onClick = onShare,
-                label = "Compartir negocio",
-                icon = Icons.Outlined.Share,
-                iconSize = 18.dp,
-            )
-            Spacer(Modifier.size(8.dp))
+            if (onShare != null) {
+                CircleIconButton(
+                    onClick = onShare,
+                    label = "Compartir negocio",
+                    icon = Icons.Outlined.Share,
+                    iconSize = 18.dp,
+                )
+                Spacer(Modifier.size(8.dp))
+            }
             Box(
                 Modifier
                     .clip(RoundedCornerShape(14.dp))
@@ -813,13 +700,20 @@ private fun CircleIconButton(
 }
 
 @Composable
-private fun PlazaBanner(name: String, coverUrl: String?, modifier: Modifier = Modifier) {
+private fun PlazaBanner(name: String, coverUrl: String?, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(104.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .then(
+                if (onClick == null) Modifier else Modifier.clickable(
+                    onClickLabel = "Abrir la plaza y sus negocios",
+                    role = androidx.compose.ui.semantics.Role.Button,
+                    onClick = onClick,
+                ),
+            ),
     ) {
         if (coverUrl != null) {
             SubcomposeAsyncImage(

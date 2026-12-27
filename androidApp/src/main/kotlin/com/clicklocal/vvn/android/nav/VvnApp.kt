@@ -39,6 +39,7 @@ import com.clicklocal.vvn.android.explore.ExploreScreen
 import com.clicklocal.vvn.android.coupons.CouponsScreen
 import com.clicklocal.vvn.android.more.MoreScreen
 import com.clicklocal.vvn.android.today.TodayScreen
+import com.clicklocal.vvn.android.venue.PlazaDetailScreen
 import com.clicklocal.vvn.android.venue.VenueDetailScreen
 import com.clicklocal.vvn.repository.VvnPreferences
 import com.clicklocal.vvn.repository.VvnRepository
@@ -79,7 +80,9 @@ fun VvnApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val isOwner = backStackEntry?.destination?.hasRoute(Route.Owner::class) == true
     val isCoupons = backStackEntry?.destination?.hasRoute(Route.Cupones::class) == true
-    val isDetail = backStackEntry?.destination?.hasRoute(Route.Venue::class) == true
+    val isDetail = backStackEntry?.destination?.let {
+        it.hasRoute(Route.Venue::class) || it.hasRoute(Route.Plaza::class)
+    } == true
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -254,8 +257,35 @@ fun VvnApp(
                     onPrimaryAction = viewModel.core::recordPrimaryAction,
                     onDeliveryOpen = viewModel.core::deliveryOpened,
                     onPromotionCopied = repository.analytics::promotionCopied,
+                    onPlazaClick = { id ->
+                        // A venue opened from the plaza returns to it, so moving between a
+                        // plaza and its businesses never piles up copies of the same screen.
+                        if (!navController.popBackStack(Route.Plaza(id), inclusive = false)) {
+                            navController.navigate(Route.Plaza(id)) { launchSingleTop = true }
+                        }
+                    },
                     onBack = { navController.popBackStack() },
                     onRetry = viewModel.core::retry,
+                )
+            }
+
+            composable<Route.Plaza> { entry ->
+                val route = entry.toRoute<Route.Plaza>()
+                val viewModel: AndroidPlazaDetailViewModel = viewModel(
+                    factory = AndroidPlazaDetailViewModel.Factory(repository),
+                )
+                val core = viewModel.core
+                val state by core.state.collectAsStateWithLifecycle()
+                DisposableEffect(route.id) {
+                    core.load(route.id)
+                    onDispose { core.onDisappear() }
+                }
+                PlazaDetailScreen(
+                    state = state,
+                    onVenueClick = { navController.navigate(Route.Venue(it)) { launchSingleTop = true } },
+                    onRentTap = core::recordRentTap,
+                    onBack = { navController.popBackStack() },
+                    onRetry = core::retry,
                 )
             }
         }

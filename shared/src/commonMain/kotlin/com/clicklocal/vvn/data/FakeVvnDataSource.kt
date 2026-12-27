@@ -66,6 +66,15 @@ class FakeVvnDataSource(
         return detailsById[id]?.let(::withOverlay)
     }
 
+    override suspend fun plaza(id: String): PlazaPayload? {
+        for (zone in fraccionamientos()) {
+            val payload = fraccionamiento(zone.slug) ?: continue
+            val plaza = payload.plazas.firstOrNull { it.id == id } ?: continue
+            return PlazaPayload(plaza, payload.venues.filter { it.plazaId == id })
+        }
+        return null
+    }
+
     override suspend fun coupons(fraccionamiento: String?, cursor: String?, limit: Int): CouponsPayload {
         val zoneId = if (fraccionamiento == null) null else {
             fraccionamientos().firstOrNull { it.slug == fraccionamiento }?.id

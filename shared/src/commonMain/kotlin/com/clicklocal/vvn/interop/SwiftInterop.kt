@@ -9,6 +9,8 @@ import com.clicklocal.vvn.presentation.ExploreState
 import com.clicklocal.vvn.presentation.ExploreViewModel
 import com.clicklocal.vvn.presentation.MoreState
 import com.clicklocal.vvn.presentation.MoreViewModel
+import com.clicklocal.vvn.presentation.PlazaDetailState
+import com.clicklocal.vvn.presentation.PlazaDetailViewModel
 import com.clicklocal.vvn.presentation.TodayState
 import com.clicklocal.vvn.presentation.TodayViewModel
 import com.clicklocal.vvn.presentation.VenueDetailState
@@ -39,6 +41,9 @@ fun moreStateFlow(viewModel: MoreViewModel): StateFlow<MoreState> = viewModel.st
 fun venueDetailStateFlow(viewModel: VenueDetailViewModel): StateFlow<VenueDetailState> =
     viewModel.state
 
+fun plazaDetailStateFlow(viewModel: PlazaDetailViewModel): StateFlow<PlazaDetailState> =
+    viewModel.state
+
 // ── Factories with defaults applied ─────────────────────────────────────────
 
 fun makeExploreViewModel(
@@ -62,6 +67,9 @@ fun makeVenueDetailViewModel(
     adminWhatsApp = adminWhatsApp,
 )
 
+fun makePlazaDetailViewModel(repository: VvnRepository): PlazaDetailViewModel =
+    PlazaDetailViewModel(repository = repository)
+
 /** Fixture data source. Remove once the API is available. */
 fun makeFixtureDataSource(
     reader: FixtureReader,
@@ -73,5 +81,7 @@ fun makeFixtureDataSource(
 fun makeRepository(dataSource: VvnDataSource): VvnRepository = VvnRepository(
     dataSource, analyticsEnabled = true, venueViewsEnabled = true,
 )
+
+fun initialPlazaDetailState(): PlazaDetailState = PlazaDetailState()
 
 fun initialTodayState(): TodayState = TodayState()

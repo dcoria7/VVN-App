@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.clicklocal.vvn.presentation.CouponsViewModel
 import com.clicklocal.vvn.presentation.ExploreViewModel
 import com.clicklocal.vvn.presentation.MoreViewModel
+import com.clicklocal.vvn.presentation.PlazaDetailViewModel
 import com.clicklocal.vvn.presentation.TodayViewModel
 import com.clicklocal.vvn.presentation.VenueDetailViewModel
 import com.clicklocal.vvn.repository.VvnPreferences
@@ -66,6 +67,16 @@ class AndroidVenueDetailViewModel(
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
             AndroidVenueDetailViewModel(repository, adminWhatsApp) as T
+    }
+}
+
+class AndroidPlazaDetailViewModel(repository: VvnRepository) : ViewModel() {
+    val core = PlazaDetailViewModel(repository, scope = viewModelScope)
+
+    class Factory(private val repository: VvnRepository) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            AndroidPlazaDetailViewModel(repository) as T
     }
 }
 

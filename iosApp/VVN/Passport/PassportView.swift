@@ -66,7 +66,7 @@ struct PassportBusinessLink: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let own {
-                PassportCoverCard(challenge: own, destination: .business(venueID), pushesValue: false)
+                PassportCoverCard(challenge: own, destination: .business(venueID))
                     .accessibilityIdentifier("venue-passport-card")
             }
             if let general, let venue = general.venues.first(where: { $0.id == venueID }) {
@@ -110,7 +110,7 @@ private struct PassportGeneralNotice: View {
                         .font(.subheadline).foregroundStyle(Brand.secondaryText)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
-            NavigationLink { PassportView(destination: .general) } label: {
+            NavigationLink(value: PassportDestination.general) {
                 HStack(spacing: 8) {
                     Text("Ver pasaporte").font(.subheadline.bold())
                     Image(systemName: "chevron.right").font(.caption.bold()).accessibilityHidden(true)
@@ -128,7 +128,6 @@ struct PassportView: View {
     @State private var error: String?
     @State private var qr: PassportQR?
     @State private var issuing = false
-    @State private var selectedVenue: String?
     @State private var result: String?
 
     private var challenge: PassportChallenge? {
@@ -170,7 +169,7 @@ struct PassportView: View {
                         .overlay { RoundedRectangle(cornerRadius: 12).stroke(Brand.secondaryText.opacity(0.22), lineWidth: 0.6) }
                         if challenge.venueId == nil {
                             PassportSectionHeading(title: "Tus sellos")
-                            PassportStamps(challenge: challenge) { selectedVenue = $0 }
+                            PassportStamps(challenge: challenge, linksToVenues: true)
                         }
                         Divider().padding(.top, 4)
                         VStack(alignment: .leading, spacing: 8) {
@@ -227,9 +226,6 @@ struct PassportView: View {
         }
         .task { await load() }
         .refreshable { await load() }
-        .navigationDestination(isPresented: Binding(get: { selectedVenue != nil }, set: { if !$0 { selectedVenue = nil } })) {
-            if let selectedVenue { VenueDetailView(venueId: selectedVenue) }
-        }
         .sheet(item: $qr) { code in
             PassportQRView(code: code, regenerate: {
                 await issue(kind: code.kind, challengeID: code.challengeID)
@@ -299,9 +295,6 @@ private struct PassportSectionHeading: View {
 private struct PassportCoverCard: View {
     let challenge: PassportChallenge
     var destination: PassportDestination = .general
-    /// `false` cuando la portada vive fuera de una pila que registra
-    /// `navigationDestination(for: PassportDestination.self)`, como la ficha del negocio.
-    var pushesValue = true
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var summary: some View {
@@ -334,13 +327,7 @@ private struct PassportCoverCard: View {
                     PassportStampStrip(challenge: challenge).frame(maxWidth: .infinity)
                 }
             }
-            Group {
-                if pushesValue {
-                    NavigationLink(value: destination) { openLabel }
-                } else {
-                    NavigationLink { PassportView(destination: destination) } label: { openLabel }
-                }
-            }.buttonStyle(.plain)
+            NavigationLink(value: destination) { openLabel }.buttonStyle(.plain)
         }
     }
 }
@@ -436,14 +423,14 @@ private struct PassportStampStrip: View {
 
 private struct PassportStamps: View {
     let challenge: PassportChallenge
-    var onVenue: ((String) -> Void)? = nil
+    var linksToVenues = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 16) {
             ForEach(challenge.venues, id: \.id) { venue in
-                if let onVenue {
-                    Button { onVenue(venue.id) } label: { PassportStampFace(venue: venue) }
+                if linksToVenues {
+                    NavigationLink(value: VenueRoute(id: venue.id)) { PassportStampFace(venue: venue) }
                         .buttonStyle(.plain)
                         .accessibilityLabel(venue.name)
                         .accessibilityValue(venue.stamped ? "Sello conseguido" : "Sin sello")

@@ -372,6 +372,15 @@ publicación en producción.
 - Orden superior: categoría, nombre, estado y frescura; descripción; calificación;
   plaza y horario. El indicador de estado es de solo lectura, estilo switch:
   abierto verde `#1A7A1A`, cerrado gris; no ofrecer un cambio de estado al visitante.
+- El banner “Ubicado en” abre el detalle de plaza (aprobado el 27 de diciembre de
+  2026), con el mismo orden que la web: portada, nombre, zona y número de locales,
+  descripción y amenidades, mapa, “¿Qué encuentras aquí?” y WhatsApp para rentar.
+  Usa `GET /plazas/{id}` con el orden de la API; cuenta una vista por apertura
+  (`stats/vvn`) y el toque de renta (`plaza_rent`).
+- Navegación plaza–negocio: si la ficha se abrió desde la plaza, su banner regresa
+  a esa plaza en vez de apilar otra. Al volver, ficha y plaza conservan contenido y
+  posición mientras se actualizan. En iOS, toda pila que muestre fichas registra
+  `venueDestinations()`.
 - “Actualizado hace X min/h/d” usa la fecha válida más reciente entre
   `updated_at`, `status_updated_at` y `daily_update.updated_at`, como la web.
   Sin fecha válida se omite; nunca mostrar edades negativas. Recalcular con el

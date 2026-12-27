@@ -21,6 +21,9 @@ sealed interface Route {
 
     /** Venue detail. */
     @Serializable data class Venue(val id: String) : Route
+
+    /** Shopping center detail, opened from one of its venues. */
+    @Serializable data class Plaza(val id: String) : Route
 }
 
 /** The three tabs in display order. */

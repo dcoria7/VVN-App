@@ -8,7 +8,7 @@ import VvnKit
 /// { for await … }` so leaving the screen cancels the subscription and the minute ticker.
 struct ExploreView: View {
     @State private var model = ExploreModel()
-    @State private var path: [VenueRoute] = []
+    @State private var path = NavigationPath()
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -51,9 +51,7 @@ struct ExploreView: View {
                 prompt: "Buscar negocio, plaza o giro",
             )
             .refreshable { model.refresh() }
-            .navigationDestination(for: VenueRoute.self) { route in
-                VenueDetailView(venueId: route.id)
-            }
+            .venueDestinations()
         }
         .task { await model.observe() }
     }
@@ -214,9 +212,4 @@ struct ExploreView: View {
             }
         }
     }
-}
-
-/// Typed venue route. A `Hashable` struct catches destination typos at compile time.
-struct VenueRoute: Hashable, Identifiable {
-    let id: String
 }

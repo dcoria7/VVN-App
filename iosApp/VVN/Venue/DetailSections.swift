@@ -110,7 +110,147 @@ struct LockedFeaturesBlock: View {
     }
 }
 
-/// "Ubicado en <plaza>" banner.
+/// Cover with a gradient fallback, shared by venue and plaza.
+struct DetailCover: View {
+    let name: String
+    let url: String?
+
+    var body: some View {
+        ZStack {
+            RemoteImage(url: url) {
+                LinearGradient(
+                    colors: [Brand.greenLight, Color(hex: 0x145C14)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing,
+                )
+                .overlay(
+                    Text(name.prefix(1))
+                        .font(.system(size: 56, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.8)),
+                )
+            }
+            .frame(height: 260)
+            .clipped()
+
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    VvnLogo(size: 13)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Brand.surface, in: .rect(cornerRadius: 14))
+                }
+                .padding(12)
+                .padding(.bottom, 24)
+            }
+        }
+        .frame(height: 260)
+        .overlay(alignment: .bottom) {
+            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
+                .fill(Brand.surface).frame(height: 24).accessibilityHidden(true)
+        }
+    }
+}
+
+/// Venue tags and plaza amenities.
+struct KeywordTags: View {
+    let tags: [String]
+
+    var body: some View {
+        VenueKeywordLayout(spacing: 8) {
+            ForEach(tags, id: \.self) { tag in
+                Text(tag)
+                    .font(.subheadline)
+                    .foregroundStyle(Brand.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Brand.surfaceMuted, in: .capsule)
+            }
+        }
+    }
+}
+
+/// Small map that opens the full-size sheet.
+struct VenueMapPreview: View {
+    let pin: VenueDetailState.MapPin
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            VenueMapView(pin: pin)
+                .frame(height: 140)
+                .clipShape(.rect(cornerRadius: 14))
+                .overlay(alignment: .bottom) {
+                    Text("Toca para ampliar")
+                        .font(.caption)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Brand.surface.opacity(0.92), in: .capsule)
+                        .padding(8)
+                }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct DirectionsButtons: View {
+    let pin: VenueDetailState.MapPin
+    let googleMapsUrl: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Button {
+                DirectionsLauncher.openAppleMaps(pin: pin)
+            } label: {
+                Label("Cómo llegar", systemImage: "arrow.triangle.turn.up.right.diamond")
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Brand.green)
+
+            Button {
+                DirectionsLauncher.openGoogleMaps(url: googleMapsUrl)
+            } label: {
+                Label("Abrir en Google Maps", systemImage: "arrow.up.right.square")
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(.bordered)
+            .tint(Brand.green)
+        }
+    }
+}
+
+struct VenueMapSheet: View {
+    let title: String
+    let pin: VenueDetailState.MapPin
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            VenueMapView(pin: pin, interactive: true)
+                .ignoresSafeArea(edges: .bottom)
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Listo") { dismiss() }
+                    }
+                    ToolbarItem(placement: .bottomBar) {
+                        Button {
+                            DirectionsLauncher.openAppleMaps(pin: pin)
+                        } label: {
+                            Label("Cómo llegar", systemImage: "arrow.triangle.turn.up.right.diamond")
+                        }
+                    }
+                }
+        }
+        .presentationDetents([.large])
+    }
+}
+
+/// "Ubicado en <plaza>" banner. The parent decides where it leads.
 struct PlazaBanner: View {
     let name: String
     let coverUrl: String?
@@ -145,7 +285,9 @@ struct PlazaBanner: View {
         }
         .frame(height: 104)
         .clipShape(.rect(cornerRadius: 20))
-        .padding(20)
+        // The photo overflows its frame; without this it would also take taps outside it.
+        .contentShape(.rect(cornerRadius: 20))
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -55,6 +55,14 @@ class VvnAnalytics internal constructor(
         enqueue(enabled = venueViewsEnabled) { it.recordVenueStat(id, "view") }
     }
 
+    internal fun plazaView(id: String) {
+        enqueue { it.recordVvnStat(id, "plaza") }
+    }
+
+    internal fun plazaRent(plazaId: String, fraccionamientoId: String) {
+        enqueue { it.trackPlazaRent(plazaId, fraccionamientoId) }
+    }
+
     internal fun deliveryOpened(venueId: String, platform: String) {
         enqueue { it.trackDelivery(venueId, platform) }
     }

@@ -88,11 +88,8 @@ struct TodayView: View {
                 }
             }
             .toolbar(path.count == 0 ? .visible : .hidden, for: .tabBar)
-            .navigationDestination(for: PassportDestination.self) { PassportView(destination: $0) }
             .navigationDestination(for: DiscoverCouponsRoute.self) { _ in CouponsView() }
-            .navigationDestination(for: VenueRoute.self) { route in
-                VenueDetailView(venueId: route.id)
-            }
+            .venueDestinations()
             .refreshable { await model.refresh() }
             .alert("No pudimos abrir el enlace", isPresented: $campaignError) { Button("Aceptar", role: .cancel) {} }
             .task { await model.observe() }
