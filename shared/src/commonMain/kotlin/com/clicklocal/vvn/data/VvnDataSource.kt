@@ -51,6 +51,8 @@ interface VvnWriteDataSource {
 
     suspend fun trackDelivery(venueId: String, platform: String) {}
 
+    suspend fun trackGoogleReview(venueId: String) {}
+
     suspend fun trackDiscover(event: String, placementOrCampaignId: String, venueId: String? = null) {}
 
 }

@@ -71,6 +71,8 @@ final class VenueDetailModel {
 
     func deliveryOpened(_ platform: String) -> String? { core.deliveryOpened(platform: platform) }
 
+    func googleReviewOpened() -> String? { core.googleReviewOpened() }
+
     func recordPrimaryAction() { core.recordPrimaryAction() }
 
     func openRating() { core.openRating() }
