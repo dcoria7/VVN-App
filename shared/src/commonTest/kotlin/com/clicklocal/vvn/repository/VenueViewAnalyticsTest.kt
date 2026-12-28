@@ -26,6 +26,7 @@ class VenueViewAnalyticsTest {
             venueContact("venue", "whatsapp")
             venueContact("venue", "website")
             deliveryOpened("venue", "uber_eats")
+            googleReviewOpened("venue")
             promotionViews(listOf("promo"))
             promotionCopied("promo")
             featuredShown("placement", "venue")
@@ -82,6 +83,7 @@ class VenueViewAnalyticsTest {
         override suspend fun recordVenueStat(venueId: String, kind: String) { calls += "venue:$kind:$venueId" }
         override suspend fun track(event: String, meta: Map<String, String>, fraccionamientoId: String?) { calls += event }
         override suspend fun trackDelivery(venueId: String, platform: String) { calls += "delivery" }
+        override suspend fun trackGoogleReview(venueId: String) { calls += "google" }
         override suspend fun recordPromotionStats(ids: List<String>, kind: String): PromotionStatsResult {
             calls += "promotions"
             return PromotionStatsResult(ids.size, ids.size, 0, 100)

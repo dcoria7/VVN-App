@@ -256,6 +256,7 @@ fun VvnApp(
                     onSubmitRating = viewModel.core::submitRating,
                     onPrimaryAction = viewModel.core::recordPrimaryAction,
                     onDeliveryOpen = viewModel.core::deliveryOpened,
+                    onGoogleReviewOpen = viewModel.core::googleReviewOpened,
                     onPromotionCopied = repository.analytics::promotionCopied,
                     onPlazaClick = { id ->
                         // A venue opened from the plaza returns to it, so moving between a

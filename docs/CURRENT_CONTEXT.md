@@ -1,9 +1,19 @@
 # Contexto vigente de las apps VVN
 
-Actualizado: 8 de diciembre de 2026, America/Mexico_City. Leer primero al retomar,
+Actualizado: 28 de diciembre de 2026 (botón de Google Maps), America/Mexico_City. Leer primero al retomar,
 junto con [AGENTS.md](../AGENTS.md), [PRODUCT_RULES.md](PRODUCT_RULES.md) y
 [ITERATION_LOG.md](ITERATION_LOG.md). Este resumen expresa las decisiones
 vigentes; las evidencias antiguas conservan su fecha y alcance.
+
+## Calificar en Google Maps — 28 de diciembre
+
+Botón en la ficha de negocios Pro, dentro de Calificación, en iOS y Android. En
+[PR #27](https://github.com/dcoria7/VVN-App/pull/27), abierto; no está en
+`main` ni publicado. Orden: publicar [API #26](https://github.com/dcoria7/VVN-Api/pull/26),
+que entrega `google_review_url`, y luego las apps. El enlace y el interruptor se
+capturan en el admin con [web #153](https://github.com/dcoria7/ClickLocal-Webapp/pull/153).
+Mientras la API no entregue el enlace, el botón no aparece. Probado en iPhone;
+falta Android. Reglas y pendientes en [PRODUCT_RULES.md](PRODUCT_RULES.md).
 
 ## Onboarding — implementación local del 7 de diciembre
 

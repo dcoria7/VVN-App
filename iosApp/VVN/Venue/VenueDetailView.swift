@@ -184,6 +184,9 @@ struct VenueDetailView: View {
                     .font(.subheadline).foregroundStyle(Brand.secondaryText)
             }
             VenueRatingControls(state: state.voting, onOpen: model.openRating, onSubmit: model.submitRating)
+            if state.googleReviewUrl != nil {
+                GoogleReviewButton(action: openGoogleReview).padding(.top, 4)
+            }
         }
     }
 
@@ -468,6 +471,12 @@ struct VenueDetailView: View {
 
     private func openDelivery(_ platform: String) {
         guard let destination = model.deliveryOpened(platform), let url = URL(string: destination) else { return }
+        openURL(url) { accepted in if !accepted { deliveryLinkFailed = true } }
+    }
+
+    /// Leaves the app so the visitor uses the Google account already signed in on the device.
+    private func openGoogleReview() {
+        guard let destination = model.googleReviewOpened(), let url = URL(string: destination) else { return }
         openURL(url) { accepted in if !accepted { deliveryLinkFailed = true } }
     }
 }

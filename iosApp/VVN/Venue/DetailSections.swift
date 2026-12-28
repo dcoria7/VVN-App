@@ -258,6 +258,9 @@ struct PlazaBanner: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             RemoteImage(url: coverUrl) { Brand.surfaceMuted }
+                // Clipping hides the overflow of the aspect-filled photo but keeps it touchable,
+                // so it would swallow taps on the button above.
+                .allowsHitTesting(false)
             LinearGradient(
                 stops: [
                     .init(color: .clear, location: 0),
@@ -285,7 +288,6 @@ struct PlazaBanner: View {
         }
         .frame(height: 104)
         .clipShape(.rect(cornerRadius: 20))
-        // The photo overflows its frame; without this it would also take taps outside it.
         .contentShape(.rect(cornerRadius: 20))
         .accessibilityElement(children: .combine)
     }

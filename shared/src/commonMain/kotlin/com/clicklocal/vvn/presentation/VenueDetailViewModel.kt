@@ -171,6 +171,11 @@ data class VenueDetailState(
             ?.let { com.clicklocal.vvn.rules.DeliveryLinks.from(it.contact) }.orEmpty()
     }
 
+    /** "Calificar en Google Maps" link, only for Pro venues with the button turned on. */
+    val googleReviewUrl: String? by lazy {
+        venue?.let { com.clicklocal.vvn.rules.GoogleReviewLink.of(it) }
+    }
+
     val showLockedBlock: Boolean get() = !isPro
     val showHours: Boolean get() = hours.isNotEmpty()
     val showMap: Boolean get() = mapPin != null
@@ -360,6 +365,15 @@ class VenueDetailViewModel(
         val venue = current.venue ?: return null
         repository.analytics.deliveryOpened(venue.id, platform)
         return link.url
+    }
+
+    /** Returns the link to open and records the tap, or `null` when there is no button. */
+    fun googleReviewOpened(): String? {
+        val current = state.value
+        val url = current.googleReviewUrl ?: return null
+        val venue = current.venue ?: return null
+        repository.analytics.googleReviewOpened(venue.id)
+        return url
     }
 
     fun recordPrimaryAction() {

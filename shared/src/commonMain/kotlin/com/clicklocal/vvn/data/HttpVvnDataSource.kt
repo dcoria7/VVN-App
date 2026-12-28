@@ -114,6 +114,11 @@ class HttpVvnDataSource(
             put("fraccionamientoId", fraccionamientoId)
         })
     }
+    override suspend fun trackGoogleReview(venueId: String) {
+        write(JsonObject.serializer(), listOf("track"), buildJsonObject {
+            put("event", "google_review_tap"); put("entityType", "venue"); put("entityId", venueId)
+        })
+    }
     override suspend fun trackDiscover(event: String, placementOrCampaignId: String, venueId: String?) {
         require(event in listOf("featured_impression", "featured_open", "sponsored_impression", "sponsored_detail_open", "sponsored_click"))
         val featured = event.startsWith("featured_")
