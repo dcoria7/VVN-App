@@ -919,8 +919,9 @@ en este documento. Consultar CURRENT_CONTEXT.md para el estado de implementació
 - Al tocar se abre el enlace fuera de la app en iOS y en Custom Tab en Android, y
   se registra `google_review_tap` con el venue. No confirma que se dejó una reseña.
 - Requiere publicar VVN-API PR #26; con una API anterior el botón no aparece.
-- Validación: núcleo compartido compilado y probado en JVM. Compilación y revisión
-  visual de Android e iOS pendientes (la nube no tiene Android SDK ni Xcode).
+- Validación: `assembleStagingDebug` de Android aprobado; núcleo con 207 de 211
+  pruebas aprobadas y 4 que requieren fixtures locales no versionados. Pendientes:
+  compilar iOS y revisar visualmente ambas plataformas.
 
 ## Pedidos a domicilio
 
