@@ -919,9 +919,14 @@ en este documento. Consultar CURRENT_CONTEXT.md para el estado de implementació
 - Al tocar se abre el enlace fuera de la app en iOS y en Custom Tab en Android, y
   se registra `google_review_tap` con el venue. No confirma que se dejó una reseña.
 - Requiere publicar VVN-API PR #26; con una API anterior el botón no aparece.
-- Validación: `assembleStagingDebug` de Android aprobado; núcleo con 207 de 211
-  pruebas aprobadas y 4 que requieren fixtures locales no versionados. Pendientes:
-  compilar iOS y revisar visualmente ambas plataformas.
+- Toda el área del botón debe responder. En iOS, `clipShape` oculta el desborde de
+  una foto con `scaledToFill`, pero no sus toques: si la vista es decorativa, usar
+  `.allowsHitTesting(false)`, como `PlazaBanner`, para no tapar controles vecinos.
+- Validación: Android `assembleStagingDebug` aprobado, sin probar el botón. iOS
+  instalado en el iPhone 16 del usuario con un enlace provisional fuera del PR; el
+  usuario confirmó que responde en las zonas que probó. Núcleo: 211 pruebas, 0
+  fallas y 1 omitida, con los fixtures locales. Pendientes: probar en Android,
+  modo oscuro y texto grande en ambas apps, y un enlace real.
 
 ## Pedidos a domicilio
 
