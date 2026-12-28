@@ -146,6 +146,9 @@ struct PlazaBanner: View {
         .frame(height: 104)
         .clipShape(.rect(cornerRadius: 20))
         .padding(20)
+        // Clipping hides the overflow of the aspect-filled photo but keeps it touchable, so
+        // it swallowed taps on the button above. The banner has no action of its own.
+        .allowsHitTesting(false)
     }
 }
 

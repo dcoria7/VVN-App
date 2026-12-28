@@ -22,7 +22,7 @@ struct GoogleReviewButton: View {
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 48)
             .overlay { Capsule().strokeBorder(.primary, lineWidth: 1.5) }
-            .contentShape(.capsule)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("venue-google-review")
