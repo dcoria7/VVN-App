@@ -266,6 +266,18 @@ class MobileApiTest {
         assertEquals("ios", body!!["platform"]!!.jsonPrimitive.content)
     }
 
+    @Test fun `calificar en Google conserva venue y plataforma nativa`() = runBlocking {
+        var body: JsonObject? = null
+        client { request ->
+            body = Json.parseToJsonElement((request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()).jsonObject
+            Reply(200, "{}")
+        }.use { http -> HttpVvnDataSource(http, "https://example.test/api/v1", { "visitor" }, platform = "android").trackGoogleReview("venue") }
+        assertEquals("google_review_tap", body!!["event"]!!.jsonPrimitive.content)
+        assertEquals("venue", body!!["entityType"]!!.jsonPrimitive.content)
+        assertEquals("venue", body!!["entityId"]!!.jsonPrimitive.content)
+        assertEquals("android", body!!["platform"]!!.jsonPrimitive.content)
+    }
+
     @Test fun `decodifica URLs de entrega dentro del contacto publico`() {
         val contact = VvnJson.instance.decodeFromString<com.clicklocal.vvn.model.VenueContact>("""{"rappi_url":"https://rappi.com/a","didi_url":"https://didiglobal.com/a","uber_eats_url":"https://ubereats.com/a"}""")
         assertEquals(3, com.clicklocal.vvn.rules.DeliveryLinks.from(contact).size)

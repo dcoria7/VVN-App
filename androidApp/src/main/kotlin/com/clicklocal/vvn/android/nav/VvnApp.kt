@@ -253,6 +253,7 @@ fun VvnApp(
                     onSubmitRating = viewModel.core::submitRating,
                     onPrimaryAction = viewModel.core::recordPrimaryAction,
                     onDeliveryOpen = viewModel.core::deliveryOpened,
+                    onGoogleReviewOpen = viewModel.core::googleReviewOpened,
                     onPromotionCopied = repository.analytics::promotionCopied,
                     onBack = { navController.popBackStack() },
                     onRetry = viewModel.core::retry,

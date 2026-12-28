@@ -97,6 +97,7 @@ fun VenueDetailScreen(
     onSubmitRating: (Int) -> Unit,
     onPrimaryAction: () -> Unit,
     onDeliveryOpen: (String) -> String?,
+    onGoogleReviewOpen: () -> String?,
     onPromotionCopied: (String) -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit,
@@ -256,6 +257,14 @@ fun VenueDetailScreen(
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     VenueRatingControls(state.voting, onOpenRating, onSubmitRating)
+                    if (state.googleReviewUrl != null) {
+                        GoogleReviewButton(
+                            onClick = {
+                                onGoogleReviewOpen()?.let { ExternalActions.openLink(context, it, toolbarColor) }
+                            },
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
                 }
             }
 

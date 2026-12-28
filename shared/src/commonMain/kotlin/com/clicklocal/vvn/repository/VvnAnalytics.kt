@@ -59,6 +59,10 @@ class VvnAnalytics internal constructor(
         enqueue { it.trackDelivery(venueId, platform) }
     }
 
+    internal fun googleReviewOpened(venueId: String) {
+        enqueue { it.trackGoogleReview(venueId) }
+    }
+
     internal fun venueContact(id: String, kind: String) {
         enqueue { it.recordVenueStat(id, kind) }
     }

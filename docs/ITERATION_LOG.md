@@ -1,5 +1,33 @@
 # Cierres de iteración de las apps VVN
 
+## 2026-12-28 — Botón «Calificar en Google Maps» en fichas Pro (PR #27)
+
+- [PR #27](https://github.com/dcoria7/VVN-App/pull/27), abierto al cierre, coordinado
+  con [API #26](https://github.com/dcoria7/VVN-Api/pull/26) y
+  [web #153](https://github.com/dcoria7/ClickLocal-Webapp/pull/153), también abiertos.
+- Decisiones del usuario: descartar las estrellas de Google y sus APIs; dejar solo
+  un botón con enlace, con el diseño de la opción B, y mostrarlo solo en negocios Pro.
+- Núcleo: `GoogleReviewLink`, `Venue.googleReviewUrl` y evento `google_review_tap`.
+  Vistas nativas: `GoogleReviewButton` en SwiftUI y Compose.
+- Falla reportada por el usuario en su iPhone: partes del botón no respondían.
+  Causa probable, deducida del código y no reproducida por separado: la foto de
+  `PlazaBanner` se desbordaba y recibía los toques. Corregido en `daeaf00` con
+  `.allowsHitTesting(false)` en el banner y `.contentShape(.rect)` en el botón. El
+  usuario probó varias zonas y confirmó que ahora responde siempre.
+- Validación: iOS `VVN-Production` / `ProductionDebug` compilado, firmado e
+  instalado como actualización en iPhone DC 16. La API aún no entrega el enlace, así
+  que se usó una búsqueda provisional en Google Maps, sin commit y fuera del PR.
+  `:shared:testAndroidHostTest`: 211 pruebas, 0 fallas, 1 omitida, sobre `be9bbba` y
+  sin el respaldo; `daeaf00` solo cambia Swift. Android `assembleStagingDebug`
+  aprobado, según el PR.
+- La build de prueba dice 1.0.0 y reemplazó en el iPhone una 1.0.1 que no aparece
+  en el repositorio (`project.yml` sigue en 1.0.0). Revisar la versión antes de la
+  siguiente entrega a tiendas.
+- La Mac llegó a 1.5 GB libres al compilar; no se probó el botón en simulador.
+- Pendiente: publicar la API; probar Android, modo oscuro, texto grande y un enlace
+  real; merge. Al terminar la revisión, reemplazar la build de prueba del iPhone
+  por una sin el enlace provisional.
+
 ## 2026-12-08 — Lista de pasaportes de negocios con la portada de Descubre (PR #5)
 
 - Rama `fix/passport-list-design` desde `main`; [PR #5](https://github.com/dcoria7/VVN-App/pull/5).

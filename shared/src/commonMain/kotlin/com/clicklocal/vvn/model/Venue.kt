@@ -144,6 +144,8 @@ data class Venue(
     val paidUntil: String? = null,
     /** Deprioritized venues sort last, such as 24-hour chains like Oxxo. */
     val isDeprioritized: Boolean = false,
+    /** "Calificar en Google Maps" link. `null` hides the button (not Pro or turned off). */
+    val googleReviewUrl: String? = null,
 
     val createdAt: String? = null,
     val updatedAt: String? = null,
