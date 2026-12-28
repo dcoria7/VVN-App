@@ -4,6 +4,7 @@ import com.clicklocal.vvn.data.CouponsPayload
 import com.clicklocal.vvn.data.FeedPayload
 import com.clicklocal.vvn.data.MobileConfig
 import com.clicklocal.vvn.data.FraccionamientoPayload
+import com.clicklocal.vvn.data.PlazaPayload
 import com.clicklocal.vvn.data.RatingSummary
 import com.clicklocal.vvn.data.VenueDetailPayload
 import com.clicklocal.vvn.data.VvnApiException
@@ -67,6 +68,10 @@ class VvnRepository(
         notFoundLabel = "Este negocio",
     ) {
         dataSource.venueDetail(id) ?: throw NotFound
+    }
+
+    suspend fun plaza(id: String): Outcome<PlazaPayload> = guard(notFoundLabel = "Esta plaza") {
+        dataSource.plaza(id) ?: throw NotFound
     }
 
     suspend fun coupons(fraccionamiento: String?, cursor: String?): Outcome<CouponsPayload> = guard(

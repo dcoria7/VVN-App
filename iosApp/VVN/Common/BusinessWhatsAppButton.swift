@@ -4,6 +4,9 @@ import SwiftUI
 /// Resolves the brand contact from the API, then opens WhatsApp outside the app.
 struct BusinessWhatsAppButton<Label: View>: View {
     var venueName: String? = nil
+    /// Replaces the default text when the contact is about something else.
+    var message: String? = nil
+    var onTap: (() -> Void)? = nil
     @ViewBuilder let label: Label
     @State private var busy = false
     @State private var failed = false
@@ -11,6 +14,7 @@ struct BusinessWhatsAppButton<Label: View>: View {
     var body: some View {
         Button {
             guard !busy else { return }
+            onTap?()
             busy = true
             Task { @MainActor in
                 defer { busy = false }
@@ -22,7 +26,7 @@ struct BusinessWhatsAppButton<Label: View>: View {
                         failed = true
                         return
                     }
-                    let message = venueName.map { "Hola, quiero reclamar mi negocio \"\($0)\" en Vive Valle Norte." }
+                    let message = self.message ?? venueName.map { "Hola, quiero reclamar mi negocio \"\($0)\" en Vive Valle Norte." }
                         ?? "Hola, quiero información para impulsar la presencia de mi negocio en Vive Valle Norte."
                     var chat = URLComponents(string: "https://wa.me/\(phone)")!
                     chat.queryItems = [URLQueryItem(name: "text", value: message)]

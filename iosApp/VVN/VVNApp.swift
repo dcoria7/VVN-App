@@ -75,6 +75,7 @@ struct RootTabView: View {
                             Button("Cerrar") { linkedVenue = nil }
                         }
                     }
+                    .venueDestinations()
             }
         }
         .alert("No pudimos abrir el enlace", isPresented: Binding(

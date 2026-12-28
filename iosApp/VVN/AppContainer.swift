@@ -40,6 +40,9 @@ final class AppContainer {
     func makeVenueDetailViewModel() -> VenueDetailViewModel {
         VvnKit.makeVenueDetailViewModel(repository: repository, adminWhatsApp: adminWhatsApp)
     }
+    func makePlazaDetailViewModel() -> PlazaDetailViewModel {
+        VvnKit.makePlazaDetailViewModel(repository: repository)
+    }
 
     func shareUrl(_ url: String, promotion: Bool = false) -> String {
         VenuePath.shared.attributedShareUrl(url: url, platform: "ios", staging: environment == "staging", promotion: promotion)

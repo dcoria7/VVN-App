@@ -475,6 +475,38 @@ final class VerticalSliceTests: XCTestCase {
         )
     }
 
+    func testPlazaAbreDesdeFichaYRegresaSinApilarPantallas() throws {
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 20))
+        field.tap()
+        field.typeText("plaza\n")
+        let card = app.buttons.containing(NSPredicate(format: "label CONTAINS 'en Plaza'")).firstMatch
+        guard card.waitForExistence(timeout: 10) else { throw XCTSkip("Requiere un negocio dentro de una plaza") }
+        card.tap()
+        let banner = app.buttons["venue-plaza"]
+        func scrollTo(_ element: XCUIElement) {
+            for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp() }
+        }
+        XCTAssertTrue(app.staticTexts["Ubicación"].waitForExistence(timeout: 15))
+        scrollTo(banner)
+        banner.tap()
+        let heading = app.staticTexts["Plaza comercial"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 10), "La ficha no abrió su plaza")
+        snap("plaza-arriba")
+        let local = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plaza-venue-'")).firstMatch
+        scrollTo(local)
+        snap("plaza-locales")
+        local.tap()
+        XCTAssertTrue(banner.waitForExistence(timeout: 10), "El local no abrió su ficha")
+        scrollTo(banner)
+        banner.tap()
+        XCTAssertTrue(local.waitForExistence(timeout: 10), "El banner debe regresar a la misma plaza")
+        XCTAssertTrue(local.isHittable, "La plaza debe conservar su posición")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(banner.waitForExistence(timeout: 10), "Atrás debe volver a la primera ficha")
+        XCTAssertFalse(heading.exists)
+    }
+
     func testLasTresPestanasNavegan() {
         _ = app.staticTexts["Abiertos ahora"].waitForExistence(timeout: 20)
         XCTAssertFalse(app.tabBars.buttons["Cupones"].exists)

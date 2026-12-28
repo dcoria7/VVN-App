@@ -20,6 +20,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun BusinessWhatsAppAction(
     venueName: String? = null,
+    /** Replaces the default text when the contact is about something else. */
+    message: String? = null,
     content: @Composable (onClick: () -> Unit, enabled: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -38,11 +40,11 @@ fun BusinessWhatsAppAction(
                     if (phone == null) {
                         failed = true
                     } else {
-                        val message = venueName?.let { "Hola, quiero reclamar mi negocio \"$it\" en Vive Valle Norte." }
+                        val text = message ?: venueName?.let { "Hola, quiero reclamar mi negocio \"$it\" en Vive Valle Norte." }
                             ?: "Hola, quiero información para impulsar la presencia de mi negocio en Vive Valle Norte."
-                        val chat = Uri.parse("https://wa.me/$phone").buildUpon().appendQueryParameter("text", message).build()
+                        val chat = Uri.parse("https://wa.me/$phone").buildUpon().appendQueryParameter("text", text).build()
                         val deep = Uri.parse("whatsapp://send").buildUpon()
-                            .appendQueryParameter("phone", phone).appendQueryParameter("text", message).build()
+                            .appendQueryParameter("phone", phone).appendQueryParameter("text", text).build()
                         ExternalActions.openWhatsApp(context, deep.toString(), chat.toString())
                     }
                 } finally {

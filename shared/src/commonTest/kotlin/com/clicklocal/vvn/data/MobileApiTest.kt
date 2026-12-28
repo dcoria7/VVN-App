@@ -115,6 +115,10 @@ class MobileApiTest {
             assertEquals("fraccionamiento", search["entityType"]?.jsonPrimitive?.content)
             assertEquals("4b9a1e61-3ef1-43eb-a3e9-867909cfd0e8", search["fraccionamientoId"]?.jsonPrimitive?.content)
             assertEquals("panaderia", search["meta"]?.jsonObject?.get("q")?.jsonPrimitive?.content)
+            api.trackPlazaRent("p1", "f1")
+            val rent = posted.last().second
+            assertEquals(listOf("plaza_rent", "plaza", "p1", "f1"),
+                listOf("event", "entityType", "entityId", "fraccionamientoId").map { rent[it]?.jsonPrimitive?.content })
         }
     }
     @Test fun `conserva Retry After y no reintenta una escritura fallida`() = runBlocking {

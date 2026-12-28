@@ -278,10 +278,16 @@ class VenueDetailViewModel(
         venueId = id
         loadJob?.cancel()
         loadJob = scope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            // Coming back from the shopping center reloads this venue. Keep its content on
+            // screen so the user does not lose their place.
+            _state.update { it.copy(isLoading = payloadVenue == null, error = null) }
             when (val outcome = repository.venueDetail(id)) {
                 is Outcome.Failure ->
-                    _state.update { it.copy(isLoading = false, error = outcome.error) }
+                    if (payloadVenue == null) {
+                        _state.update { it.copy(isLoading = false, error = outcome.error) }
+                    } else if (isVisible) {
+                        startTicker()
+                    }
 
                 is Outcome.Success -> {
                     val payload = outcome.value

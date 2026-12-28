@@ -15,6 +15,9 @@ interface VvnDataSource {
     /** Full venue detail. Returns `null` if absent or inactive. */
     suspend fun venueDetail(id: String): VenueDetailPayload?
 
+    /** Shopping center with its businesses in display order. Returns `null` if absent. */
+    suspend fun plaza(id: String): PlazaPayload? = null
+
     suspend fun coupons(fraccionamiento: String? = null, cursor: String? = null, limit: Int = 20): CouponsPayload
 
     suspend fun feed(cursor: String? = null, limit: Int = 20): FeedPayload
@@ -39,6 +42,9 @@ interface VvnWriteDataSource {
     /** `POST /api/v1/stats/venue` — kind: view | whatsapp | website. */
     suspend fun recordVenueStat(venueId: String, kind: String)
 
+    /** `POST /api/v1/stats/vvn` — kind: plaza | parque. */
+    suspend fun recordVvnStat(id: String, kind: String) {}
+
     /** `POST /api/v1/stats/promotions` accepts a batch of IDs and a kind of view or tap. */
     suspend fun recordPromotionStats(ids: List<String>, kind: String): PromotionStatsResult
 
@@ -50,6 +56,8 @@ interface VvnWriteDataSource {
     suspend fun track(event: String, meta: Map<String, String>, fraccionamientoId: String? = null)
 
     suspend fun trackDelivery(venueId: String, platform: String) {}
+
+    suspend fun trackPlazaRent(plazaId: String, fraccionamientoId: String) {}
 
     suspend fun trackGoogleReview(venueId: String) {}
 

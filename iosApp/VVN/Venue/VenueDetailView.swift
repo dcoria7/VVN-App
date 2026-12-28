@@ -13,7 +13,10 @@ import VvnKit
 struct VenueDetailView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dismiss) private var dismiss
     let venueId: String
+    /// Set when the plaza screen pushed this venue.
+    let fromPlazaId: String?
 
     @State private var model: VenueDetailModel
     @State private var showMapSheet = false
@@ -22,8 +25,9 @@ struct VenueDetailView: View {
     @State private var deliveryLinkFailed = false
     @State private var selectedPhoto: VenuePhotoSelection?
 
-    init(venueId: String) {
+    init(venueId: String, fromPlazaId: String? = nil) {
         self.venueId = venueId
+        self.fromPlazaId = fromPlazaId
         _model = State(initialValue: VenueDetailModel(venueId: venueId))
     }
 
@@ -55,7 +59,9 @@ struct VenueDetailView: View {
         .sheet(item: $safariLink) { link in
             SafariView(url: link.url).ignoresSafeArea()
         }
-        .sheet(isPresented: $showMapSheet) { mapSheet }
+        .sheet(isPresented: $showMapSheet) {
+            if let pin = state.mapPin { VenueMapSheet(title: state.name, pin: pin) }
+        }
         .fullScreenCover(item: $selectedPhoto) { selection in
             VenuePhotoPreview(urls: state.photos.map(\.url), venueName: state.name, initialIndex: selection.index)
         }
@@ -70,11 +76,7 @@ struct VenueDetailView: View {
             // Keep section heights stable to prevent repeated layout in the lazy stack as
             // the gallery and promotions load.
             VStack(alignment: .leading, spacing: 0) {
-                cover
-                    .overlay(alignment: .bottom) {
-                        UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
-                            .fill(Brand.surface).frame(height: 24).accessibilityHidden(true)
-                    }
+                DetailCover(name: state.name, url: state.coverUrl)
                 identity
                 PassportBusinessLink(venueID: venueId).padding(.horizontal, 16)
 
@@ -85,7 +87,7 @@ struct VenueDetailView: View {
                 if state.showRating { rating }
 
                 if let plaza = state.plaza {
-                    PlazaBanner(name: plaza.name, coverUrl: plaza.coverUrl)
+                    plazaBanner(plaza)
                 }
 
                 if state.showHours {
@@ -113,37 +115,24 @@ struct VenueDetailView: View {
         .safeAreaInset(edge: .bottom) { primaryActionBar }
     }
 
-    private var cover: some View {
-        ZStack {
-            RemoteImage(url: state.coverUrl) {
-                LinearGradient(
-                    colors: [Brand.greenLight, Color(hex: 0x145C14)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing,
-                )
-                .overlay(
-                    Text(state.name.prefix(1))
-                        .font(.system(size: 56, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.8)),
-                )
-            }
-            .frame(height: 260)
-            .clipped()
-
-            VStack {
-                Spacer()
-                HStack {
-                    Spacer()
-                    VvnLogo(size: 13)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(Brand.surface, in: .rect(cornerRadius: 14))
+    /// A venue opened from the plaza returns to it, so moving between a plaza and its
+    /// businesses never piles up copies of the same screen.
+    @ViewBuilder
+    private func plazaBanner(_ plaza: VenuePlazaCard) -> some View {
+        let banner = PlazaBanner(name: plaza.name, coverUrl: plaza.coverUrl)
+        if let plazaId = state.venue?.plazaId {
+            Group {
+                if plazaId == fromPlazaId {
+                    Button { dismiss() } label: { banner }
+                } else {
+                    NavigationLink(value: PlazaRoute(id: plazaId)) { banner }
                 }
-                .padding(12)
-                .padding(.bottom, 24)
             }
+            .buttonStyle(.plain)
+            .accessibilityHint("Abre la plaza y sus negocios")
+            .accessibilityIdentifier("venue-plaza")
+            .padding(20)
         }
-        .frame(height: 260)
     }
 
     private var identity: some View {
@@ -207,17 +196,7 @@ struct VenueDetailView: View {
                 Text(text).font(.callout).foregroundStyle(Brand.secondaryText)
             }
             if !state.tags.isEmpty {
-                VenueKeywordLayout(spacing: 8) {
-                    ForEach(state.tags, id: \.self) { tag in
-                        Text(tag)
-                            .font(.subheadline)
-                            .foregroundStyle(Brand.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(Brand.surfaceMuted, in: .capsule)
-                    }
-                }
+                KeywordTags(tags: state.tags)
             }
             if let instagram = state.instagramUrl {
                 Button("Ver Instagram") { safariLink = SafariLink(instagram) }
@@ -246,42 +225,11 @@ struct VenueDetailView: View {
             }
 
             if let pin = state.mapPin {
-                Button { showMapSheet = true } label: {
-                    VenueMapView(pin: pin)
-                        .frame(height: 140)
-                        .clipShape(.rect(cornerRadius: 14))
-                        .overlay(alignment: .bottom) {
-                            Text("Toca para ampliar")
-                                .font(.caption)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .background(Brand.surface.opacity(0.92), in: .capsule)
-                                .padding(8)
-                        }
-                }
-                .buttonStyle(.plain)
+                VenueMapPreview(pin: pin) { showMapSheet = true }
             }
 
             if let directions = state.directions, let pin = state.mapPin {
-                VStack(spacing: 8) {
-                    Button {
-                        DirectionsLauncher.openAppleMaps(pin: pin)
-                    } label: {
-                        Label("Cómo llegar", systemImage: "arrow.triangle.turn.up.right.diamond")
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Brand.green)
-
-                    Button {
-                        DirectionsLauncher.openGoogleMaps(url: directions.googleMaps)
-                    } label: {
-                        Label("Abrir en Google Maps", systemImage: "arrow.up.right.square")
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(Brand.green)
-                }
+                DirectionsButtons(pin: pin, googleMapsUrl: directions.googleMaps)
             }
         }
     }
@@ -531,37 +479,10 @@ struct VenueDetailView: View {
         guard let destination = model.googleReviewOpened(), let url = URL(string: destination) else { return }
         openURL(url) { accepted in if !accepted { deliveryLinkFailed = true } }
     }
-
-    private var mapSheet: some View {
-        NavigationStack {
-            Group {
-                if let pin = state.mapPin {
-                    VenueMapView(pin: pin, interactive: true).ignoresSafeArea(edges: .bottom)
-                }
-            }
-            .navigationTitle(state.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Listo") { showMapSheet = false }
-                }
-                ToolbarItem(placement: .bottomBar) {
-                    if let pin = state.mapPin {
-                        Button {
-                            DirectionsLauncher.openAppleMaps(pin: pin)
-                        } label: {
-                            Label("Cómo llegar", systemImage: "arrow.triangle.turn.up.right.diamond")
-                        }
-                    }
-                }
-            }
-        }
-        .presentationDetents([.large])
-    }
 }
 
 /// Match the web's 48-point base height without adding native button padding twice.
-private struct VenueContactButtonStyle: ButtonStyle {
+struct VenueContactButtonStyle: ButtonStyle {
     var color: Color = Brand.whatsApp
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

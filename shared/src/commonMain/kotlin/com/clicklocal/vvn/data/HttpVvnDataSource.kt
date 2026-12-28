@@ -49,7 +49,7 @@ class HttpVvnDataSource(
     override suspend fun venueDetail(id: String): VenueDetailPayload? =
         read(VenueDetailPayload.serializer(), "venues", id)
     override suspend fun config(): MobileConfig = required(MobileConfig.serializer(), "config")
-    suspend fun plaza(id: String): PlazaPayload? = read(PlazaPayload.serializer(), "plazas", id)
+    override suspend fun plaza(id: String): PlazaPayload? = read(PlazaPayload.serializer(), "plazas", id)
     suspend fun parque(id: String): ParquePayload? = read(ParquePayload.serializer(), "parques", id)
     override suspend fun resolveVenue(path: String): ResolvedVenue? =
         exchange(ResolvedVenue.serializer(), listOf("venues", "resolve"), query = mapOf("path" to path), allowNotFound = true)
@@ -80,7 +80,7 @@ class HttpVvnDataSource(
         require(kind in listOf("view", "whatsapp", "website"))
         write(JsonObject.serializer(), listOf("stats", "venue"), buildJsonObject { put("venueId", venueId); put("kind", kind) })
     }
-    suspend fun recordVvnStat(id: String, kind: String) {
+    override suspend fun recordVvnStat(id: String, kind: String) {
         require(kind in listOf("plaza", "parque"))
         write(JsonObject.serializer(), listOf("stats", "vvn"), buildJsonObject { put("id", id); put("kind", kind) })
     }
@@ -106,6 +106,12 @@ class HttpVvnDataSource(
         write(JsonObject.serializer(), listOf("track"), buildJsonObject {
             put("event", "delivery_tap"); put("entityType", "venue"); put("entityId", venueId)
             put("meta", buildJsonObject { put("delivery_platform", platform) })
+        })
+    }
+    override suspend fun trackPlazaRent(plazaId: String, fraccionamientoId: String) {
+        write(JsonObject.serializer(), listOf("track"), buildJsonObject {
+            put("event", "plaza_rent"); put("entityType", "plaza"); put("entityId", plazaId)
+            put("fraccionamientoId", fraccionamientoId)
         })
     }
     override suspend fun trackGoogleReview(venueId: String) {

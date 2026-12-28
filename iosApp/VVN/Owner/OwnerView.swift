@@ -124,7 +124,7 @@ struct OwnerView: View {
         }
         .sheet(item: $route) { destination in OwnerSectionView(model: model, section: destination.section) }
         .sheet(isPresented: $publicVenue) {
-            if let id = model.document?.venue.id { NavigationStack { VenueDetailView(venueId: id).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { publicVenue = false } } } } }
+            if let id = model.document?.venue.id { NavigationStack { VenueDetailView(venueId: id).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { publicVenue = false } } }.venueDestinations() } }
         }
         .onChange(of: model.document?.venue.id) { _, newValue in if newValue == nil { route = nil } }
     }
