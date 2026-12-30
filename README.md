@@ -566,7 +566,7 @@ a aplicar migraciones. Reglas en
 Más → Mi negocio permite vincular una instalación con una ficha Pro mediante el
 QR emitido desde ese negocio en el admin. El dueño puede editar la ficha por
 apartados, administrar fotos, catálogo, menú/servicios, promociones y novedad.
-Un negocio por instalación; revocación y nuevo QR al cambiar de teléfono o
+Un negocio por instalación y hasta tres teléfonos por negocio; nuevo QR al cambiar de teléfono o
 renovar después de un vencimiento. Diseño con cabecera, tarjetas y textos neutros,
 sin texto verde, también en formularios. Las credenciales se conservan en Keychain
 ThisDeviceOnly/Android Keystore, fuera de backups. API privada y Storage se

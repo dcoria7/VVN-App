@@ -1,5 +1,17 @@
 # Cierres de iteración de las apps VVN
 
+## 2026-12-29 — Varios teléfonos por negocio en Mi negocio (PR #28)
+
+- Decisión del usuario: hasta tres teléfonos por negocio, cada uno con su QR y nombre
+  emitidos desde el admin. Se descartó por ahora invitar desde la app.
+- Las apps solo cambian un texto al vincular, en iOS y Android: «Este teléfono podrá
+  editar la ficha de tu negocio». Las versiones publicadas no necesitan actualizarse.
+- Coordinado con [API #27](https://github.com/dcoria7/VVN-Api/pull/27), fusionado y con su migración aplicada en producción, y
+  [web #155](https://github.com/dcoria7/ClickLocal-Webapp/pull/155), abierto al cierre. [apps #28](https://github.com/dcoria7/VVN-App/pull/28) también sigue abierto.
+- Validación: no se compiló ni se probó en dispositivos en este trabajo.
+- Pendiente: vincular dos teléfonos reales al mismo negocio y confirmar que ambos
+  editan y validan el Pasaporte; incluir el texto en la próxima versión.
+
 ## 2026-12-28 — Botón «Calificar en Google Maps» en fichas Pro (PR #27)
 
 - [PR #27](https://github.com/dcoria7/VVN-App/pull/27), abierto al cierre, coordinado

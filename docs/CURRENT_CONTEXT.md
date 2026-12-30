@@ -1,6 +1,6 @@
 # Contexto vigente de las apps VVN
 
-Actualizado: 28 de diciembre de 2026 (botón de Google Maps), America/Mexico_City. Leer primero al retomar,
+Actualizado: 29 de diciembre de 2026 (varios teléfonos por negocio), America/Mexico_City. Leer primero al retomar,
 junto con [AGENTS.md](../AGENTS.md), [PRODUCT_RULES.md](PRODUCT_RULES.md) y
 [ITERATION_LOG.md](ITERATION_LOG.md). Este resumen expresa las decisiones
 vigentes; las evidencias antiguas conservan su fecha y alcance.
@@ -408,13 +408,14 @@ publicó esta implementación.
 - Más → Mi negocio. Solo propietarios Pro vigentes; vigencia nula sin fin
   programado. Comparar fecha de vigencia con el día de America/Mexico_City según
   contrato, independiente de visibilidad pública del venue.
-- Un negocio por instalación y un dispositivo por negocio. Sin cuenta, contraseña
+- Un negocio por instalación y hasta tres teléfonos por negocio, cada uno con su
+  QR y revocación individual desde el admin. Sin cuenta, contraseña
   ni SMS. QR privado generado por admin, un uso, 24 h; nuevo QR cancela el anterior.
   Mostrar nombre/portada antes de confirmar; previsualizar no consume el QR.
 - Credenciales seguras: Keychain ThisDeviceOnly en iOS y archivo cifrado con
   Android Keystore fuera de backups. No copiar, registrar ni incrustar tokens.
-  Renovar Pro no revive acceso revocado; cambio de teléfono requiere revocación
-  y nuevo QR. No borrar vinculación al instalar una actualización.
+  Renovar Pro no revive acceso revocado; cambio de teléfono requiere nuevo QR y
+  revocar el anterior. No borrar vinculación al instalar una actualización.
 - Guardar publica cambios explícitos; edición conserva borrador y avisa antes de
   descartar. Respetar revisión/conflictos, recarga, errores y límites de archivos.
   No cambiar endpoints, validadores ni permisos por un ajuste visual.
