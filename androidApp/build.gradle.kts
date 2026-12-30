@@ -27,11 +27,11 @@ val productionFirebaseConfig = layout.projectDirectory.file("src/production/goog
 val validateProductionFirebase = tasks.register("validateProductionFirebase") {
     doLast {
         check(productionFirebaseConfig.asFile.isFile) {
-            "Agrega androidApp/src/production/google-services.json antes de generar el AAB."
+            "Agrega androidApp/src/production/google-services.json para la app Firebase com.dc.vvn antes de compilar Android producción (APK o AAB)."
         }
     }
 }
-tasks.matching { it.name == "preProductionReleaseBuild" }.configureEach {
+tasks.matching { it.name == "preProductionDebugBuild" || it.name == "preProductionReleaseBuild" }.configureEach {
     dependsOn(validateProductionFirebase)
 }
 
@@ -69,7 +69,7 @@ android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.clicklocal.vvn"
+        applicationId = "com.dc.vvn"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
@@ -138,7 +138,11 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-messaging")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:${libs.versions.coroutines.get()}")
-    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    implementation("androidx.camera:camera-camera2:1.6.2")
+    implementation("androidx.camera:camera-lifecycle:1.6.2")
+    implementation("androidx.camera:camera-view:1.6.2")
+    implementation("androidx.camera:camera-mlkit-vision:1.6.2")
     implementation("androidx.exifinterface:exifinterface:1.4.2")
 
     implementation(libs.androidx.core.ktx)
