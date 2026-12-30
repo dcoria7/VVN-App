@@ -2,10 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- This app only reads from the network and does not request location, camera or
-         storage permissions. Request ACCESS_COARSE_LOCATION if a nearby businesses feature
-         is added. -->
+    <!-- The in-app QR scanner requests camera permission when opened. No location or
+         storage permission is required. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Declare WhatsApp and mapping apps for package visibility when opening implicit
          intents on Android 11 and later. -->
@@ -46,7 +47,6 @@
                 android:resource="@xml/promotion_share_paths" />
         </provider>
 
-        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="vvn_updates" />
