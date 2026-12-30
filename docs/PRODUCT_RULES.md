@@ -999,7 +999,8 @@ en este documento. Consultar CURRENT_CONTEXT.md para el estado de implementació
   reglas de visibilidad pública de una ficha. Vigencia nula: sin vencimiento
   programado. La fecha del admin se conserva como fecha UTC y se compara con el
   día vigente en America/Mexico_City; es válida hasta terminar ese día local.
-- Un negocio por instalación y una instalación autorizada por negocio. Sin
+- Un negocio por instalación y hasta tres instalaciones autorizadas por negocio,
+  cada una con su QR, su nombre y revocación individual desde el admin. Sin
   cuenta, contraseña ni SMS. No identificar al dueño con número celular,
   identificador de visitante o token push.
 - El admin genera el QR desde la ficha del venue: queda asociado a ese venue_id.
@@ -1022,9 +1023,11 @@ en este documento. Consultar CURRENT_CONTEXT.md para el estado de implementació
   prueba se excluyen de las rutas públicas. Probar también que el QR emitido
   no se canjea dos veces desde dispositivos distintos y que una URL revocada
   deja de emitir.
-- Revocar primero desde el admin antes de cambiar de dispositivo. Reinstalar,
-  perder credenciales o cambiar de teléfono requiere revocación y un nuevo QR.
-- Vencer Pro o retirar el plan revoca la vinculación; renovar no la restaura.
+- Reinstalar, perder credenciales o cambiar de teléfono requiere un nuevo QR.
+  Revocar desde el admin el teléfono anterior: ocupa uno de los tres lugares y
+  revocarlo no afecta a los demás. Todos tienen los mismos permisos y pueden
+  validar el Pasaporte.
+- Vencer Pro o retirar el plan revoca todos los teléfonos; renovar no los restaura.
 - El dueño publica al guardar. Puede cambiar nombre, categoría, descripción,
   contactos, ubicación y pin, horarios, logo/portada/galería, menú/productos,
   servicios, catálogo PDF, promociones/cupones y novedad del día.

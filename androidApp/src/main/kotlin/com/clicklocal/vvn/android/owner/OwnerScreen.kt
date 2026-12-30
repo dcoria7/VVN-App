@@ -148,7 +148,7 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
                 },enabled=!model.busy,modifier=Modifier.fillMaxWidth()){Text("Escanear QR de acceso")}}
                 model.preview?.let { preview->
                     item{preview.coverUrl?.let { AsyncImage(it,preview.name,Modifier.fillMaxWidth().height(160.dp),contentScale=ContentScale.Crop) }}
-                    item{Text(preview.name,style=MaterialTheme.typography.titleLarge);Text("Este teléfono será el único autorizado para editar la ficha.")}
+                    item{Text(preview.name,style=MaterialTheme.typography.titleLarge);Text("Este teléfono podrá editar la ficha de tu negocio.")}
                     item{Button(onClick=model::claim,enabled=!model.busy,modifier=Modifier.fillMaxWidth()){Text("Vincular este teléfono")};TextButton(onClick=model::cancelPreview,enabled=!model.busy){Text("Cancelar")}}
                 }
             } else if(editing!=null) {
