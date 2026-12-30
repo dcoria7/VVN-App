@@ -999,7 +999,8 @@ en este documento. Consultar CURRENT_CONTEXT.md para el estado de implementació
   reglas de visibilidad pública de una ficha. Vigencia nula: sin vencimiento
   programado. La fecha del admin se conserva como fecha UTC y se compara con el
   día vigente en America/Mexico_City; es válida hasta terminar ese día local.
-- Un negocio por instalación y una instalación autorizada por negocio. Sin
+- Un negocio por instalación y hasta tres instalaciones autorizadas por negocio,
+  cada una con su QR, su nombre y revocación individual desde el admin. Sin
   cuenta, contraseña ni SMS. No identificar al dueño con número celular,
   identificador de visitante o token push.
 - El admin genera el QR desde la ficha del venue: queda asociado a ese venue_id.

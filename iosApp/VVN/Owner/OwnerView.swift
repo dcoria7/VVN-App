@@ -89,7 +89,7 @@ struct OwnerView: View {
                                     .clipShape(.rect(cornerRadius: 14))
                             }
                             Text(preview.name).font(.headline).foregroundStyle(Brand.charcoal)
-                            Text("Este teléfono será el único autorizado para editar la ficha.")
+                            Text("Este teléfono podrá editar la ficha de tu negocio.")
                                 .font(.subheadline).foregroundStyle(Brand.secondaryText)
                             Button("Vincular este teléfono") { Task { await model.claim() } }.buttonStyle(OwnerPrimaryButtonStyle())
                             Button("Cancelar") { model.cancelPreview() }.frame(minHeight: 44)
