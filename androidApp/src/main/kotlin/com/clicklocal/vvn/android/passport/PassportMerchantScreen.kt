@@ -3,15 +3,17 @@ package com.clicklocal.vvn.android.passport
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import com.clicklocal.vvn.android.common.rememberKeyboardDismissModifier
+import com.clicklocal.vvn.android.common.QrScannerDialog
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -20,13 +22,13 @@ import com.clicklocal.vvn.BuildConfig
 import com.clicklocal.vvn.android.owner.OwnerSessionStore
 import com.clicklocal.vvn.data.PassportResponse
 import com.clicklocal.vvn.data.VvnApiException
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,7 +50,9 @@ fun PassportMerchantScreen(owner: OwnerSessionStore.Session?, onClose: () -> Uni
     var condition by remember { mutableStateOf("") }
     var reward by remember { mutableStateOf("") }
     var end by remember { mutableStateOf("") }
+    var choosingEnd by remember { mutableStateOf(false) }
     var target by remember { mutableStateOf("4") }
+    var scanning by remember { mutableStateOf(false) }
 
     suspend fun request(op: String, type: String? = null, code: String? = null): PassportResponse {
         val credentials = checkNotNull(access)
@@ -91,26 +95,21 @@ fun PassportMerchantScreen(owner: OwnerSessionStore.Session?, onClose: () -> Uni
         overview = request("history")
     }
 
-    fun scan(type: String) {
-        kind = type; message = null; error = null
-        val scanOptions = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
-        GmsBarcodeScanning.getClient(context, scanOptions).startScan()
-            .addOnSuccessListener { barcode ->
-                val code = barcode.rawValue ?: return@addOnSuccessListener
-                scope.launch { perform {
-                    if (type == "access") {
-                        claim(code)
-                        overview = request("history")
-                    } else {
-                        val response = request("preview", type, code)
-                        if (response.status == "confirmed") completed(response)
-                        else { payload = code; preview = response; selected = emptySet() }
-                    }
-                } }
+    fun acceptCode(type: String, code: String) {
+        scope.launch { perform {
+            if (type == "access") {
+                claim(code)
+                overview = request("history")
+            } else {
+                val response = request("preview", type, code)
+                if (response.status == "confirmed") completed(response)
+                else { payload = code; preview = response; selected = emptySet() }
             }
-            .addOnFailureListener { error = "No se pudo abrir el escáner. Revisa Google Play Services e intenta de nuevo." }
+        } }
     }
-
+    fun scan(type: String) {
+        kind = type; message = null; error = null; scanning = true
+    }
     LaunchedEffect(Unit) {
         if (access == null) access = withContext(Dispatchers.IO) { store.read() }
         if (access != null) load()
@@ -151,10 +150,16 @@ fun PassportMerchantScreen(owner: OwnerSessionStore.Session?, onClose: () -> Uni
                     item { OutlinedTextField(condition, { condition = it }, label = { Text("Compra elegible") }) }
                     item { OutlinedTextField(reward, { reward = it }, label = { Text("Premio") }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)) }
                     item { OutlinedTextField(target, { target = it }, label = { Text("Número de compras") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)) }
-                    item { OutlinedTextField(end, { end = it }, label = { Text("Vigente hasta (AAAA-MM-DD)") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })) }
                     item {
-                        Button(enabled = !busy && title.isNotBlank() && condition.isNotBlank() && reward.isNotBlank() && target.toIntOrNull() in 2..12 && end.length == 10,
+                        Text("Vigente hasta", style = MaterialTheme.typography.labelLarge)
+                        OutlinedButton(onClick = { focusManager.clearFocus(); choosingEnd = true },
+                            enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .semantics { contentDescription = "Vigente hasta, ${end.ifEmpty { "Elegir fecha" }}" }) {
+                            Text(end.ifEmpty { "Elegir fecha" })
+                        }
+                    }
+                    item {
+                        Button(enabled = !busy && title.isNotBlank() && condition.isNotBlank() && reward.isNotBlank() && target.toIntOrNull() in 2..12 && runCatching { LocalDate.parse(end) }.isSuccess,
                             onClick = { focusManager.clearFocus(); scope.launch { perform {
                                 request("configure"); configuring = false; message = "Reto publicado"
                             } } }) { Text("Publicar pasaporte") }
@@ -182,4 +187,25 @@ fun PassportMerchantScreen(owner: OwnerSessionStore.Session?, onClose: () -> Uni
             }
         }
     }
+    if (choosingEnd) {
+        val initial = runCatching { LocalDate.parse(end).toEpochDay() * 86_400_000L }.getOrNull()
+        val picker = rememberDatePickerState(initialSelectedDateMillis = initial)
+        DatePickerDialog(
+            onDismissRequest = { choosingEnd = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    picker.selectedDateMillis?.let {
+                        end = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()
+                    }
+                    choosingEnd = false
+                }, enabled = picker.selectedDateMillis != null) { Text("Aceptar") }
+            },
+            dismissButton = { TextButton(onClick = { choosingEnd = false }) { Text("Cancelar") } },
+        ) { DatePicker(state = picker) }
+    }
+    if (scanning) QrScannerDialog(
+        title = if (kind == "access") "Escanear QR de acceso" else if (kind == "purchase") "Validar compra" else "Validar canje",
+        onDismiss = { scanning = false },
+        onCode = { code -> scanning = false; acceptCode(kind, code) },
+    )
 }
