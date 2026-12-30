@@ -27,8 +27,9 @@ de publicación se registra en el último cierre y no se infiere de esos informe
   configuración Firebase para cada ID y nueva asociación web de App Links.
   El PR web #157 está abierto y el usuario negó autorización para fusionarlo;
   no presentar el nuevo paquete como asociado en producción.
-- Estado: código preparado y revisión estática; faltan build con Firebase del
-  nuevo paquete, instalación y prueba de cámara, permisos, QR y enlaces en
+- Estado: código preparado y revisión estática; el JSON de Firebase producción
+  del nuevo paquete fue entregado localmente, comprobado e ignorado por Git.
+  Faltan build, instalación y prueba de cámara, permisos, QR y enlaces en
   Android físico. No tomar el build anterior del paquete viejo como validación.
 
 
@@ -62,7 +63,7 @@ la introducción y Empezar abre Descubre. Ahora no en el paso 3 avanza a Pasapor
   el 30 de diciembre, Debug y Release de producción validan la presencia del
   archivo durante la build. El ID vigente de Android es `com.dc.vvn` en
   producción y `com.dc.vvn.staging` en staging; Firebase debe usar esos IDs.
-  Pendiente agregar la configuración local, recompilar
+  El JSON correcto se agregó localmente el 30 de diciembre; pendiente recompilar
   y validar permiso y entrega en el teléfono; no versionar el JSON.
 - Conceder en el paso tres del onboarding habilita la suscripción y la medición de
   aperturas (decisión de Daniel, 8 dic 2026). El texto del paso lo explica y la
