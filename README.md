@@ -233,7 +233,7 @@ de consumir una respuesta y verifica el ambiente antes de su primer POST.
 | | Staging | Production |
 |---|---|---|
 | API | Local por defecto, conectada a `vvn-pruebas` | `https://api.vivevallenorte.com/api/v1` |
-| Android | `com.clicklocal.vvn.staging` | `com.clicklocal.vvn` |
+| Android | `com.dc.vvn.staging` | `com.dc.vvn` |
 | iOS (plantilla) | `com.dc.vvn.staging` | `com.dc.vvn` |
 | Datos y visitante | Preferencias independientes por instalación | Preferencias independientes por instalación |
 
