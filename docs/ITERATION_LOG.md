@@ -7,7 +7,7 @@
 - Las apps solo cambian un texto al vincular, en iOS y Android: «Este teléfono podrá
   editar la ficha de tu negocio». Las versiones publicadas no necesitan actualizarse.
 - Coordinado con [API #27](https://github.com/dcoria7/VVN-Api/pull/27), fusionado y con su migración aplicada en producción, y
-  [web #155](https://github.com/dcoria7/ClickLocal-Webapp/pull/155), abierto al cierre. [apps #28](https://github.com/dcoria7/VVN-App/pull/28) también sigue abierto.
+  [web #155](https://github.com/dcoria7/ClickLocal-Webapp/pull/155), también fusionado. [apps #28](https://github.com/dcoria7/VVN-App/pull/28) sigue abierto.
 - Validación: no se compiló ni se probó en dispositivos en este trabajo.
 - Pendiente: vincular dos teléfonos reales al mismo negocio y confirmar que ambos
   editan y validan el Pasaporte; incluir el texto en la próxima versión.
