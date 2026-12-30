@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.ui.Alignment
@@ -29,8 +31,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.text.input.ImeAction
 import com.clicklocal.vvn.android.common.rememberKeyboardDismissModifier
+import com.clicklocal.vvn.android.common.QrScannerDialog
 import com.clicklocal.vvn.android.theme.vvn
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
@@ -39,9 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.clicklocal.vvn.owner.*
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,6 +68,12 @@ fun OwnerScreen(onBack:()->Unit,onViewVenue:(String)->Unit,model:OwnerViewModel=
 @Composable
 private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, model: OwnerViewModel) {
     val context=LocalContext.current
+    var scannerVisible by remember { mutableStateOf(false) }
+    if (scannerVisible) QrScannerDialog(
+        title = "Escanear QR de acceso",
+        onDismiss = { scannerVisible = false },
+        onCode = { scannerVisible = false; model.scan(it) },
+    )
     var section by remember { mutableStateOf<OwnerSection?>(null) }
     var editing by remember { mutableStateOf<OwnerRecord?>(null) }
     var revision by remember { mutableLongStateOf(0) }
@@ -141,11 +148,10 @@ private fun OwnerContent(onBack: () -> Unit, onViewVenue: (String) -> Unit, mode
                 if(model.preview==null && passportAvailable) item {
                     TextButton(onClick = { passport = true }) { Text("Validar Pasaporte VVN") }
                 }
-                if(model.preview==null && model.canScanAccess)item{Button(onClick={
-                    GmsBarcodeScanning.getClient(context,GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()).startScan()
-                        .addOnSuccessListener{it.rawValue?.let(model::scan)}
-                        .addOnFailureListener{model.error="No se pudo abrir el escáner. Revisa que Google Play Services esté actualizado e intenta de nuevo."}
-                },enabled=!model.busy,modifier=Modifier.fillMaxWidth()){Text("Escanear QR de acceso")}}
+                if(model.preview==null && model.canScanAccess)item {
+                    Button(onClick = { scannerVisible = true }, enabled = !model.busy,
+                        modifier = Modifier.fillMaxWidth()) { Text("Escanear QR de acceso") }
+                }
                 model.preview?.let { preview->
                     item{preview.coverUrl?.let { AsyncImage(it,preview.name,Modifier.fillMaxWidth().height(160.dp),contentScale=ContentScale.Crop) }}
                     item{Text(preview.name,style=MaterialTheme.typography.titleLarge);Text("Este teléfono podrá editar la ficha de tu negocio.")}
@@ -268,7 +274,20 @@ private fun OwnerFieldView(field:OwnerField,value:String,busy:Boolean,isLastText
     crop?.let { bitmap->OwnerCropDialog(bitmap,if(field.key=="logo_url")1f else 4f/3f,onDismiss={crop=null},onConfirm={bytes->crop=null;onUpload(bytes,"image/jpeg")}) }
     when(field.kind) {
         "bool" -> Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(field.label,Modifier.weight(1f));Switch(value=="true",onCheckedChange={onChange(it.toString())},enabled=!busy)}
-        "choice" -> Column {Text(field.label,style=MaterialTheme.typography.labelLarge);field.options.forEach { option->Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){RadioButton(value==option,onClick={onChange(option)},enabled=!busy);TextButton(onClick={onChange(option)},enabled=!busy){Text(OwnerForms.optionLabel(option))}}}}
+        "choice" -> Column(Modifier.selectableGroup()) {
+            Text(field.label, style = MaterialTheme.typography.labelLarge)
+            field.options.forEach { option ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(selected = value == option, enabled = !busy, role = Role.RadioButton,
+                            onClick = { onChange(option) }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = value == option, onClick = null, enabled = !busy)
+                    Text(OwnerForms.optionLabel(option))
+                }
+            }
+        }
         "date" -> Column {
             Text(field.label,style=MaterialTheme.typography.titleSmall)
             OutlinedButton(onClick={
@@ -294,27 +313,88 @@ private fun OwnerFieldView(field:OwnerField,value:String,busy:Boolean,isLastText
 /** Tipos que se editan con un campo de texto (rama `else` de [OwnerFieldView]). */
 private fun isOwnerTextField(kind:String)=kind !in setOf("bool","choice","date","image","pdf")
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OwnerHoursEditor(value:String,onChange:(String)->Unit) {
     val days=runCatching{Json.parseToJsonElement(value).jsonArray}.getOrNull()
     fun defaults()=JsonArray(List(7){buildJsonObject{put("closed",false);put("open","09:00");put("close","18:00")}})
     fun update(index:Int,day:JsonObject){onChange(JsonArray((days?:defaults()).toMutableList().also{it[index]=day}).toString())}
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Horario semanal");Switch(days!=null,onCheckedChange={onChange(if(it)defaults().toString() else "null")})}
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+            value = days != null, role = Role.Switch,
+            onValueChange = { onChange(if (it) defaults().toString() else "null") },
+        ), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Horario semanal"); Switch(days != null, onCheckedChange = null)
+        }
         days?.forEachIndexed { index, element->
             val day=element.jsonObject;val closed=day["closed"]?.jsonPrimitive?.booleanOrNull==true
             val ranges=day["intervals"]?.jsonArray ?: JsonArray(listOf(buildJsonObject{put("open",day["open"]?:JsonPrimitive("09:00"));put("close",day["close"]?:JsonPrimitive("18:00"))}))
             fun setRanges(next:List<JsonElement>){update(index,JsonObject(day+mapOf("intervals" to JsonArray(next),"open" to next.first().jsonObject["open"]!!,"close" to next.first().jsonObject["close"]!!)))}
             Text(listOf("Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo")[index],style=MaterialTheme.typography.titleSmall)
-            Row{Checkbox(!closed,onCheckedChange={update(index,JsonObject(day+("closed" to JsonPrimitive(!it))))});Text(if(closed)"Cerrado" else "Abierto")}
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                value = !closed, role = Role.Checkbox,
+                onValueChange = { update(index, JsonObject(day + ("closed" to JsonPrimitive(!it)))) },
+            ), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(!closed, onCheckedChange = null)
+                Text(if (closed) "Cerrado" else "Abierto")
+            }
             if(!closed)ranges.forEachIndexed { ri,range->
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    listOf("open" to "Abre","close" to "Cierra").forEach { (key,label)->OutlinedTextField(range.jsonObject[key]!!.jsonPrimitive.content,onValueChange={text->setRanges(ranges.toMutableList().also{it[ri]=JsonObject(range.jsonObject+(key to JsonPrimitive(text)))})},label={Text("$label (HH:mm)")},modifier=Modifier.weight(1f),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number,imeAction=ImeAction.Next))}
+                    listOf("open" to "Abre", "close" to "Cierra").forEach { (key, label) ->
+                        OwnerTimeField(
+                            label = "${listOf("Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo")[index]}, intervalo ${ri + 1}: $label",
+                            value = range.jsonObject[key]!!.jsonPrimitive.content,
+                            onChange = { time ->
+                                setRanges(ranges.toMutableList().also {
+                                    it[ri] = JsonObject(range.jsonObject + (key to JsonPrimitive(time)))
+                                })
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                     if(ranges.size>1)TextButton(onClick={setRanges(ranges.filterIndexed{i,_->i!=ri})}){Text("Quitar")}
                 }
             }
             if(!closed&&ranges.size<3)TextButton(onClick={setRanges(ranges+buildJsonObject{put("open","16:00");put("close","20:00")})}){Text("Agregar intervalo")}
             TextButton(onClick={onChange(JsonArray(List(7){day}).toString())}){Text("Copiar a todos los días")}
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OwnerTimeField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    var choosing by remember { mutableStateOf(false) }
+    Column(modifier) {
+        Text(label.substringAfter(": "), style = MaterialTheme.typography.labelMedium)
+        OutlinedButton(onClick = { choosing = true },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
+                contentDescription = "$label, $value"
+            }) {
+            Text(value)
+        }
+    }
+    if (choosing) {
+        val parts = value.split(':').mapNotNull(String::toIntOrNull)
+        val picker = rememberTimePickerState(
+            initialHour = parts.getOrNull(0)?.takeIf { it in 0..23 } ?: 9,
+            initialMinute = parts.getOrNull(1)?.takeIf { it in 0..59 } ?: 0,
+            is24Hour = true,
+        )
+        androidx.compose.ui.window.Dialog(onDismissRequest = { choosing = false }) {
+            Surface(shape = RoundedCornerShape(28.dp)) {
+                Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(label, style = MaterialTheme.typography.titleMedium)
+                    TimePicker(state = picker)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { choosing = false }) { Text("Cancelar") }
+                        TextButton(onClick = {
+                            onChange("%02d:%02d".format(java.util.Locale.ROOT, picker.hour, picker.minute))
+                            choosing = false
+                        }) { Text("Aceptar") }
+                    }
+                }
+            }
         }
     }
 }
