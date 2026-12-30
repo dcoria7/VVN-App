@@ -33,10 +33,11 @@ publicó esta implementación.
 **Android, 30 de diciembre:** el APK ProductionDebug se pudo compilar sin
 `androidApp/src/production/google-services.json`. Sin ese archivo Firebase no
 se inicializa, `push.available` es falso y el onboarding omite la solicitud de
-notificaciones. El checkout actual no contiene ese archivo. Se agregó una
+notificaciones. El usuario agregó el JSON local para `com.dc.vvn`; se comprobó
+que coincide con la app Android y el proyecto Firebase iOS de producción,
+y Git lo ignora. Se agregó una
 validación de build también para ProductionDebug, además de Release, para no
-repetir una instalación sin push. Pendiente obtener de Firebase el archivo de
-la app Android `com.dc.vvn`, recompilar e instalar, y comprobar el
+repetir una instalación sin push. Pendiente recompilar e instalar, y comprobar el
 permiso y una entrega real en el dispositivo. No registrar el JSON en Git.
 
 **Identificador Android, 30 de diciembre:** `applicationId` de producción es
@@ -67,7 +68,8 @@ publicación.
 - El usuario compiló `assembleProductionDebug` con éxito en 46 s antes del
   cambio de `applicationId` y la validación de Firebase para Debug. Esta build
   anterior no acredita el código nuevo, la instalación, el permiso ni lectura
-  de QR. Recompilar con el JSON Firebase de `com.dc.vvn`, instalar y probar en
+  de QR. El JSON correcto de `com.dc.vvn` está disponible localmente; recompilar,
+  instalar y probar en
   Android físico. El nuevo paquete no actualiza la instalación anterior.
 
 ## Primera versión para tiendas
