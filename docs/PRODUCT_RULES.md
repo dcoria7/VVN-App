@@ -1,10 +1,36 @@
 # VVN: reglas de producto y memoria de aplicaciones
 
-Última actualización: 7 de diciembre de 2026, hora de Ciudad de México.
+Última actualización: 30 de diciembre de 2026, hora de Ciudad de México.
 
 Estado vigente resumido: [CURRENT_CONTEXT.md](CURRENT_CONTEXT.md). Los apartados
 de validación con fechas anteriores son evidencia histórica; el estado actual
 de publicación se registra en el último cierre y no se infiere de esos informes.
+
+## Android — escaneo y controles de formulario (30 de diciembre)
+
+- Más → Mi negocio → Escanear QR de acceso muestra la cámara dentro de la app;
+  el código está en una Mac u otra pantalla. Pasaporte reutiliza el mismo lector
+  para acceso, compras y canjes. CameraX y ML Kit con lector QR incluido evitan
+  descargar el módulo de Google Code Scanner al usarlo. Solicitar CAMERA solo
+  al entrar, revalidar el permiso al regresar de Ajustes y liberar cámara y
+  analizador al cerrar. Mantener previsualización y confirmación antes de
+  vincular el teléfono; ningún cambio de contrato de QR ni permisos de dueño.
+- En formularios de Mi negocio, selección única por fila completa con semántica
+  de radio; horario semanal y estado abierto por día activables desde toda la
+  fila. Elegir horas con TimePicker de 24 h y guardar `HH:mm`, incluidos hasta
+  tres intervalos por día. En Pasaporte, elegir vigencia con DatePicker y
+  guardar fecha ISO `AAAA-MM-DD` sin cambiar validaciones ni límites de negocio.
+- El `applicationId` Android es `com.dc.vvn` en producción y
+  `com.dc.vvn.staging` en staging, igual que los bundle IDs de iOS. El namespace
+  Kotlin interno puede seguir `com.clicklocal.vvn`. Cambiar el ID instala otra
+  app: preferencias, consentimiento y vínculo Mi negocio no migran. Requiere
+  configuración Firebase para cada ID y nueva asociación web de App Links.
+  El PR web #157 está abierto y el usuario negó autorización para fusionarlo;
+  no presentar el nuevo paquete como asociado en producción.
+- Estado: código preparado y revisión estática; el JSON de Firebase producción
+  del nuevo paquete fue entregado localmente, comprobado e ignorado por Git.
+  Faltan build, instalación y prueba de cámara, permisos, QR y enlaces en
+  Android físico. No tomar el build anterior del paquete viejo como validación.
 
 
 ## Onboarding nativo — 7 de diciembre de 2026
@@ -31,6 +57,14 @@ la introducción y Empezar abre Descubre. Ahora no en el paso 3 avanza a Pasapor
   hacen desde Más/Ajustes. iOS comprueba `.notDetermined` y también evita carreras
   con el sync de primer plano. Android 13+ usa Activity Result; versiones anteriores
   ofrecen consentimiento mediante AlertDialog nativo porque no tienen ese permiso.
+- En Android la petición depende de Firebase configurado (`push.available`). El
+  APK ProductionDebug del 29 de diciembre se generó sin
+  `src/production/google-services.json` y por eso no apareció el permiso. Desde
+  el 30 de diciembre, Debug y Release de producción validan la presencia del
+  archivo durante la build. El ID vigente de Android es `com.dc.vvn` en
+  producción y `com.dc.vvn.staging` en staging; Firebase debe usar esos IDs.
+  El JSON correcto se agregó localmente el 30 de diciembre; pendiente recompilar
+  y validar permiso y entrega en el teléfono; no versionar el JSON.
 - Conceder en el paso tres del onboarding habilita la suscripción y la medición de
   aperturas (decisión de Daniel, 8 dic 2026). El texto del paso lo explica y la
   medición se apaga en Más → Privacidad y datos. La petición de respaldo en el inicio
@@ -1075,6 +1109,13 @@ en este documento. Consultar CURRENT_CONTEXT.md para el estado de implementació
   por las cachés/CDN de los despliegues reales. El emulador Android tuvo un fallo
   del sistema durante la comprobación visual; se recuperó mediante arranque en frío
   y se verificó después la apertura de Mi negocio y su acción de escaneo.
+- Android (cambio local del 29 de diciembre, pendiente de build y prueba física):
+  Mi negocio y Pasaporte abren una vista de cámara dentro de la app para leer el
+  QR mostrado en otra pantalla. CameraX y ML Kit con modelo incluido reemplazan
+  el Google Code Scanner descargado mediante Play Services. Pedir permiso de
+  cámara al entrar y comprobarlo de nuevo al volver de Ajustes. No cambiar el
+  contrato de acceso, previsualización ni canje. Comprobar el permiso, la vista
+  previa, la lectura y el cierre en el Android físico antes de publicar.
 - API y admin fusionados y desplegados; esquema de propietarios confirmado en
   producción. Esta verificación no generó QR ni modificó datos de producción.
   Falta confirmar el valor de VVN_OWNER_ENVIRONMENT en Vercel y realizar el

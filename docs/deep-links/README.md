@@ -1,4 +1,13 @@
-# Enlaces de VVN — estado del 6 de diciembre de 2026
+# Enlaces de VVN — evidencia del 6 de diciembre de 2026
+
+Actualización local del 30 de diciembre: Android cambia su `applicationId` a
+`com.dc.vvn` (`com.dc.vvn.staging` en staging). La evidencia de compilación,
+firma y asociación web del 6 de diciembre corresponde al paquete anterior
+`com.clicklocal.vvn` y no verifica el nuevo. [Web PR #157](https://github.com/dcoria7/ClickLocal-Webapp/pull/157)
+agrega `com.dc.vvn` con la misma huella debug local verificada, conserva el
+paquete anterior y actualiza la prueba. Pendiente fusionar y desplegar, verificar
+el JSON público y probar el enlace real en Android. Al distribuir por Google
+Play, agregar también la huella de Play App Signing.
 
 ## Alcance y publicación
 
@@ -64,8 +73,8 @@ Instalar sobre la app existente, conservando progreso y acceso de propietario.
 En Android 12 o posterior, después de instalar la APK y con internet:
 
 ```sh
-adb shell pm verify-app-links --re-verify com.clicklocal.vvn
-adb shell pm get-app-links com.clicklocal.vvn
+adb shell pm verify-app-links --re-verify com.dc.vvn
+adb shell pm get-app-links com.dc.vvn
 ```
 
 APK local: `androidApp/build/outputs/apk/production/debug/androidApp-production-debug.apk`.

@@ -1,6 +1,6 @@
 # Contexto vigente de las apps VVN
 
-Actualizado: 29 de diciembre de 2026 (varios teléfonos por negocio), America/Mexico_City. Leer primero al retomar,
+Actualizado: 30 de diciembre de 2026 (Android QR, UI e identificador), America/Mexico_City. Leer primero al retomar,
 junto con [AGENTS.md](../AGENTS.md), [PRODUCT_RULES.md](PRODUCT_RULES.md) y
 [ITERATION_LOG.md](ITERATION_LOG.md). Este resumen expresa las decisiones
 vigentes; las evidencias antiguas conservan su fecha y alcance.
@@ -20,7 +20,8 @@ falta Android. Reglas y pendientes en [PRODUCT_RULES.md](PRODUCT_RULES.md).
 Cuatro pasos nativos: negocios → novedades → notificaciones → Pasaporte.
 Fotos reales de Dany Pizza/Bubbles Pets y libreta basada en el papel existente.
 Permiso al llegar al paso 3; si Omitir salta ese paso, petición en Descubre.
-Sin repetir una negativa ni habilitar medición de aperturas. Preferencia local
+Sin repetir una negativa; al conceder se habilita medición de aperturas según
+la decisión del 8 de diciembre. Preferencia local
 para no repetir el onboarding y enlaces pendientes conservados. Detalles y
 validaciones en PRODUCT_RULES.md. Entrega en
 [PR #4](https://github.com/dcoria7/VVN-App/pull/4), abierto desde `main` después
@@ -28,6 +29,48 @@ de mergear el PR #3. Builds integrados aprobados el 8 de diciembre (Android
 staging, simulador iOS) y pruebas compartidas en verde. Falta prueba visual e
 interactiva en ambas plataformas y en dispositivo físico; no se instaló ni
 publicó esta implementación.
+
+**Android, 30 de diciembre:** el APK ProductionDebug se pudo compilar sin
+`androidApp/src/production/google-services.json`. Sin ese archivo Firebase no
+se inicializa, `push.available` es falso y el onboarding omite la solicitud de
+notificaciones. El usuario agregó el JSON local para `com.dc.vvn`; se comprobó
+que coincide con la app Android y el proyecto Firebase iOS de producción,
+y Git lo ignora. Se agregó una
+validación de build también para ProductionDebug, además de Release, para no
+repetir una instalación sin push. Pendiente recompilar e instalar, y comprobar el
+permiso y una entrega real en el dispositivo. No registrar el JSON en Git.
+
+**Identificador Android, 30 de diciembre:** `applicationId` de producción es
+`com.dc.vvn` y staging `com.dc.vvn.staging`, alineados con los bundle IDs de
+iOS. El namespace Kotlin `com.clicklocal.vvn` sigue siendo interno. El nuevo
+ID se instala como otra app frente a `com.clicklocal.vvn`: datos locales,
+consentimientos y vinculación de Mi negocio no migran automáticamente. Firebase
+debe registrar las dos apps Android nuevas y entregar JSON que coincidan con
+cada ID. [Web PR #157](https://github.com/dcoria7/ClickLocal-Webapp/pull/157)
+abierto: añade `com.dc.vvn` al `assetlinks.json` de www con la huella debug
+local verificada, conserva el paquete anterior y prueba ambas entradas. No se
+ha fusionado ni desplegado; después toca verificar en Android. Antes de
+distribuir por Play, sumar la huella de Play App Signing. Nada de esto implica
+publicación.
+
+## Ajustes Android del 30 de diciembre
+
+- Mi negocio y Pasaporte abren una cámara dentro de la app para leer un QR
+  mostrado en otra pantalla. CameraX + ML Kit incluido en el APK sustituyen el
+  Google Code Scanner que dependía de un módulo descargado por Play Services.
+  Permiso de cámara al abrir, nueva comprobación al volver de Ajustes y cierre
+  de recursos al salir. No se modifican el QR, su vigencia ni el canje en API.
+- Formularios de Mi negocio: grupo de opciones con selección única y filas
+  enteras accesibles; interruptores y casillas operables desde toda la fila;
+  horas con selector Material 3 de 24 h y persistencia `HH:mm`. En la
+  configuración de Pasaporte, fecha con calendario nativo y persistencia ISO
+  `AAAA-MM-DD`. Conservar límites, validadores y contrato de guardado existentes.
+- El usuario compiló `assembleProductionDebug` con éxito en 46 s antes del
+  cambio de `applicationId` y la validación de Firebase para Debug. Esta build
+  anterior no acredita el código nuevo, la instalación, el permiso ni lectura
+  de QR. El JSON correcto de `com.dc.vvn` está disponible localmente; recompilar,
+  instalar y probar en
+  Android físico. El nuevo paquete no actualiza la instalación anterior.
 
 ## Primera versión para tiendas
 
@@ -146,6 +189,14 @@ publicó esta implementación.
   y declaraciones de tienda. En las notas de App Review, incluir la URL
   privada del generador y la ruta **Más → Mi negocio → Escanear QR de acceso**.
   El revisor abre el enlace en otra pantalla, genera un QR nuevo y escanea.
+- **29 de diciembre, Android QR (cambio local pendiente de compilar):** el
+  escáner de Mi negocio y el del Pasaporte muestran la cámara dentro de la app
+  mediante CameraX y leen QR con ML Kit incluido en el APK. Se retiró el
+  Google Code Scanner que exigía descargar un módulo de Play Services. El QR
+  se muestra en la Mac u otra pantalla; Android pide permiso de cámara al
+  abrir el escáner y vuelve a comprobarlo al regresar de Ajustes. Falta
+  compilar, instalar y probar lectura real en el teléfono conectado. Esta
+  sesión no pudo ejecutar Gradle ni ADB por restricciones del entorno.
 
 ## Alcance y fuentes de verdad
 
