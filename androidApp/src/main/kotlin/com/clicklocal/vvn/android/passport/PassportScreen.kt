@@ -90,7 +90,7 @@ fun PassportEntryPoint(venueId: String? = null, onVenue: (String) -> Unit = {}) 
         if (destination != null) return@LaunchedEffect
         try {
             val api = passportApi(context) ?: return@LaunchedEffect
-            data = api.passportMember("catalog", passportCredential(context), null, null, null)
+            data = api.passportCatalog(passportCredential(context), challengeId = null, venueId = venueId)
         } catch (error: CancellationException) { throw error } catch (_: Exception) { }
     }
     val challenges = data?.challenges.orEmpty()
@@ -102,12 +102,12 @@ fun PassportEntryPoint(venueId: String? = null, onVenue: (String) -> Unit = {}) 
             Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 own?.let { challenge ->
                     Box(Modifier.testTag("venue-passport-card")) {
-                        PassportCoverCard(challenge, onOpen = { destination = venueId })
+                        PassportCoverCard(challenge, onOpen = { destination = challenge.id })
                     }
                 }
                 general?.let { challenge ->
                     challenge.venues.firstOrNull { it.id == venueId }?.let { venue ->
-                        PassportGeneralNotice(challenge, venue, onOpen = { destination = "general" })
+                        PassportGeneralNotice(challenge, venue, onOpen = { destination = challenge.id })
                     }
                 }
             }
@@ -115,7 +115,7 @@ fun PassportEntryPoint(venueId: String? = null, onVenue: (String) -> Unit = {}) 
     } else if (challenges.isNotEmpty()) {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             challenges.firstOrNull { it.venueId == null }?.let { challenge ->
-                PassportCoverCard(challenge, onOpen = { destination = "general" })
+                PassportCoverCard(challenge, onOpen = { destination = challenge.id })
             }
             Box(Modifier.fillMaxWidth().testTag("passport-businesses-entry")
                 .clickable(role = Role.Button) { destination = "businesses" }) {
@@ -136,6 +136,7 @@ fun PassportEntryPoint(venueId: String? = null, onVenue: (String) -> Unit = {}) 
     }
 }
 
+/** `initial` es "businesses" (la lista) o el id del pasaporte que se abre. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PassportPanel(initial: String, onClose: () -> Unit, onVenue: (String) -> Unit) {
@@ -148,13 +149,20 @@ private fun PassportPanel(initial: String, onClose: () -> Unit, onVenue: (String
     var error by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
     var qr by remember { mutableStateOf<MemberQR?>(null) }
-    val challenge = challenges.firstOrNull { if (destination == "general") it.venueId == null else it.venueId == destination }
+    val challenge = challenges.firstOrNull { it.id == destination }
 
     suspend fun load() {
         loading = true; error = null
         try {
             val api = checkNotNull(passportApi(context))
-            challenges = api.passportMember("catalog", passportCredential(context), null, null, null)?.challenges.orEmpty()
+            val id = destination.takeIf { it != "businesses" }
+            val loaded = api.passportCatalog(passportCredential(context), challengeId = id, venueId = null)?.challenges.orEmpty()
+            // Al abrir uno desde la lista se conserva el resto para poder volver a ella.
+            challenges = if (id == null) loaded else {
+                val fresh = loaded.firstOrNull { it.id == id }
+                if (fresh != null && challenges.any { it.id == id }) challenges.map { if (it.id == id) fresh else it }
+                else challenges.filter { it.id != id } + listOfNotNull(fresh)
+            }
         } catch (failure: CancellationException) { throw failure } catch (failure: Exception) {
             error = passportError(failure)
         } finally { loading = false }
@@ -251,7 +259,7 @@ private fun PassportPanel(initial: String, onClose: () -> Unit, onVenue: (String
                 } else if (destination == "businesses") {
                     val businesses = challenges.filter { it.venueId != null }
                     items(businesses, key = { it.id }) { business ->
-                        PassportCoverCard(business, onOpen = { destination = checkNotNull(business.venueId) })
+                        PassportCoverCard(business, onOpen = { destination = business.id })
                     }
                     if (!loading && error == null && businesses.isEmpty()) item { Text("Por el momento no hay retos disponibles.") }
                 } else if (!loading && error == null) item { Text("Por el momento no hay retos disponibles.") }

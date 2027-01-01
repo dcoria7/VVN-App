@@ -183,6 +183,31 @@ class MobileApiTest {
         assertEquals(2, calls)
     }
 
+    @Test fun `catalogo del pasaporte envia solo el filtro pedido y conserva el catalogo completo sin filtro`() = runBlocking {
+        val bodies = mutableListOf<JsonObject>()
+        client { request ->
+            if (request.url.encodedPath.endsWith("config")) Reply(200, config) else {
+                assertEquals("/api/v1/pasaporte", request.url.encodedPath)
+                assertEquals("passport-secret", request.headers["X-Vvn-Passport"])
+                bodies += Json.parseToJsonElement(
+                    (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString(),
+                ).jsonObject
+                Reply(200, """{"challenges":[]}""")
+            }
+        }.use {
+            val api = source(it)
+            api.passportCatalog("passport-secret", challengeId = "c1", venueId = null)
+            api.passportCatalog("passport-secret", challengeId = null, venueId = "v1")
+            api.passportCatalog("passport-secret", challengeId = null, venueId = null)
+        }
+        val operation = "operation" to JsonPrimitive("catalog")
+        assertEquals(listOf(
+            JsonObject(mapOf(operation, "challenge_id" to JsonPrimitive("c1"))),
+            JsonObject(mapOf(operation, "venue_id" to JsonPrimitive("v1"))),
+            JsonObject(mapOf(operation)),
+        ), bodies)
+    }
+
     @Test fun `push open uses its capability and no visitor while transient failures remain retryable`() = runBlocking {
         val event = com.clicklocal.vvn.push.PushOpenEvent("b927300f-930e-4bb4-9ab4-d01b9855a4de", "a".repeat(64), "0.1.0", 1_800_000_000_000)
         for ((status, consumed) in listOf(200 to true, 400 to true, 404 to true, 429 to false, 500 to false)) {

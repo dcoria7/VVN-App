@@ -234,6 +234,22 @@ class HttpVvnDataSource(
             authorization=session,device=device)!!
     }
 
+    /**
+     * Catálogo acotado para no traer todos los pasaportes: [challengeId] pide solo ese;
+     * [venueId], el propio de ese negocio y el general en que participa. La API rechaza
+     * ambos a la vez. Sin filtro responde completo, igual que `passportMember("catalog")`.
+     */
+    @Throws(Exception::class)
+    suspend fun passportCatalog(credential: String, challengeId: String?, venueId: String?): PassportResponse? {
+        if (environment != null && !environmentVerified) config()
+        return exchange(PassportResponse.serializer(), listOf("pasaporte"), visitor = null,
+            passportCredential = credential, allowNotFound = true, body = buildJsonObject {
+                put("operation", "catalog")
+                challengeId?.let { put("challenge_id", it) }
+                venueId?.let { put("venue_id", it) }
+            })
+    }
+
     @Throws(Exception::class)
     suspend fun passportMember(operation: String, credential: String, kind: String?, challengeId: String?, payload: String?): PassportResponse? {
         if (environment != null && !environmentVerified) config()
