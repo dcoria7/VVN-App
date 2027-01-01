@@ -293,6 +293,12 @@ publicó esta implementación.
 - Descubre y las fichas consultan los retos activos en la API. Mi negocio
   permite escanear, confirmar compras/canjes, ver el historial y publicar un
   reto si el dispositivo está vinculado a un negocio Pro vigente.
+- Consultas del catálogo (31 de diciembre de 2026, pendiente de publicar): al abrir un
+  pasaporte se pide solo ese (`challenge_id`) y la ficha de un negocio pide el suyo y el
+  general en que participa (`venue_id`), con `passportCatalog`. Descubre y Pasaportes de
+  negocios piden todos porque los muestran. La pantalla elige siempre por id, así que
+  funciona también si la base ignora el filtro. Requiere la API de VVN-Api #29, ya en
+  producción; una API anterior responde 400.
 - El catálogo aparece al habilitar Pasaporte en VVN-API y cargar el piloto.
   La migración y el endpoint se prepararon por separado de las apps.
   Consultar [diseño y alcance](PASAPORTE_VVN.md).

@@ -19,9 +19,9 @@ enum PassportMemberAccess {
 }
 
 enum PassportDestination: Hashable {
-    case general
+    /// Un pasaporte por su id, general o de un negocio.
+    case challenge(String)
     case businesses
-    case business(String)
 }
 
 struct PassportDiscoverCard: View {
@@ -66,7 +66,7 @@ struct PassportBusinessLink: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let own {
-                PassportCoverCard(challenge: own, destination: .business(venueID))
+                PassportCoverCard(challenge: own)
                     .accessibilityIdentifier("venue-passport-card")
             }
             if let general, let venue = general.venues.first(where: { $0.id == venueID }) {
@@ -81,7 +81,7 @@ struct PassportBusinessLink: View {
     private func load() async {
         guard let api = AppContainer.shared.api else { return }
         do {
-            let data = try await api.passportMember(operation: "catalog", credential: PassportMemberAccess.credential(), kind: nil, challengeId: nil, payload: nil)
+            let data = try await api.passportCatalog(credential: PassportMemberAccess.credential(), challengeId: nil, venueId: venueID)
             let challenges = data?.challenges ?? []
             own = challenges.first { $0.venueId == venueID }
             general = challenges.first { $0.venueId == nil && $0.venues.contains { $0.id == venueID } }
@@ -110,7 +110,7 @@ private struct PassportGeneralNotice: View {
                         .font(.subheadline).foregroundStyle(Brand.secondaryText)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
-            NavigationLink(value: PassportDestination.general) {
+            NavigationLink(value: PassportDestination.challenge(challenge.id)) {
                 HStack(spacing: 8) {
                     Text("Ver pasaporte").font(.subheadline.bold())
                     Image(systemName: "chevron.right").font(.caption.bold()).accessibilityHidden(true)
@@ -132,8 +132,7 @@ struct PassportView: View {
 
     private var challenge: PassportChallenge? {
         switch destination {
-        case .general: challenges.first { $0.venueId == nil }
-        case .business(let id): challenges.first { $0.venueId == id }
+        case .challenge(let id): challenges.first { $0.id == id }
         case .businesses: nil
         }
     }
@@ -191,9 +190,7 @@ struct PassportView: View {
                 } else if destination == .businesses {
                     LazyVStack(spacing: 10) {
                         ForEach(challenges.filter { $0.venueId != nil }, id: \.id) { item in
-                            if let venue = item.venueId {
-                                PassportCoverCard(challenge: item, destination: .business(venue))
-                            }
+                            PassportCoverCard(challenge: item)
                         }
                     }
                 }
@@ -245,7 +242,8 @@ struct PassportView: View {
         loading = true; error = nil
         defer { loading = false }
         do {
-            challenges = try await AppContainer.shared.api?.passportMember(operation: "catalog", credential: PassportMemberAccess.credential(), kind: nil, challengeId: nil, payload: nil)?.challenges ?? []
+            let challengeID: String? = if case .challenge(let id) = destination { id } else { nil }
+            challenges = try await AppContainer.shared.api?.passportCatalog(credential: PassportMemberAccess.credential(), challengeId: challengeID, venueId: nil)?.challenges ?? []
         } catch is CancellationError { } catch { self.error = passportError(error) }
     }
 
@@ -291,10 +289,9 @@ private struct PassportSectionHeading: View {
 }
 
 /// Portada compacta de la libreta. Descubre la usa para el pasaporte general y
-/// la lista de negocios para cada reto; `destination` decide qué abre «Ver pasaporte».
+/// la lista de negocios para cada reto; «Ver pasaporte» abre ese mismo pasaporte.
 private struct PassportCoverCard: View {
     let challenge: PassportChallenge
-    var destination: PassportDestination = .general
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var summary: some View {
@@ -327,7 +324,7 @@ private struct PassportCoverCard: View {
                     PassportStampStrip(challenge: challenge).frame(maxWidth: .infinity)
                 }
             }
-            NavigationLink(value: destination) { openLabel }.buttonStyle(.plain)
+            NavigationLink(value: PassportDestination.challenge(challenge.id)) { openLabel }.buttonStyle(.plain)
         }
     }
 }
