@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -114,8 +115,13 @@ fun PassportEntryPoint(venueId: String? = null, onVenue: (String) -> Unit = {}) 
         }
     } else if (challenges.isNotEmpty()) {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            challenges.firstOrNull { it.venueId == null }?.let { challenge ->
+            // La primera ruta general de la API (premio listo o mayor avance) va en grande; las demás, en filas.
+            val generals = challenges.filter { it.venueId == null }
+            generals.firstOrNull()?.let { challenge ->
                 PassportCoverCard(challenge, onOpen = { destination = challenge.id })
+            }
+            generals.drop(1).forEach { challenge ->
+                key(challenge.id) { PassportCompactRow(challenge, onOpen = { destination = challenge.id }) }
             }
             Box(Modifier.fillMaxWidth().testTag("passport-businesses-entry")
                 .clickable(role = Role.Button) { destination = "businesses" }) {
@@ -321,7 +327,7 @@ private fun PassportPaper(compact: Boolean = false, decorated: Boolean = true, c
     }
 }
 
-/** Portada compacta de la libreta: Descubre (pasaporte general) y lista de pasaportes de negocios. */
+/** Portada compacta de la libreta: Descubre (ruta general principal) y lista de pasaportes de negocios. */
 @Composable
 private fun PassportCoverCard(challenge: PassportChallenge, onOpen: () -> Unit) {
     PassportPaper(compact = true) {
@@ -341,6 +347,66 @@ private fun PassportCoverCard(challenge: PassportChallenge, onOpen: () -> Unit) 
                 Text("Ver pasaporte ›", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
             }
         }
+    }
+}
+
+/** Fila de una ruta general secundaria en Descubre: nombre, premio y avance. */
+@Composable
+private fun PassportCompactRow(challenge: PassportChallenge, onOpen: () -> Unit) {
+    Box(Modifier.fillMaxWidth().testTag("passport-general-row")
+        .clickable(role = Role.Button, onClickLabel = "Abrir el pasaporte", onClick = onOpen)) {
+        PassportPaper(compact = true, decorated = false) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (LocalDensity.current.fontScale > 1.4f) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PassportCompactSummary(challenge)
+                        PassportCompactProgress(challenge)
+                    }
+                } else {
+                    PassportCompactSummary(challenge, Modifier.weight(1f))
+                    PassportCompactProgress(challenge)
+                }
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PassportCompactSummary(challenge: PassportChallenge, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(challenge.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(challenge.reward, style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * Un círculo por sello, lleno si ya se consiguió. «Canjeado» evita que una ruta
+ * terminada parezca tener un premio pendiente.
+ */
+@Composable
+private fun PassportCompactProgress(challenge: PassportChallenge) {
+    val stampedColor = MaterialTheme.colorScheme.primary
+    val emptyColor = MaterialTheme.colorScheme.onSurfaceVariant
+    if (challenge.redeemed) {
+        Text("Canjeado", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = emptyColor)
+    } else if (challenge.showsProgressDots) {
+        val dotSize = 12.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        Row(Modifier.clearAndSetSemantics { contentDescription = challenge.progressLabel },
+            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            repeat(challenge.target) { index ->
+                val stamped = index < challenge.progress
+                Box(Modifier.size(dotSize)
+                    .background(if (stamped) stampedColor else Color.Transparent, CircleShape)
+                    .border(1.5.dp, if (stamped) stampedColor else emptyColor, CircleShape))
+            }
+        }
+    } else {
+        Text(challenge.progressLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+            color = stampedColor)
     }
 }
 

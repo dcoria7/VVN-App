@@ -18,6 +18,12 @@ class PassportChallengeTest {
     }
 
     @Test
+    fun compactRowDrawsDotsUpToFiveStamps() {
+        assertEquals(true, challenge(null, target = 5, progress = 1).showsProgressDots)
+        assertEquals(false, challenge(null, target = 6, progress = 1).showsProgressDots)
+    }
+
+    @Test
     fun businessPassportStampsPurchases() {
         val stamps = challenge("negocio", target = 3, progress = 2,
             venues = listOf(PassportVenue("negocio", "Negocio", false))).coverStamps

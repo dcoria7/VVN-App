@@ -24,16 +24,25 @@ enum PassportDestination: Hashable {
     case businesses
 }
 
+/// La primera ruta general de la API (premio listo o mayor avance) va en grande y
+/// las demás en filas compactas, seguidas del acceso a los pasaportes de negocios.
 struct PassportDiscoverCard: View {
-    @State private var challenge: PassportChallenge?
+    @State private var featured: PassportChallenge?
+    @State private var others: [PassportChallenge] = []
     @State private var available = false
 
     var body: some View {
         Group {
             if available {
                 VStack(alignment: .leading, spacing: 10) {
-                    if let challenge {
-                        PassportCoverCard(challenge: challenge)
+                    if let featured { PassportCoverCard(challenge: featured) }
+                    ForEach(others, id: \.id) { challenge in
+                        NavigationLink(value: PassportDestination.challenge(challenge.id)) {
+                            PassportCompactRow(challenge: challenge)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Abre el pasaporte")
+                        .accessibilityIdentifier("passport-general-row")
                     }
                     NavigationLink(value: PassportDestination.businesses) {
                         PassportBusinessesEntry()
@@ -48,7 +57,9 @@ struct PassportDiscoverCard: View {
             guard let api = AppContainer.shared.api else { return }
             do {
                 let data = try await api.passportMember(operation: "catalog", credential: PassportMemberAccess.credential(), kind: nil, challengeId: nil, payload: nil)
-                challenge = data?.challenges.first { $0.venueId == nil }
+                let generals = data?.challenges.filter { $0.venueId == nil } ?? []
+                featured = generals.first
+                others = Array(generals.dropFirst())
                 available = data?.challenges.isEmpty == false
             } catch { }
         }
@@ -288,7 +299,7 @@ private struct PassportSectionHeading: View {
     }
 }
 
-/// Portada compacta de la libreta. Descubre la usa para el pasaporte general y
+/// Portada compacta de la libreta. Descubre la usa para la ruta general principal y
 /// la lista de negocios para cada reto; «Ver pasaporte» abre ese mismo pasaporte.
 private struct PassportCoverCard: View {
     let challenge: PassportChallenge
@@ -325,6 +336,67 @@ private struct PassportCoverCard: View {
                 }
             }
             NavigationLink(value: PassportDestination.challenge(challenge.id)) { openLabel }.buttonStyle(.plain)
+        }
+    }
+}
+
+/// Fila de una ruta general secundaria en Descubre: nombre, premio y avance.
+private struct PassportCompactRow: View {
+    let challenge: PassportChallenge
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(challenge.title).font(.headline)
+            Text(challenge.reward).font(.subheadline).foregroundStyle(Brand.secondaryText)
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        PassportPaper(compact: true, decorated: false) {
+            HStack(spacing: 12) {
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 6) {
+                        summary
+                        PassportCompactProgress(challenge: challenge)
+                    }
+                } else {
+                    summary
+                    PassportCompactProgress(challenge: challenge)
+                }
+                Image(systemName: "chevron.right").font(.subheadline.bold()).accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 14))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Un círculo por sello, lleno si ya se consiguió. «Canjeado» evita que una ruta
+/// terminada parezca tener un premio pendiente.
+private struct PassportCompactProgress: View {
+    let challenge: PassportChallenge
+    @ScaledMetric(relativeTo: .subheadline) private var dotSize = 12.0
+
+    var body: some View {
+        if challenge.redeemed {
+            Text("Canjeado").font(.caption.weight(.semibold)).foregroundStyle(Brand.secondaryText)
+        } else if challenge.showsProgressDots {
+            HStack(spacing: 5) {
+                ForEach(0..<Int(challenge.target), id: \.self) { index in
+                    let stamped = index < Int(challenge.progress)
+                    Circle().fill(stamped ? Brand.green : .clear)
+                        .overlay { Circle().strokeBorder(stamped ? Brand.green : Brand.secondaryText, lineWidth: 1.5) }
+                        .frame(width: dotSize, height: dotSize)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(challenge.progressLabel)
+        } else {
+            Text(challenge.progressLabel).font(.caption.weight(.semibold)).foregroundStyle(Brand.green)
         }
     }
 }
