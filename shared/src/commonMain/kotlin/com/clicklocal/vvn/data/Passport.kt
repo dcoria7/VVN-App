@@ -20,6 +20,10 @@ data class PassportChallenge(
     val progressLabel: String
         get() = "$progress de $target " + if (venueId == null) "negocios" else "compras"
 
+    /** Las filas compactas dibujan un círculo por sello; con más de 5 no caben y muestran [progressLabel]. */
+    val showsProgressDots: Boolean
+        get() = target in 1..5
+
     /**
      * Sellos de la tira de portada. El pasaporte general sella negocios; el de un
      * negocio sella compras, así que se muestran `target` sellos y se marcan los

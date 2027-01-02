@@ -131,7 +131,7 @@ una confirmación en caja. El check-in se retoma al terminar este proyecto.
 
 | Pantalla | Orden visual de arriba a abajo | Acciones |
 |---|---|---|
-| **Descubre** | «Pasaporte VVN», nombre de la ruta, premio y progreso «1 de 3 negocios». Una cápsula muestra el avance. | **Ver pasaporte** y fila destacada **Pasaportes de negocios**. |
+| **Descubre** | Hasta 3 rutas generales vigentes. La primera (premio listo o mayor avance) en grande, con nombre, premio, progreso «1 de 3 negocios» y sellos. Las demás en filas con nombre, premio y un círculo por sello; con más de 5 sellos, el texto «1 de 6 negocios». Las canjeadas dicen «Canjeado» y van al final. | **Ver pasaporte**, tocar una fila para abrir su pasaporte completo y fila destacada **Pasaportes de negocios**. |
 | **Pasaporte general** | Libreta con nombre, progreso, instrucciones, compra elegible, sellos de negocios, premio y fecha límite. | Cada sello abre la ficha. Acción inferior **Mostrar mi QR**. Al completar el reto aparece **Canjear beneficio**. |
 | **Pasaportes de negocios** | Lista de retos Pro activos. Primero los que tienen premio disponible o progreso. Cada tarjeta muestra negocio, premio y avance. | Abrir un reto. También se puede entrar al detalle desde la ficha del negocio correspondiente. |
 | **Reto de un negocio** | Nombre del local, premio, sellos «2 de 4 compras», compra elegible, vigencia y lugar de canje. | **Mostrar mi QR** o **Canjear beneficio** según estado. |

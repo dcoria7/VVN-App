@@ -619,6 +619,12 @@ compras elegibles, la vigencia y el progreso del vecino.
   en las ramas actuales de VVN-API: la configuración administrativa no habilita
   operación móvil ni emite sesiones de caja. Contrato y evidencia en
   `../ClickLocalWebApp/docs/pasaporte-admin.md` desde la raíz de apps.
+- Decisión del 2 de enero de 2027: hasta 3 rutas generales vigentes a la vez, sin
+  repetir negocios entre ellas. Un negocio Pro puede estar en una y tener además su
+  propio pasaporte. Descubre muestra en grande la primera ruta de la API y las demás en
+  filas con un círculo por sello (texto si son más de 5); cada fila abre su pasaporte.
+  Publicar esta versión antes de aplicar en la base `20270102073000_passport_simultaneous_routes.sql`
+  (repositorio web): las versiones anteriores solo muestran la primera ruta.
 - Para el piloto, una ruta general con tres negocios, un reto Pro y un premio
   alcanzable por reto. El general suma un sello por negocio distinto. El
   personalizado suma por compras elegibles repetidas en el mismo local. Una
